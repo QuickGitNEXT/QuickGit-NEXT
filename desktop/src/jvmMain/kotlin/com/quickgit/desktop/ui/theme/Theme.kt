@@ -803,7 +803,10 @@ fun detectSystemDarkTheme(): Boolean {
     val os = System.getProperty("os.name").orEmpty().lowercase()
     if (os.contains("win")) {
         detectWindowsAppsPreferDark()?.let { return it }
-        return swingPanelIsDark()
+        // After system L&F is installed, Panel.background tracks light/dark
+        if (swingPanelIsDark()) return true
+        // Last resort: Compose/Skiko environment (may be unset on some JDKs)
+        return false
     }
     if (!os.contains("linux")) {
         return swingPanelIsDark()
@@ -965,16 +968,19 @@ private fun readProcessOutput(vararg cmd: String): String? = runCatching {
 
 /** Windows AppsUseLightTheme: 0 = dark apps, 1 = light. */
 private fun detectWindowsAppsPreferDark(): Boolean? {
-    val apps = readWindowsRegistryDword(
-        """HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize""",
-        "AppsUseLightTheme"
-    )
+    val key = """HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"""
+    val apps = readWindowsRegistryDword(key, "AppsUseLightTheme")
     if (apps != null) return apps == 0L
-    val system = readWindowsRegistryDword(
-        """HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize""",
-        "SystemUsesLightTheme"
-    )
+    val system = readWindowsRegistryDword(key, "SystemUsesLightTheme")
     if (system != null) return system == 0L
+    // PowerShell fallback (some locked-down PATH setups)
+    val ps = readProcessOutput(
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "(Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme"
+    )?.trim()
+    ps?.toLongOrNull()?.let { return it == 0L }
     return null
 }
 
@@ -989,29 +995,47 @@ private fun detectWindowsAccentColor(): Color? {
     ) ?: readWindowsRegistryDword(
         """HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent""",
         "AccentColorMenu"
-    ) ?: return null
-    // Ignore fully transparent / zero
+    ) ?: run {
+        // PowerShell: AccentColor from DWM
+        val ps = readProcessOutput(
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "(Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\DWM' -ErrorAction SilentlyContinue).AccentColor"
+        )?.trim()
+        ps?.toLongOrNull() ?: ps?.removePrefix("0x")?.removePrefix("0X")?.toLongOrNull(16)
+    } ?: return null
     if (dword == 0L) return null
     val r = (dword and 0xFF).toInt()
     val g = ((dword shr 8) and 0xFF).toInt()
     val b = ((dword shr 16) and 0xFF).toInt()
-    // Skip near-black (sometimes used as unset)
     if (r + g + b < 24) return null
     return Color(r / 255f, g / 255f, b / 255f)
 }
 
-/** Read a REG_DWORD via `reg query` (no native deps). */
+/** Read a REG_DWORD via reg.exe (System32 path first). */
 private fun readWindowsRegistryDword(keyPath: String, valueName: String): Long? {
-    val out = readProcessOutput(
-        "reg", "query", keyPath, "/v", valueName
-    ) ?: return null
+    val regExe = listOf(
+        """C:\Windows\System32\reg.exe""",
+        "reg.exe",
+        "reg"
+    )
+    var out: String? = null
+    for (exe in regExe) {
+        out = readProcessOutput(exe, "query", keyPath, "/v", valueName)
+        if (!out.isNullOrBlank()) break
+        out = readProcessOutput("cmd", "/c", exe, "query", keyPath, "/v", valueName)
+        if (!out.isNullOrBlank()) break
+    }
+    if (out.isNullOrBlank()) return null
     // AccentColor    REG_DWORD    0xc4a57200
-    val m = Regex("""(?i)REG_DWORD\s+0x([0-9a-f]+)""").find(out)
+    val m = Regex("""(?i)REG_DWORD\s+0x([0-9a-fA-F]+)""").find(out)
         ?: Regex("""(?i)REG_DWORD\s+(\d+)""").find(out)
         ?: return null
     val raw = m.groupValues[1]
     return raw.toLongOrNull(16) ?: raw.toLongOrNull()
 }
+
 
 
 /**

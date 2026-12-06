@@ -194,9 +194,12 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             SideEffect {
                 System.setProperty("quickgitnext.runtime.dark", darkTheme.toString())
             }
+            // Re-probe immediately after first composition (registry + system L&F)
             LaunchedEffect(Unit) {
+                darkTheme = detectSystemDarkTheme()
+                accentKey = detectSystemAccentColor()?.value ?: 0u
                 while (true) {
-                    kotlinx.coroutines.delay(800)
+                    kotlinx.coroutines.delay(600)
                     val next = detectSystemDarkTheme()
                     if (next != darkTheme) darkTheme = next
                     val nextAccent = detectSystemAccentColor()?.value ?: 0u
@@ -308,12 +311,11 @@ private fun LinuxThemedMenuBar(
     onNavigate: (DesktopScreen) -> Unit,
     onQuit: () -> Unit
 ) {
-    val chrome = com.quickgit.desktop.ui.theme.PlatformTheme.colors
-    val isWindows = com.quickgit.desktop.ui.theme.PlatformTheme.style ==
-        com.quickgit.desktop.ui.theme.DesktopPlatformStyle.Windows
+    // Always drive from MaterialTheme so light/dark + system accent stay in sync
+    val scheme = MaterialTheme.colorScheme
     Surface(
-        color = if (isWindows) chrome.headerBar else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (isWindows) chrome.headerBarOn else MaterialTheme.colorScheme.onSurface,
+        color = scheme.surfaceContainer,
+        contentColor = scheme.onSurface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
@@ -449,42 +451,41 @@ private fun WindowsFluentTitleBar(
     onClose: () -> Unit,
     onDrag: (dx: Float, dy: Float) -> Unit
 ) {
-    val chrome = com.quickgit.desktop.ui.theme.PlatformTheme.colors
+    // Bind strictly to MaterialTheme so dark mode + accent apply immediately
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(36.dp)
-                .background(chrome.headerBar)
+                .height(40.dp)
+                .background(scheme.surfaceContainer)
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
                         onDrag(dragAmount.x, dragAmount.y)
                     }
                 }
-                .padding(start = 10.dp, end = 4.dp),
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // App mark
             Box(
                 Modifier
                     .size(14.dp)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
+                    .background(scheme.primary, RoundedCornerShape(3.dp))
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.labelLarge,
-                color = chrome.headerBarOn,
+                color = scheme.onSurface,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            // Caption buttons (Fluent order: min, max, close)
             TitleBarButton(onClick = onMinimize) {
                 Icon(
                     Icons.Default.Remove,
                     contentDescription = "Minimize",
-                    tint = chrome.headerBarOn,
+                    tint = scheme.onSurface,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -492,7 +493,7 @@ private fun WindowsFluentTitleBar(
                 Icon(
                     Icons.Default.CropSquare,
                     contentDescription = "Maximize",
-                    tint = chrome.headerBarOn,
+                    tint = scheme.onSurface,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -500,7 +501,7 @@ private fun WindowsFluentTitleBar(
                 Icon(
                     Icons.Default.Close,
                     contentDescription = "Close",
-                    tint = chrome.headerBarOn,
+                    tint = scheme.onSurface,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -508,8 +509,8 @@ private fun WindowsFluentTitleBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.primary)
+                .height(2.dp)
+                .background(scheme.primary)
         )
     }
 }
