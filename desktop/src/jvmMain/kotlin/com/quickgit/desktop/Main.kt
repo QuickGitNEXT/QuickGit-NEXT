@@ -195,17 +195,12 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                     darkTheme = darkTheme
                 ) {
                     val bg = MaterialTheme.colorScheme.background
-                    LaunchedEffect(bg, darkTheme) {
+                    LaunchedEffect(bg) {
                         runCatching {
                             val rgb = bg.toArgb()
+                            // Compose Window is AWT, not JComponent — only set background colors
                             window.background = java.awt.Color(rgb, true)
                             window.contentPane?.background = java.awt.Color(rgb, true)
-                            // Hint Windows 10/11 title bar / frame toward app dark/light mode
-                            val root = window
-                            root.putClientProperty("jetbrains.jetpane.darkMode", darkTheme)
-                            root.putClientProperty("flatlaf.useWindowDecorations", false)
-                            // Some JDKs honor this for the title bar when using system L&F
-                            System.setProperty("flatlaf.uiScale.enabled", "true")
                         }
                     }
                     Surface(
