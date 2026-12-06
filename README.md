@@ -182,9 +182,13 @@ Desktop releases: `.github/workflows/release-desktop.yml`.
 ## Tested on
 
 - Samsung Galaxy S25 Ultra, M55, A52s, A34, A25, A20e, A13, A12 Nacho  
+- Honor Pad 10, X8a, X9b Max
+- Honor Magic 8 Lite
 - Google Pixel 10, 10a, 9a  
-- Amazon Fire 10 (13th gen)  
-- Samsung Chromebook 4 (Intel)  
+- Amazon Fire 10 (13th gen) 
+- Alexa Tablet 11 (2026) 
+- Samsung Chromebook 4 Running Lubuntu (Intel) 
+- Acer Aspire 3 (Windows 11) (Intel)
 
 ---
 
