@@ -21,3 +21,4 @@ rootProject.name = "QuickGitNEXT"
 include(":app")
 include(":desktop")
 include(":wear")
+include(":git-core")

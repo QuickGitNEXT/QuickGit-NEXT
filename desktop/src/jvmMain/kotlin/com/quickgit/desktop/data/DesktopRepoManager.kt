@@ -1,5 +1,10 @@
 package com.quickgit.desktop.data
 
+import com.quickgit.gitcore.StatusSnapshotCache
+import com.quickgit.gitcore.limitDiffText
+import com.quickgit.gitcore.repoFingerprint
+import com.quickgit.gitcore.DIFF_MAX_LINES
+
 import org.eclipse.jgit.api.CreateBranchCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ListBranchCommand
@@ -39,6 +44,8 @@ import java.util.concurrent.ConcurrentHashMap
 class DesktopRepoManager(
     private val credentialStore: DesktopCredentialStore
 ) {
+    private val statusCache = StatusSnapshotCache<List<FileChange>>()
+
     private val TAG = "DesktopRepoManager"
     private val repoLocks = ConcurrentHashMap<String, Any>()
 
@@ -328,8 +335,12 @@ class DesktopRepoManager(
 
     enum class ChangeStatus { STAGED, UNSTAGED, UNTRACKED, CONFLICT }
 
-    fun getStatus(repoPath: String): List<FileChange> {
+    fun getStatus(repoPath: String, forceRefresh: Boolean = false): List<FileChange> {
         val dir = File(repoPath)
+        val fp = dir.repoFingerprint()
+        if (!forceRefresh) {
+            statusCache.get(fp)?.let { return it }
+        }
         open(dir).use { git ->
             val status = git.status().call()
             val result = mutableListOf<FileChange>()
@@ -340,11 +351,18 @@ class DesktopRepoManager(
             status.missing.forEach { result += FileChange(it, ChangeStatus.UNSTAGED) }
             status.untracked.forEach { result += FileChange(it, ChangeStatus.UNTRACKED) }
             status.conflicting.forEach { result += FileChange(it, ChangeStatus.CONFLICT) }
-            return result.distinctBy { it.path }.sortedBy { it.path }
+            val out = result.distinctBy { it.path }.sortedBy { it.path }
+            statusCache.put(dir.repoFingerprint(), out)
+            return out
         }
     }
 
+    fun invalidateStatusCache(repoPath: String) {
+        statusCache.invalidate(repoPath)
+    }
+
     fun stage(repoPath: String, paths: List<String>) {
+        statusCache.invalidate(repoPath)
         val root = File(repoPath)
         paths.forEach { rel ->
             try { LfsSupport.cleanIfNeeded(root, rel) } catch (_: Exception) { /* non-fatal */ }
@@ -357,6 +375,7 @@ class DesktopRepoManager(
     }
 
     fun stageAll(repoPath: String) {
+        statusCache.invalidate(repoPath)
         val root = File(repoPath)
         open(root).use { git ->
             val status = git.status().call()
@@ -371,6 +390,7 @@ class DesktopRepoManager(
     }
 
     fun unstage(repoPath: String, paths: List<String>) {
+        statusCache.invalidate(repoPath)
         open(File(repoPath)).use { git ->
             val reset = git.reset()
             paths.forEach { reset.addPath(it) }
@@ -995,8 +1015,9 @@ class DesktopRepoManager(
                         reader.close()
                     }
                 }
-                val raw = out.toString(Charsets.UTF_8.name())
-                if (raw.contains("Binary files")) return FileDiff(filePath, emptyList(), isBinary = true)
+                val rawFull = out.toString(Charsets.UTF_8.name())
+                if (rawFull.contains("Binary files")) return FileDiff(filePath, emptyList(), isBinary = true)
+                val (raw, _) = limitDiffText(rawFull)
                 val lines = raw.lineSequence().mapNotNull { line ->
                     when {
                         line.startsWith("+++") || line.startsWith("---") -> DiffLine("HEADER", line)

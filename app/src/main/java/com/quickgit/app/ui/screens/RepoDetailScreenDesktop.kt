@@ -12,7 +12,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.ui.security.isChromebookDevice
-import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.ChromeOsSectionItem
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -32,8 +31,6 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +43,6 @@ import android.content.res.Configuration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quickgit.app.data.models.FileChange
 import com.quickgit.app.data.models.GitOpResult
@@ -157,24 +151,17 @@ fun RepoDetailScreenDesktop(
         "PRs" to Icons.Default.CallMerge,
         "Actions" to Icons.Default.PlayCircle,
         "Releases" to Icons.Default.NewReleases,
-        "Wiki" to Icons.Default.Info,
     )
     var localTabIndex by remember { mutableStateOf(0) }
     var showHistory by remember { mutableStateOf(false) }
-    var historyDiff by remember { mutableStateOf<Pair<String, String>?>(null) } // path to commitId
-    var historyDiffText by remember { mutableStateOf<List<com.quickgit.app.data.models.DiffLine>>(emptyList()) }
-    var historyDiffBinary by remember { mutableStateOf(false) }
-    var historyDiffLoading by remember { mutableStateOf(false) }
-    val historyScope = rememberCoroutineScope()
-    val appCtx = LocalContext.current.applicationContext as com.quickgit.app.QuickGitApp
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val hardwareChromebook = LocalContext.current.isChromebookDevice()
     val appPrefs = (LocalContext.current.applicationContext as com.quickgit.app.QuickGitApp).appPreferences
     val wideUiMode by appPrefs.wideUiMode.collectAsState()
-    // Match NavGraph: TABLET mode always uses the floating section bar, even on Chromebook hardware.
-    // CHROMEBOOK mode uses top chrome; AUTO follows real Chromebook hardware.
-    val useChromeShell = LocalContext.current.shouldUseChromebookShell(wideUiMode, preferWideChrome = true)
-    // Denser chrome when a non-Chromebook tablet is forced into Chromebook shell mode.
+    // ChromeOS shell on real Chromebooks, or tablets forced into Chromebook mode.
+    val useChromeShell =
+        hardwareChromebook || wideUiMode == com.quickgit.app.data.WideUiMode.CHROMEBOOK
+    // Tablet-only denser chrome — never applied on real Chromebook hardware.
     val tabletChromeCompact = useChromeShell && !hardwareChromebook
     val chromeSection = LocalChromeOsRepoSection.current
     val chromePageHeader = LocalChromeOsPageHeader.current
@@ -196,35 +183,6 @@ fun RepoDetailScreenDesktop(
         if (useChromeShell) chromeSection.selectedIndex.intValue = i
         else localTabIndex = i
     }
-
-    // Chromebook shell keeps this composable alive while switching Changes/Files/…
-    // Reload git status whenever the Changes section becomes visible again.
-    LaunchedEffect(tabIndex) {
-        when (tabIndex) {
-            0 -> vm.refresh()
-            5 -> workflowsVm.refresh() // Actions: ensure workflow list is ready for Run
-            else -> {}
-        }
-    }
-
-    // Returning from the system file picker / another app / editor route
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, repoPath) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                vm.refresh()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    // File tree mutations (import/create/delete) should appear on Changes without reopening the repo
-    LaunchedEffect(filesState.treeRevision) {
-        if (filesState.treeRevision > 0) {
-            vm.refresh()
-        }
-    }
     /** Git Actions sheet: null = closed, "root" | "pull" | "push". */
     var gitActionsStep by remember { mutableStateOf<String?>(null) }
 
@@ -234,55 +192,8 @@ fun RepoDetailScreenDesktop(
             HistoryScreen(
                 repoPath = repoPath,
                 vm = historyVm,
-                onBack = { showHistory = false },
-                onOpenCommitDiff = { filePath, commitId ->
-                    historyDiff = filePath to commitId
-                    historyScope.launch {
-                        historyDiffLoading = true
-                        val fd = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching { appCtx.repoManager.getCommitDiff(repoPath, commitId, filePath) }.getOrNull()
-                        }
-                        historyDiffText = fd?.lines.orEmpty()
-                        historyDiffBinary = fd?.isBinary == true
-                        historyDiffLoading = false
-                    }
-                }
+                onBack = { showHistory = false }
             )
-            if (historyDiff != null) {
-                AlertDialog(
-                    onDismissRequest = { historyDiff = null },
-                    title = { Text("Diff · ${historyDiff!!.first}") },
-                    text = {
-                        when {
-                            historyDiffLoading -> CircularProgressIndicator()
-                            historyDiffBinary -> Text("Binary file")
-                            else -> androidx.compose.foundation.lazy.LazyColumn(
-                                Modifier.heightIn(max = 420.dp)
-                            ) {
-                                items(historyDiffText.size) { i ->
-                                    val line = historyDiffText[i]
-                                    val color = when (line.type) {
-                                        com.quickgit.app.data.models.DiffLineType.ADDED -> Color(0xFF1B7F3A)
-                                        com.quickgit.app.data.models.DiffLineType.REMOVED -> Color(0xFFC62828)
-                                        com.quickgit.app.data.models.DiffLineType.HEADER -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    }
-                                    Text(
-                                        line.text,
-                                        color = color,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                        maxLines = 3
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { historyDiff = null }) { Text("Close") }
-                    }
-                )
-            }
             return@Box
         }
 
@@ -569,11 +480,6 @@ fun RepoDetailScreenDesktop(
                         onBack = null,
                         onNeedsAuth = onNeedsAuth,
                         embedded = true
-                    )
-                    7 -> WikiScreen(
-                        repoPath = repoPath,
-                        repoManager = (LocalContext.current.applicationContext as com.quickgit.app.QuickGitApp).repoManager,
-                        onMessage = { /* snackbar via parent if needed */ }
                     )
                 }
             }

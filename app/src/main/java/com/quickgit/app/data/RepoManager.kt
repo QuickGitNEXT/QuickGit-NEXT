@@ -1,5 +1,9 @@
 package com.quickgit.app.data
 
+import com.quickgit.gitcore.StatusSnapshotCache
+import com.quickgit.gitcore.limitDiffText
+import com.quickgit.gitcore.repoFingerprint
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -36,6 +40,8 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 class RepoManager(private val context: Context, private val credentialStore: CredentialStore) {
+    private val statusCache = StatusSnapshotCache<com.quickgit.app.data.models.RepoStatus>()
+
 
     private val TAG = "RepoManager"
     private val PREF_ROOT_PATH = "repos_root_path"
@@ -1289,10 +1295,20 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         }
     }
 
-    fun getStatus(path: String): RepoStatus {
+    fun invalidateStatusCache(path: String) {
+        statusCache.invalidate(path)
+    }
+
+    fun getStatus(path: String, forceRefresh: Boolean = false): RepoStatus {
         ensureMobileRepoConfig(path)
+        if (!forceRefresh) {
+            val fp = java.io.File(path).repoFingerprint()
+            statusCache.get(fp)?.let { return it }
+        }
         return try {
-            readStatusOrThrow(path)
+            val status = readStatusOrThrow(path)
+            statusCache.put(java.io.File(path).repoFingerprint(), status)
+            status
         } catch (e: Exception) {
             if (isCorruptIndexError(e)) {
                 AppLog.w(TAG, "getStatus: corrupt index, rebuilding from HEAD: ${e.message}")
@@ -1366,6 +1382,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     }
 
     fun stage(path: String, files: List<String>): GitOpResult = withRepoLock(path) {
+        statusCache.invalidate(path)
         AppLog.i(TAG, "stage: $files")
         openGit(path).use { git ->
             // JGit's AddCommand mirrors old git semantics: it happily stages new/modified
@@ -1398,6 +1415,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     }
 
     fun unstage(path: String, files: List<String>): GitOpResult = withRepoLock(path) {
+        statusCache.invalidate(path)
         AppLog.i(TAG, "unstage: $files")
         openGit(path).use { git ->
             val cmd = git.reset()
@@ -1408,6 +1426,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     }
 
     fun stageAll(path: String): GitOpResult = withRepoLock(path) {
+        statusCache.invalidate(path)
         AppLog.i(TAG, "stageAll: $path")
         openGit(path).use { git ->
             // LFS clean for any path that matches track patterns before indexing
@@ -1527,6 +1546,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
      * materialize (same path as post-clone checkout).
      */
     fun discardAll(path: String): GitOpResult = withRepoLock(path) {
+        statusCache.invalidate(path)
         AppLog.i(TAG, "discardAll: HARD reset $path")
         installJGitMemoryLimits()
         var lastErr: Exception? = null
@@ -1577,6 +1597,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     }
 
     fun unstageAll(path: String): GitOpResult = withRepoLock(path) {
+        statusCache.invalidate(path)
         openGit(path).use { git ->
             val status = git.status().call()
             val staged = (status.added + status.changed + status.removed).distinct()
@@ -1601,6 +1622,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         coAuthors: List<String> = emptyList()
     ): GitOpResult =
         withRepoLock(path) {
+        statusCache.invalidate(path)
             // Keep local user.name/email aligned so any nested JGit path cannot use "root".
             ensureMobileRepoConfig(path)
             val shouldSign = isGpgSigningEnabled() && credentialStore.hasGpgKey()

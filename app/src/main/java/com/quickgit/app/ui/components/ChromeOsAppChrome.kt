@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.FolderOpen
@@ -26,8 +24,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TravelExplore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,9 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,18 +43,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.ui.theme.ChromeBlue
-import com.quickgit.app.ui.theme.ChromeBlue
+import com.quickgit.app.ui.theme.GitGreen
 
-/**
- * Browser-style workspace tab on ChromeOS.
- * [path] is null while the tab is on the repo list (or other non-repo screens);
- * set when a repository is opened in this tab.
- */
 data class ChromeOsRepoTab(
-    val id: Long,
-    val title: String,
-    val path: String? = null
+    val path: String,
+    val title: String
 )
 
 data class ChromeOsDestItem(
@@ -141,10 +127,9 @@ val LocalChromeOsPageHeader = staticCompositionLocalOf { ChromeOsPageHeaderContr
 fun ChromeOsAppChrome(
     destinations: List<ChromeOsDestItem>,
     repoTabs: List<ChromeOsRepoTab>,
-    activeTabId: Long?,
-    onSelectTab: (Long) -> Unit,
-    onCloseTab: (Long) -> Unit,
-    onNewTab: () -> Unit,
+    activeRepoPath: String?,
+    onSelectRepoTab: (String) -> Unit,
+    onCloseRepoTab: (String) -> Unit,
     modifier: Modifier = Modifier,
     compactForTablet: Boolean = false
 ) {
@@ -167,100 +152,24 @@ fun ChromeOsAppChrome(
         tonalElevation = 1.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
-            // Browser-style tab strip + Chrome overflow (☰) on the right
-            var opsMenuExpanded by remember { mutableStateOf(false) }
+            // Primary destinations only — no brand logo / app name in the top bar
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = barPadH, end = 4.dp, top = barPadV),
-                verticalAlignment = Alignment.Bottom
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = barPadH, vertical = barPadV),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compactForTablet) 2.dp else 4.dp)
             ) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    repoTabs.forEach { tab ->
-                        ChromeOsRepoTabChip(
-                            title = tab.title,
-                            selected = tab.id == activeTabId,
-                            onSelect = { onSelectTab(tab.id) },
-                            onClose = { onCloseTab(tab.id) }
-                        )
-                    }
-                    IconButton(
-                        onClick = onNewTab,
-                        modifier = Modifier
-                            .padding(bottom = 2.dp)
-                            .size(if (compactForTablet) 32.dp else 36.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "New tab",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(if (compactForTablet) 18.dp else 20.dp)
-                        )
-                    }
-                }
-                // Chrome-style stacked-lines menu with Repos / Clone / Browse / …
-                Box(Modifier.padding(bottom = 2.dp)) {
-                    IconButton(
-                        onClick = { opsMenuExpanded = true },
-                        modifier = Modifier.size(if (compactForTablet) 36.dp else 40.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Menu,
-                            contentDescription = "Menu",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(if (compactForTablet) 22.dp else 24.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = opsMenuExpanded,
-                        onDismissRequest = { opsMenuExpanded = false }
-                    ) {
-                        destinations.forEach { dest ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        dest.label,
-                                        fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (dest.selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        }
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        dest.icon,
-                                        contentDescription = null,
-                                        tint = if (dest.selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                    )
-                                },
-                                onClick = {
-                                    opsMenuExpanded = false
-                                    dest.onClick()
-                                }
-                            )
-                        }
-                    }
+                destinations.forEach { dest ->
+                    ChromeOsToolbarItem(dest, compact = compactForTablet)
                 }
             }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // Repo workspace sections under the main menu (when a repo is open)
             if (sectionActive && sectionItems.isNotEmpty()) {
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                 )
                 Row(
                     Modifier
@@ -268,28 +177,21 @@ fun ChromeOsAppChrome(
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = sectionPadH, vertical = sectionPadV),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compactForTablet) 2.dp else 4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    sectionItems.forEachIndexed { index, item ->
-                        val selected = index == sectionIndex
-                        val bg = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                        } else {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                        }
-                        val fg = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        Row(
-                            Modifier
+                    sectionItems.forEachIndexed { i, item ->
+                        val selected = sectionIndex == i
+                        val fg = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        // Icon-only section controls (Changes / Files / Branches / Issues / PRs / Actions / Releases)
+                        IconButton(
+                            onClick = { section.selectedIndex.intValue = i },
+                            modifier = Modifier
+                                .size(if (compactForTablet) 36.dp else 40.dp)
                                 .clip(RoundedCornerShape(if (compactForTablet) 6.dp else 8.dp))
-                                .background(bg)
-                                .clickable { section.selectedIndex.intValue = index }
-                                .padding(horizontal = chipPadH, vertical = chipPadV),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .background(
+                                    if (selected) GitGreen.copy(alpha = 0.14f)
+                                    else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+                                )
                         ) {
                             Icon(
                                 item.icon,
@@ -297,25 +199,46 @@ fun ChromeOsAppChrome(
                                 tint = fg,
                                 modifier = Modifier.size(iconSize)
                             )
-                            Text(
-                                item.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = fg,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1
-                            )
                         }
                     }
                 }
             }
+
+            // Open-repo tab strip
+            if (repoTabs.isNotEmpty()) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    repoTabs.forEach { tab ->
+                        val selected = tab.path == activeRepoPath
+                        ChromeOsRepoTabChip(
+                            title = tab.title,
+                            selected = selected,
+                            onSelect = { onSelectRepoTab(tab.path) },
+                            onClose = { onCloseRepoTab(tab.path) }
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
         }
     }
 }
 
-
-
+/** Soft brand watermark for Chromebook pages (bottom-centered). */
 @Composable
-private fun BoxScope.ChromeOsWatermark(compactForTablet: Boolean = false) {
+fun BoxScope.ChromeOsWatermark(compactForTablet: Boolean = false) {
     AppBrandLogo(
         size = if (compactForTablet) 72.dp else 96.dp,
         modifier = Modifier
@@ -344,11 +267,11 @@ fun ChromeOsContentWithWatermark(
 @Composable
 private fun ChromeOsToolbarItem(item: ChromeOsDestItem, compact: Boolean = false) {
     val bg = if (item.selected) {
-        ChromeBlue.copy(alpha = 0.16f)
+        GitGreen.copy(alpha = 0.16f)
     } else {
         MaterialTheme.colorScheme.surface.copy(alpha = 0f)
     }
-    val fg = if (item.selected) ChromeBlue else MaterialTheme.colorScheme.onSurfaceVariant
+    val fg = if (item.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier
             .clip(RoundedCornerShape(if (compact) 6.dp else 8.dp))

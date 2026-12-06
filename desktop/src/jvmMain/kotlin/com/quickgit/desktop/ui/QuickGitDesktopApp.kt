@@ -1,14 +1,8 @@
 package com.quickgit.desktop.ui
 
-import com.quickgit.desktop.ui.theme.DesktopPlatformStyle
-import com.quickgit.desktop.ui.theme.PlatformTheme
-
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,13 +11,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import com.quickgit.desktop.ui.theme.LinuxTheme
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,100 +64,25 @@ private fun formatBytes(n: Long): String {
 
 private fun statusColor(status: String, conclusion: String?): Color {
     return when {
-        conclusion == "success" -> com.quickgit.desktop.ui.theme.UbuntuSuccess
-        conclusion == "failure" || conclusion == "timed_out" -> com.quickgit.desktop.ui.theme.UbuntuError
-        conclusion == "cancelled" -> com.quickgit.desktop.ui.theme.UbuntuWarmGrey
-        status == "in_progress" || status == "queued" -> com.quickgit.desktop.ui.theme.UbuntuWarning
-        else -> com.quickgit.desktop.ui.theme.UbuntuWarmGrey
+        conclusion == "success" -> Color(0xFF3FB950)
+        conclusion == "failure" || conclusion == "timed_out" -> Color(0xFFF85149)
+        conclusion == "cancelled" -> Color(0xFF8B949E)
+        status == "in_progress" || status == "queued" -> Color(0xFFD29922)
+        else -> Color(0xFF8B949E)
     }
 }
 
 @Composable
 fun QuickGitDesktopApp(
+
     repoManager: DesktopRepoManager,
     credentialStore: DesktopCredentialStore,
-    updateManager: DesktopAppUpdateManager = DesktopAppUpdateManager(credentialStore),
-    externalScreen: DesktopScreen? = null,
-    onScreenChanged: (DesktopScreen) -> Unit = {},
-    onWindowMinimize: (() -> Unit)? = null,
-    onWindowMaximize: (() -> Unit)? = null,
-    onWindowClose: (() -> Unit)? = null,
-    onWindowDrag: ((Float, Float) -> Unit)? = null
+    updateManager: DesktopAppUpdateManager = DesktopAppUpdateManager(credentialStore)
 ) {
-    // Home is always the repository workspace (list or open repo detail).
-    // Every other destination opens as an in-app popup window with a Close button.
-    var homeIsDetail by remember { mutableStateOf(false) }
+    var currentScreen by remember { mutableStateOf(DesktopScreen.RepoList) }
     var selectedRepoPath by remember { mutableStateOf<String?>(null) }
-    var popupScreen by remember { mutableStateOf<DesktopScreen?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    // Chromebook shell (matches Android ChromeOS mode)
-    var chromebookMode by remember { mutableStateOf(com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()) }
-    var chromeNextTabId by remember { mutableStateOf(2L) }
-    val chromeTabs = remember {
-        mutableStateListOf(DesktopBrowserTab(id = 1L, title = "Repos", path = null))
-    }
-    var chromeActiveTabId by remember { mutableStateOf(1L) }
-    var chromeSectionIndex by remember { mutableStateOf(0) }
-
-    fun homeScreen(): DesktopScreen =
-        if (homeIsDetail && selectedRepoPath != null) DesktopScreen.RepoDetail else DesktopScreen.RepoList
-
-    fun closePopup() {
-        popupScreen = null
-        onScreenChanged(homeScreen())
-    }
-
-    fun openHomeList() {
-        popupScreen = null
-        homeIsDetail = false
-        onScreenChanged(DesktopScreen.RepoList)
-        if (chromebookMode) {
-            val idx = chromeTabs.indexOfFirst { it.id == chromeActiveTabId }
-            if (idx >= 0) {
-                chromeTabs[idx] = chromeTabs[idx].copy(path = null, title = "Repos")
-            }
-            chromeSectionIndex = 0
-        }
-    }
-
-    fun openHomeDetail(path: String) {
-        selectedRepoPath = path
-        homeIsDetail = true
-        popupScreen = null
-        onScreenChanged(DesktopScreen.RepoDetail)
-        if (chromebookMode) {
-            val name = java.io.File(path).name.ifBlank { path.substringAfterLast('/') }
-            val idx = chromeTabs.indexOfFirst { it.id == chromeActiveTabId }
-            if (idx >= 0) {
-                chromeTabs[idx] = chromeTabs[idx].copy(path = path, title = name)
-            }
-            chromeSectionIndex = 0
-        }
-    }
-
-    fun navigate(screen: DesktopScreen) {
-        when (screen) {
-            DesktopScreen.RepoList -> openHomeList()
-            DesktopScreen.RepoDetail -> {
-                if (selectedRepoPath != null) {
-                    homeIsDetail = true
-                    popupScreen = null
-                    onScreenChanged(DesktopScreen.RepoDetail)
-                } else {
-                    openHomeList()
-                }
-            }
-            else -> {
-                popupScreen = screen
-                onScreenChanged(screen)
-            }
-        }
-    }
-
-    LaunchedEffect(externalScreen) {
-        externalScreen?.let { navigate(it) }
-    }
 
     fun showMessage(msg: String) {
         scope.launch { snackbarHostState.showSnackbar(msg) }
@@ -179,231 +94,121 @@ fun QuickGitDesktopApp(
         return GitHubApi(token)
     }
 
-    fun popupTitle(screen: DesktopScreen): String = when (screen) {
-        DesktopScreen.Clone -> "Clone repository"
-        DesktopScreen.BrowseAccount -> "Browse remote"
-        DesktopScreen.Profile -> "Profiles"
-        DesktopScreen.UserSearch -> "Search"
-        DesktopScreen.Logs -> "Logs"
-        DesktopScreen.Settings -> "Settings"
-        DesktopScreen.Credentials -> "Credentials"
-        else -> "QuickGitNEXT"
-    }
-
-    fun selectChromeTab(tabId: Long) {
-        val tab = chromeTabs.find { it.id == tabId } ?: return
-        chromeActiveTabId = tabId
-        chromeSectionIndex = 0
-        if (tab.path != null) {
-            selectedRepoPath = tab.path
-            homeIsDetail = true
-            popupScreen = null
-            onScreenChanged(DesktopScreen.RepoDetail)
-        } else {
-            openHomeList()
-        }
-    }
-    fun newChromeTab() {
-        val id = chromeNextTabId
-        chromeNextTabId = id + 1
-        chromeTabs.add(DesktopBrowserTab(id = id, title = "Repos", path = null))
-        chromeActiveTabId = id
-        chromeSectionIndex = 0
-        openHomeList()
-    }
-    fun closeChromeTab(tabId: Long) {
-        val idx = chromeTabs.indexOfFirst { it.id == tabId }
-        if (idx < 0) return
-        if (chromeTabs.size <= 1) {
-            chromeTabs[0] = chromeTabs[0].copy(title = "Repos", path = null)
-            chromeActiveTabId = chromeTabs[0].id
-            openHomeList()
-            return
-        }
-        chromeTabs.removeAt(idx)
-        if (chromeActiveTabId == tabId) {
-            val next = chromeTabs.getOrNull(idx) ?: chromeTabs.getOrNull(idx - 1)
-            if (next != null) selectChromeTab(next.id)
-        }
-    }
-
-    val chromeDestinations = listOf(
-        DesktopChromeDest(Icons.Default.FolderOpen, "Repos", !homeIsDetail && popupScreen == null, { openHomeList() }),
-        DesktopChromeDest(Icons.Default.CloudDownload, "Clone", popupScreen == DesktopScreen.Clone, { navigate(DesktopScreen.Clone) }),
-        DesktopChromeDest(Icons.Default.TravelExplore, "Browse", popupScreen == DesktopScreen.BrowseAccount, { navigate(DesktopScreen.BrowseAccount) }),
-        DesktopChromeDest(Icons.Default.Search, "Search", popupScreen == DesktopScreen.UserSearch, { navigate(DesktopScreen.UserSearch) }),
-        DesktopChromeDest(Icons.Default.Person, "Profiles", popupScreen == DesktopScreen.Profile, { navigate(DesktopScreen.Profile) }),
-        DesktopChromeDest(Icons.Default.Settings, "Settings", popupScreen == DesktopScreen.Settings, { navigate(DesktopScreen.Settings) }),
-        DesktopChromeDest(Icons.Default.Info, "Logs", popupScreen == DesktopScreen.Logs, { navigate(DesktopScreen.Logs) }),
-        DesktopChromeDest(Icons.Default.VpnKey, "Credentials", popupScreen == DesktopScreen.Credentials, { navigate(DesktopScreen.Credentials) }),
-    )
-    val chromeSectionItems = if (homeIsDetail) listOf(
-        DesktopSectionItem(Icons.Default.Edit, "Changes"),
-        DesktopSectionItem(Icons.Default.Folder, "Files"),
-        DesktopSectionItem(Icons.Default.AccountTree, "Branches"),
-        DesktopSectionItem(Icons.Default.BugReport, "Issues"),
-        DesktopSectionItem(Icons.Default.CallMerge, "PRs"),
-        DesktopSectionItem(Icons.Default.PlayCircle, "Actions"),
-        DesktopSectionItem(Icons.Default.NewReleases, "Releases"),
-        DesktopSectionItem(Icons.Default.Description, "Wiki"),
-    ) else emptyList()
-
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
-            val homeContent: @Composable () -> Unit = {
-                if (homeIsDetail && selectedRepoPath != null) {
-                    RepoDetailScreen(
-                        repoPath = selectedRepoPath!!,
+        Row(Modifier.padding(padding).fillMaxSize()) {
+            // Navigation rail
+            NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                NavRailItem(Icons.Default.Folder, "Repos", currentScreen == DesktopScreen.RepoList) {
+                    currentScreen = DesktopScreen.RepoList
+                }
+                NavRailItem(Icons.Default.CloudDownload, "Clone", currentScreen == DesktopScreen.Clone) {
+                    currentScreen = DesktopScreen.Clone
+                }
+                NavRailItem(Icons.Default.TravelExplore, "Browse", currentScreen == DesktopScreen.BrowseAccount) {
+                    currentScreen = DesktopScreen.BrowseAccount
+                }
+                NavRailItem(Icons.Default.Person, "Profile", currentScreen == DesktopScreen.Profile) {
+                    currentScreen = DesktopScreen.Profile
+                }
+                NavRailItem(Icons.Default.Search, "Users", currentScreen == DesktopScreen.UserSearch) {
+                    currentScreen = DesktopScreen.UserSearch
+                }
+                Spacer(Modifier.weight(1f))
+                NavRailItem(Icons.Default.Article, "Logs", currentScreen == DesktopScreen.Logs) {
+                    currentScreen = DesktopScreen.Logs
+                }
+                NavRailItem(Icons.Default.Key, "Creds", currentScreen == DesktopScreen.Credentials) {
+                    currentScreen = DesktopScreen.Credentials
+                }
+                NavRailItem(Icons.Default.Settings, "Settings", currentScreen == DesktopScreen.Settings) {
+                    currentScreen = DesktopScreen.Settings
+                }
+            }
+            VerticalDivider()
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                when (currentScreen) {
+                    DesktopScreen.RepoList -> RepoListScreen(
                         repoManager = repoManager,
                         credentialStore = credentialStore,
                         githubApi = githubApi(),
-                        onBack = { openHomeList() },
-                        onMessage = ::showMessage,
-                        chromebookMode = chromebookMode,
-                        chromeTabIndex = chromeSectionIndex,
-                        onChromeTabIndexChange = { chromeSectionIndex = it }
-                    )
-                } else {
-                    RepoListScreen(
-                        repoManager = repoManager,
-                        credentialStore = credentialStore,
-                        githubApi = githubApi(),
-                        onSelect = { openHomeDetail(it) },
+                        onSelect = {
+                            selectedRepoPath = it
+                            currentScreen = DesktopScreen.RepoDetail
+                        },
                         onMessage = ::showMessage
                     )
-                }
-            }
-            if (chromebookMode) {
-                DesktopChromebookShell(
-                    tabs = chromeTabs.toList(),
-                    activeTabId = chromeActiveTabId,
-                    onSelectTab = { selectChromeTab(it) },
-                    onCloseTab = { closeChromeTab(it) },
-                    onNewTab = { newChromeTab() },
-                    destinations = chromeDestinations,
-                    sectionItems = chromeSectionItems,
-                    sectionIndex = chromeSectionIndex,
-                    onSectionIndex = { chromeSectionIndex = it },
-                    modifier = Modifier.fillMaxSize(),
-                    onWindowMinimize = onWindowMinimize,
-                    onWindowMaximize = onWindowMaximize,
-                    onWindowClose = onWindowClose,
-                    onWindowDrag = onWindowDrag
-                ) {
-                    homeContent()
-                }
-            } else {
-                homeContent()
-            }
-
-            // ── In-app popup windows for menu destinations ──────────────────
-            popupScreen?.let { screen ->
-                Dialog(
-                    onDismissRequest = { closePopup() },
-                    properties = DialogProperties(
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = false,
-                        usePlatformDefaultWidth = false
+                    DesktopScreen.RepoDetail -> selectedRepoPath?.let { path ->
+                        RepoDetailScreen(
+                            repoPath = path,
+                            repoManager = repoManager,
+                            credentialStore = credentialStore,
+                            githubApi = githubApi(),
+                            onBack = { currentScreen = DesktopScreen.RepoList },
+                            onMessage = ::showMessage
+                        )
+                    } ?: run { currentScreen = DesktopScreen.RepoList }
+                    DesktopScreen.Clone -> CloneScreen(
+                        repoManager = repoManager,
+                        credentialStore = credentialStore,
+                        githubApi = githubApi(),
+                        onCloned = {
+                            selectedRepoPath = it
+                            currentScreen = DesktopScreen.RepoDetail
+                            showMessage("Cloned successfully")
+                        },
+                        onMessage = ::showMessage
                     )
-                ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        tonalElevation = 6.dp,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier
-                            .widthIn(min = 320.dp, max = 1100.dp)
-                            .heightIn(min = 240.dp, max = 900.dp)
-                            .fillMaxWidth(0.96f)
-                            .fillMaxHeight(0.92f)
+                    DesktopScreen.BrowseAccount -> BrowseAccountScreen(
+                        credentialStore = credentialStore,
+                        githubApi = githubApi(),
+                        repoManager = repoManager,
+                        onCloned = {
+                            selectedRepoPath = it
+                            currentScreen = DesktopScreen.RepoDetail
+                            showMessage("Cloned successfully")
+                        },
+                        onMessage = ::showMessage
+                    )
+                    DesktopScreen.Profile -> ProfileScreen(
+                        credentialStore = credentialStore,
+                        githubApi = githubApi(),
+                        repoManager = repoManager,
+                        onCloned = {
+                            selectedRepoPath = it
+                            currentScreen = DesktopScreen.RepoDetail
+                            showMessage("Cloned successfully")
+                        },
+                        onMessage = ::showMessage
+                    )
+                    DesktopScreen.UserSearch -> UserSearchScreen(
+                        githubApi = githubApi(),
+                        repoManager = repoManager,
+                        onCloned = {
+                            selectedRepoPath = it
+                            currentScreen = DesktopScreen.RepoDetail
+                            showMessage("Cloned successfully")
+                        },
+                        onMessage = ::showMessage
+                    )
+                    DesktopScreen.Logs -> LogsScreen(onMessage = ::showMessage)
+                    DesktopScreen.Settings -> SettingsScreen(
+                        repoManager = repoManager,
+                        credentialStore = credentialStore,
+                        updateManager = updateManager,
+                        onMessage = ::showMessage
+                    )
+                    DesktopScreen.Credentials -> CredentialsUnlockGate(
+                        credentialStore = credentialStore,
+                        onCancel = { currentScreen = DesktopScreen.RepoList },
+                        onMessage = ::showMessage
                     ) {
-                        Column(Modifier.fillMaxSize()) {
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    popupTitle(screen),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                IconButton(onClick = { closePopup() }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close")
-                                }
-                            }
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                                when (screen) {
-                                    DesktopScreen.Clone -> CloneScreen(
-                                        repoManager = repoManager,
-                                        credentialStore = credentialStore,
-                                        githubApi = githubApi(),
-                                        onCloned = {
-                                            openHomeDetail(it)
-                                            showMessage("Cloned successfully")
-                                        },
-                                        onMessage = ::showMessage
-                                    )
-                                    DesktopScreen.BrowseAccount -> BrowseAccountScreen(
-                                        credentialStore = credentialStore,
-                                        githubApi = githubApi(),
-                                        repoManager = repoManager,
-                                        onCloned = {
-                                            openHomeDetail(it)
-                                            showMessage("Cloned successfully")
-                                        },
-                                        onMessage = ::showMessage
-                                    )
-                                    DesktopScreen.Profile -> ProfileScreen(
-                                        credentialStore = credentialStore,
-                                        githubApi = githubApi(),
-                                        repoManager = repoManager,
-                                        onCloned = {
-                                            openHomeDetail(it)
-                                            showMessage("Cloned successfully")
-                                        },
-                                        onMessage = ::showMessage
-                                    )
-                                    DesktopScreen.UserSearch -> UserSearchScreen(
-                                        githubApi = githubApi(),
-                                        repoManager = repoManager,
-                                        onCloned = {
-                                            openHomeDetail(it)
-                                            showMessage("Cloned successfully")
-                                        },
-                                        onMessage = ::showMessage
-                                    )
-                                    DesktopScreen.Logs -> LogsScreen(onMessage = ::showMessage)
-                                    DesktopScreen.Settings -> SettingsScreen(
-                                        repoManager = repoManager,
-                                        credentialStore = credentialStore,
-                                        updateManager = updateManager,
-                                        onMessage = ::showMessage
-                                    )
-                                    DesktopScreen.Credentials -> CredentialsUnlockGate(
-                                        credentialStore = credentialStore,
-                                        onCancel = { closePopup() },
-                                        onMessage = ::showMessage
-                                    ) {
-                                        CredentialsScreen(
-                                            repoManager = repoManager,
-                                            credentialStore = credentialStore,
-                                            onMessage = ::showMessage
-                                        )
-                                    }
-                                    else -> {
-                                        Text("Close this window to return home.")
-                                    }
-                                }
-                            }
-                        }
+                        CredentialsScreen(
+                            repoManager = repoManager,
+                            credentialStore = credentialStore,
+                            onMessage = ::showMessage
+                        )
                     }
                 }
             }
@@ -411,190 +216,15 @@ fun QuickGitDesktopApp(
     }
 }
 
-/** Ubuntu-style page header strip (title + optional actions). */
 @Composable
-private fun UbuntuPageHeader(
-    title: String,
-    subtitle: String? = null,
-    onBack: (() -> Unit)? = null,
-    /** Fixed on the right edge (e.g. History icon) — not inside the scrolling actions. */
-    trailing: @Composable RowScope.() -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {}
-) {
-    val isWindows = PlatformTheme.style == DesktopPlatformStyle.Windows
-    val chrome = PlatformTheme.colors
-    Surface(
-        // Fluent-style command bar on Windows; M3 surface container elsewhere
-        color = if (isWindows) chrome.headerBar else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (isWindows) chrome.headerBarOn else MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val compact = maxWidth < 920.dp
-            if (compact) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "Repositories")
-                            }
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (!subtitle.isNullOrBlank()) {
-                                Text(
-                                    subtitle,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = trailing
-                        )
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = actions
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (onBack != null) {
-                        TextButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Repositories")
-                        }
-                        Box(Modifier.background(MaterialTheme.colorScheme.outlineVariant).width(1.dp).height(24.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            Text(
-                                subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = actions
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = trailing
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-/** Filter chip that uses the system/primary accent when selected (not secondary purple). */
-@Composable
-private fun AccentFilterChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: @Composable () -> Unit,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    FilterChip(
+private fun NavRailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    NavigationRailItem(
         selected = selected,
         onClick = onClick,
-        label = label,
-        enabled = enabled,
-        modifier = modifier,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
-            selectedTrailingIconColor = MaterialTheme.colorScheme.primary
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = enabled,
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outline,
-            selectedBorderColor = MaterialTheme.colorScheme.primary,
-            disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.38f),
-            disabledSelectedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
-        )
+        icon = { Icon(icon, contentDescription = label) },
+        label = { Text(label) }
     )
 }
-
-/** Card-like content area used by repo detail tabs (Yaru / libadwaita density). */
-@Composable
-private fun UbuntuContentCard(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .fillMaxSize()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .fillMaxSize()
-                .padding(8.dp),
-            content = content
-        )
-    }
-}
-
 
 @Composable
 fun RepoListScreen(
@@ -620,52 +250,32 @@ fun RepoListScreen(
     }
     LaunchedEffect(Unit) { reload() }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        UbuntuPageHeader(
-            title = "Local repositories",
-            subtitle = "Root: " + repoManager.getReposRoot().absolutePath
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(
-                onClick = { showCreate = true },
-                enabled = !busy,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("New repository")
-            }
-            OutlinedButton(
-                onClick = { reload() },
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-            ) {
-                Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Refresh")
+            Text("Local repositories", style = MaterialTheme.typography.titleLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { showCreate = true }, enabled = !busy) {
+                    Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("New repository")
+                }
+                TextButton(onClick = { reload() }) {
+                    Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Refresh")
+                }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp
-        ) {
-            Box(Modifier.fillMaxSize().padding(12.dp)) {
+        Text(
+            "Root: ${repoManager.getReposRoot().absolutePath}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
         if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (repos.isEmpty()) {
@@ -694,11 +304,7 @@ fun RepoListScreen(
                 items(repos, key = { it.path }) { repo ->
                     Card(
                         Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        elevation = CardDefaults.cardElevation(0.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        elevation = CardDefaults.cardElevation(2.dp)
                     ) {
                         Row(
                             Modifier
@@ -707,20 +313,7 @@ fun RepoListScreen(
                                 .fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Folder,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
+                            Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -746,7 +339,7 @@ fun RepoListScreen(
                                 Box(
                                     Modifier
                                         .size(10.dp)
-                                        .background(MaterialTheme.colorScheme.primary, shape = MaterialTheme.shapes.small)
+                                        .background(Color(0xFFFF9800), shape = MaterialTheme.shapes.small)
                                 )
                                 Spacer(Modifier.width(4.dp))
                             }
@@ -766,10 +359,6 @@ fun RepoListScreen(
             }
         }
     }
-
-
-            }
-        }
 
     repoToDelete?.let { repo ->
         val external = remember(repo.path) {
@@ -1018,26 +607,19 @@ fun RepoListScreen(
     }
 }
 
-@Composable
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun RepoDetailScreen(
     repoPath: String,
     repoManager: DesktopRepoManager,
     credentialStore: DesktopCredentialStore,
     githubApi: GitHubApi,
     onBack: () -> Unit,
-    onMessage: (String) -> Unit,
-    chromebookMode: Boolean = false,
-    chromeTabIndex: Int = 0,
-    onChromeTabIndexChange: (Int) -> Unit = {}
+    onMessage: (String) -> Unit
 ) {
-    var localTabIndex by remember { mutableStateOf(0) }
-    val tabIndex = if (chromebookMode) chromeTabIndex else localTabIndex
-    fun setTabIndex(i: Int) {
-        if (chromebookMode) onChromeTabIndexChange(i) else localTabIndex = i
-    }
-    // History is a header icon on the right (not a tab label — avoids overflow on half-screen)
-    val tabs = listOf("Changes", "Files", "Branches", "Issues", "PRs", "Actions", "Releases", "Wiki")
+    var tabIndex by remember { mutableStateOf(0) }
+    // Changes first, then Files (file manager), Branches, Issues, PRs, Actions, Releases, History last
+    val tabs = listOf("Changes", "Files", "Branches", "Issues", "PRs", "Actions", "Releases", "History")
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var pullMenuExpanded by remember { mutableStateOf(false) }
@@ -1098,32 +680,12 @@ fun RepoDetailScreen(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        UbuntuPageHeader(
-            title = repoPath.substringAfterLast('/'),
-            subtitle = repoPath,
-            onBack = onBack,
-            trailing = {
-                IconButton(
-                    onClick = { setTabIndex(8) },
-                    enabled = !busy
-                ) {
-                    Icon(
-                        Icons.Default.History,
-                        contentDescription = "History",
-                        tint = if (tabIndex == 8) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        ) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
+            Text(repoPath.substringAfterLast('/'), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Box {
-                OutlinedButton(onClick = { pullMenuExpanded = true }, enabled = !busy) { Text("Pull ▾") }
+                Button(onClick = { pullMenuExpanded = true }, enabled = !busy) { Text("Pull ▾") }
                 DropdownMenu(expanded = pullMenuExpanded, onDismissRequest = { pullMenuExpanded = false }) {
                     DropdownMenuItem(text = { Text("Git pull") }, onClick = {
                         pullMenuExpanded = false
@@ -1168,7 +730,7 @@ fun RepoDetailScreen(
             }
             Spacer(Modifier.width(8.dp))
             Box {
-                OutlinedButton(onClick = { pushMenuExpanded = true }, enabled = !busy) { Text("Push ▾") }
+                Button(onClick = { pushMenuExpanded = true }, enabled = !busy) { Text("Push ▾") }
                 DropdownMenu(
                     expanded = pushMenuExpanded,
                     onDismissRequest = { pushMenuExpanded = false }
@@ -1215,7 +777,7 @@ fun RepoDetailScreen(
                             doPush(withLfs = true)
                         }
                     )
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Force with lease…", color = gitRed) },
                         onClick = {
@@ -1271,11 +833,8 @@ fun RepoDetailScreen(
                     // LFS pull / push live under the Pull and Push menus
                 }
             }
-            if (busy) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            }
-        } // UbuntuPageHeader actions
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            if (busy) { Spacer(Modifier.width(8.dp)); CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+        }
         if (showLfsTrack) {
             AlertDialog(
                 onDismissRequest = { showLfsTrack = false },
@@ -1379,53 +938,18 @@ fun RepoDetailScreen(
                 }
             )
         }
-        // Ubuntu-style view switcher under the header (hidden in Chromebook shell)
-        if (!chromebookMode) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // History (index 8) is header-only and is not in [tabs]; coerce so TabRow never
-            // receives an out-of-bounds selectedTabIndex (crash / exit on desktop).
-            val tabRowSelected = if (tabIndex in tabs.indices) tabIndex else -1
-            ScrollableTabRow(
-                selectedTabIndex = tabRowSelected.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
-                edgePadding = 8.dp,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                tabs.forEachIndexed { i, title ->
-                    Tab(
-                        selected = tabIndex == i,
-                        onClick = { setTabIndex(i) },
-                        text = {
-                            Text(
-                                title,
-                                fontWeight = if (tabIndex == i) FontWeight.SemiBold else FontWeight.Medium
-                            )
-                        }
-                    )
-                }
-            }
+        TabRow(selectedTabIndex = tabIndex) {
+            tabs.forEachIndexed { i, title -> Tab(selected = tabIndex == i, onClick = { tabIndex = i }, text = { Text(title) }) }
         }
-        } // !chromebookMode internal tab strip
-        if (!chromebookMode) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-        }
-        UbuntuContentCard(modifier = Modifier.weight(1f)) {
-            when (tabIndex) {
-                0 -> ChangesTab(repoPath, repoManager, onMessage)
-                1 -> FilesEditorTab(repoPath, repoManager, onMessage)
-                2 -> BranchesTab(repoPath, repoManager, onMessage)
-                3 -> IssuesTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
-                4 -> PullRequestsTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
-                5 -> WorkflowsTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
-                6 -> ReleasesTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
-                7 -> WikiTab(repoPath, repoManager, onMessage)
-                8 -> HistoryTab(repoPath, repoManager, onMessage)
-            }
+        when (tabIndex) {
+            0 -> ChangesTab(repoPath, repoManager, onMessage)
+            1 -> FilesEditorTab(repoPath, repoManager, onMessage)
+            2 -> BranchesTab(repoPath, repoManager, onMessage)
+            3 -> IssuesTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
+            4 -> PullRequestsTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
+            5 -> WorkflowsTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
+            6 -> ReleasesTab(repoPath, repoManager, credentialStore, githubApi, onMessage)
+            7 -> HistoryTab(repoPath, repoManager, onMessage)
         }
     }
 }
@@ -1434,12 +958,6 @@ fun RepoDetailScreen(
 fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (String) -> Unit) {
     var changes by remember { mutableStateOf(emptyList<DesktopRepoManager.FileChange>()) }
     var commitMessage by remember { mutableStateOf("") }
-    var amend by remember { mutableStateOf(false) }
-    var signOff by remember { mutableStateOf(false) }
-    var coAuthorsText by remember { mutableStateOf("") }
-    var stashMessage by remember { mutableStateOf("") }
-    var stashes by remember { mutableStateOf(emptyList<DesktopRepoManager.StashEntry>()) }
-    var showStashDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var loading by remember { mutableStateOf(true) }
     var isMerging by remember { mutableStateOf(false) }
@@ -1451,7 +969,6 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
             loading = true
             changes = withContext(Dispatchers.IO) { repoManager.getStatus(repoPath) }
             isMerging = withContext(Dispatchers.IO) { repoManager.isMerging(repoPath) }
-            stashes = withContext(Dispatchers.IO) { repoManager.listStashes(repoPath) }
             loading = false
         }
     }
@@ -1459,8 +976,7 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
 
     val conflicts = changes.filter { it.status == DesktopRepoManager.ChangeStatus.CONFLICT }
 
-
-    Column(Modifier.fillMaxSize().padding(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         if (isMerging || conflicts.isNotEmpty()) {
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
@@ -1469,7 +985,7 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Merge conflict — ${conflicts.size} file(s). Resolve each, then commit or abort.",
+                        "Merge conflict — ${conflicts.size} file(s). Resolve each with Ours / Theirs / Edit, then commit the merge or abort.",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1533,406 +1049,46 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
             }
         }
 
-
-        // Changed files + Commit stacked so half-screen never clips the commit box
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // ── 1. Changed files ────────────────────────────────────────────
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                tonalElevation = 1.dp,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp)
-            ) {
-                Column(
-                    Modifier.fillMaxSize().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Changed files", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { repoManager.stageAll(repoPath) }
-                                    reload()
-                                    onMessage("Staged all")
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) { Text("Stage all") }
-                        OutlinedButton(
-                            onClick = {
-                                if (selected.isNotEmpty()) scope.launch {
-                                    withContext(Dispatchers.IO) { repoManager.stage(repoPath, selected.toList()) }
-                                    selected = emptySet()
-                                    reload()
-                                }
-                            },
-                            enabled = selected.isNotEmpty(),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) { Text("Stage") }
-                        OutlinedButton(
-                            onClick = {
-                                if (selected.isNotEmpty()) scope.launch {
-                                    withContext(Dispatchers.IO) { repoManager.unstage(repoPath, selected.toList()) }
-                                    selected = emptySet()
-                                    reload()
-                                }
-                            },
-                            enabled = selected.isNotEmpty(),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) { Text("Unstage") }
-                        OutlinedButton(
-                            onClick = {
-                                if (selected.isNotEmpty()) scope.launch {
-                                    withContext(Dispatchers.IO) { repoManager.discard(repoPath, selected.toList()) }
-                                    selected = emptySet()
-                                    reload()
-                                    onMessage("Discarded")
-                                }
-                            },
-                            enabled = selected.isNotEmpty(),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) { Text("Discard") }
-                        IconButton(onClick = { reload() }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    when {
-                        loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
-                        }
-                        changes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Working tree clean", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        else -> LazyColumn(
-                            Modifier.weight(1f).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            items(changes, key = { it.path + it.status.name }) { change ->
-                                val isSelected = change.path in selected
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            selected = if (isSelected) selected - change.path else selected + change.path
-                                        }
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                                            else Color.Transparent
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = {
-                                            selected = if (it) selected + change.path else selected - change.path
-                                        }
-                                    )
-                                    Text(
-                                        when (change.status) {
-                                            DesktopRepoManager.ChangeStatus.STAGED -> "S"
-                                            DesktopRepoManager.ChangeStatus.UNSTAGED -> "M"
-                                            DesktopRepoManager.ChangeStatus.UNTRACKED -> "?"
-                                            DesktopRepoManager.ChangeStatus.CONFLICT -> "C"
-                                        },
-                                        fontWeight = FontWeight.Bold,
-                                        color = when (change.status) {
-                                            DesktopRepoManager.ChangeStatus.STAGED -> Color(0xFF0E8420)
-                                            DesktopRepoManager.ChangeStatus.UNSTAGED -> Color(0xFFE95420)
-                                            DesktopRepoManager.ChangeStatus.UNTRACKED -> Color(0xFF2196F3)
-                                            DesktopRepoManager.ChangeStatus.CONFLICT -> Color(0xFFC7162B)
-                                        },
-                                        modifier = Modifier.width(22.dp)
-                                    )
-                                    Text(
-                                        change.path,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── 2. Commit ───────────────────────────────────────────────────
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                tonalElevation = 1.dp,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    Modifier.fillMaxSize().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Commit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
-                        value = commitMessage,
-                        onValueChange = { commitMessage = it },
-                        label = { Text("Message") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3,
-                        maxLines = 6
-                    )
-                    OutlinedTextField(
-                        value = coAuthorsText,
-                        onValueChange = { coAuthorsText = it },
-                        label = { Text("Co-authors") },
-                        placeholder = { Text("Name <email>") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 1,
-                        maxLines = 2
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = amend, onCheckedChange = { amend = it })
-                        Text("Amend", style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.width(8.dp))
-                        Checkbox(checked = signOff, onCheckedChange = { signOff = it })
-                        Text("Sign-off", style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                val s = withContext(Dispatchers.IO) { repoManager.suggestCommitMessage(repoPath) }
-                                if (s.isNotBlank()) commitMessage = s
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.Start)
-                    ) { Text("Suggest message") }
-                    Button(
-                        onClick = {
-                            if (commitMessage.isNotBlank() || amend) scope.launch {
-                                val authors = coAuthorsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                                val r = withContext(Dispatchers.IO) {
-                                    repoManager.commit(
-                                        repoPath = repoPath,
-                                        message = commitMessage.ifBlank { "Amend" },
-                                        amend = amend,
-                                        signOff = signOff,
-                                        coAuthors = authors
-                                    )
-                                }
-                                r.fold(
-                                    {
-                                        commitMessage = ""
-                                        amend = false
-                                        coAuthorsText = ""
-                                        reload()
-                                        onMessage("Committed ${it.take(7)}")
-                                    },
-                                    { onMessage("Commit failed: ${it.message}") }
-                                )
-                            }
-                        },
-                        enabled = commitMessage.isNotBlank() || amend,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (amend) "Amend commit" else "Commit") }
-                    OutlinedButton(
-                        onClick = { showStashDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (stashes.isEmpty()) "Stashes…"
-                            else "Stashes (${stashes.size})…"
-                        )
-                    }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { scope.launch { withContext(Dispatchers.IO) { repoManager.stageAll(repoPath) }; reload(); onMessage("Staged all") } }) { Text("Stage all") }
+            OutlinedButton(onClick = { if (selected.isNotEmpty()) scope.launch { withContext(Dispatchers.IO) { repoManager.stage(repoPath, selected.toList()) }; selected = emptySet(); reload() } }, enabled = selected.isNotEmpty()) { Text("Stage") }
+            OutlinedButton(onClick = { if (selected.isNotEmpty()) scope.launch { withContext(Dispatchers.IO) { repoManager.unstage(repoPath, selected.toList()) }; selected = emptySet(); reload() } }, enabled = selected.isNotEmpty()) { Text("Unstage") }
+            OutlinedButton(onClick = { if (selected.isNotEmpty()) scope.launch { withContext(Dispatchers.IO) { repoManager.discard(repoPath, selected.toList()) }; selected = emptySet(); reload(); onMessage("Discarded") } }, enabled = selected.isNotEmpty()) { Text("Discard") }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { reload() }) { Icon(Icons.Default.Refresh, null) }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (loading) CircularProgressIndicator()
+        else if (changes.isEmpty()) Text("Working tree clean", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            items(changes) { change ->
+                val isSelected = change.path in selected
+                Row(Modifier.fillMaxWidth().clickable { selected = if (isSelected) selected - change.path else selected + change.path }.background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(0.3f) else Color.Transparent).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isSelected, onCheckedChange = { selected = if (it) selected + change.path else selected - change.path })
+                    Text(when (change.status) {
+                        DesktopRepoManager.ChangeStatus.STAGED -> "S"
+                        DesktopRepoManager.ChangeStatus.UNSTAGED -> "M"
+                        DesktopRepoManager.ChangeStatus.UNTRACKED -> "?"
+                        DesktopRepoManager.ChangeStatus.CONFLICT -> "C"
+                    }, fontWeight = FontWeight.Bold, color = when (change.status) {
+                        DesktopRepoManager.ChangeStatus.STAGED -> Color(0xFF4CAF50)
+                        DesktopRepoManager.ChangeStatus.UNSTAGED -> Color(0xFFFF9800)
+                        DesktopRepoManager.ChangeStatus.UNTRACKED -> Color(0xFF2196F3)
+                        DesktopRepoManager.ChangeStatus.CONFLICT -> Color(0xFFF44336)
+                    }, modifier = Modifier.width(24.dp))
+                    Text(change.path)
                 }
             }
         }
-    }
-
-    if (showStashDialog) {
-        Dialog(
-            onDismissRequest = { showStashDialog = false },
-            properties = DialogProperties(
-                dismissOnBackPress = true,
-                dismissOnClickOutside = false,
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                modifier = Modifier
-                    .widthIn(min = 280.dp, max = 900.dp)
-                    .heightIn(min = 200.dp, max = 700.dp)
-                    .fillMaxWidth(0.94f)
-                    .fillMaxHeight(0.85f)
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Stashes",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { showStashDialog = false }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
-                    }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    Row(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Stash options
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            tonalElevation = 1.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.weight(0.9f).fillMaxHeight()
-                        ) {
-                            Column(
-                                Modifier.fillMaxSize().padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text("Create stash", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    "Save local changes temporarily and re-apply later.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedTextField(
-                                    value = stashMessage,
-                                    onValueChange = { stashMessage = it },
-                                    label = { Text("Message (optional)") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Button(
-                                    onClick = {
-                                        scope.launch {
-                                            val r = withContext(Dispatchers.IO) {
-                                                repoManager.stashSave(repoPath, stashMessage.ifBlank { null })
-                                            }
-                                            r.fold(
-                                                {
-                                                    stashMessage = ""
-                                                    reload()
-                                                    onMessage("Stashed ${it.take(7)}")
-                                                },
-                                                { onMessage("Stash failed: ${it.message}") }
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text("Stash changes") }
-                            }
-                        }
-                        // Stash list
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            tonalElevation = 1.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.weight(1.1f).fillMaxHeight()
-                        ) {
-                            Column(
-                                Modifier.fillMaxSize().padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("Stashed commits", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                if (stashes.isEmpty()) {
-                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            "No stashes",
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                } else {
-                                    LazyColumn(
-                                        Modifier.weight(1f).fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        items(stashes, key = { it.ref }) { s ->
-                                            Surface(
-                                                shape = MaterialTheme.shapes.small,
-                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Column(
-                                                    Modifier.padding(10.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    Text(
-                                                        "stash@{${s.index}}",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        fontFamily = FontFamily.Monospace
-                                                    )
-                                                    Text(
-                                                        s.message.ifBlank { "(no message)" },
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        maxLines = 3,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                        TextButton(
-                                                            onClick = {
-                                                                scope.launch {
-                                                                    val r = withContext(Dispatchers.IO) {
-                                                                        repoManager.stashApply(repoPath, s.index)
-                                                                    }
-                                                                    r.fold(
-                                                                        { reload(); onMessage("Applied stash@{${s.index}}") },
-                                                                        { onMessage("Apply failed: ${it.message}") }
-                                                                    )
-                                                                }
-                                                            },
-                                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                                        ) { Text("Apply") }
-                                                        TextButton(
-                                                            onClick = {
-                                                                scope.launch {
-                                                                    val r = withContext(Dispatchers.IO) {
-                                                                        repoManager.stashDrop(repoPath, s.index)
-                                                                    }
-                                                                    r.fold(
-                                                                        { reload(); onMessage("Dropped stash@{${s.index}}") },
-                                                                        { onMessage("Drop failed: ${it.message}") }
-                                                                    )
-                                                                }
-                                                            },
-                                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                                        ) { Text("Drop") }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = commitMessage, onValueChange = { commitMessage = it }, label = { Text("Commit message") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
+        Button(onClick = {
+            if (commitMessage.isNotBlank()) scope.launch {
+                val r = withContext(Dispatchers.IO) { repoManager.commit(repoPath, commitMessage) }
+                r.fold({ commitMessage = ""; reload(); onMessage("Committed ${it.take(7)}") }, { onMessage("Commit failed: ${it.message}") })
             }
-        }
+        }, enabled = commitMessage.isNotBlank(), modifier = Modifier.align(Alignment.End)) { Text("Commit") }
     }
-
 
     editConflictPath?.let { path ->
         AlertDialog(
@@ -1966,227 +1122,6 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
     }
 }
 
-
-@Composable
-fun WikiTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (String) -> Unit) {
-    var wikiDir by remember { mutableStateOf<java.io.File?>(null) }
-    var pages by remember { mutableStateOf(emptyList<DesktopRepoManager.WikiPage>()) }
-    var selected by remember { mutableStateOf<String?>(null) }
-    var content by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var showNew by remember { mutableStateOf(false) }
-    var newTitle by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-
-    fun reloadPages(dir: java.io.File) {
-        pages = repoManager.listWikiPages(dir)
-        if (selected == null || pages.none { it.fileName == selected }) {
-            selected = pages.firstOrNull()?.fileName
-        }
-        selected?.let { name ->
-            content = repoManager.readWikiPage(dir, name).getOrDefault("")
-        }
-    }
-
-    fun loadWiki() {
-        scope.launch {
-            loading = true
-            error = null
-            val r = withContext(Dispatchers.IO) { repoManager.ensureWikiRepo(repoPath) }
-            loading = false
-            r.fold(
-                onSuccess = { dir ->
-                    wikiDir = dir
-                    reloadPages(dir)
-                },
-                onFailure = {
-                    wikiDir = null
-                    pages = emptyList()
-                    error = it.message ?: "Could not open wiki"
-                }
-            )
-        }
-    }
-
-    LaunchedEffect(repoPath) { loadWiki() }
-
-    Column(Modifier.fillMaxSize().fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                "GitHub Wiki",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedButton(onClick = { loadWiki() }, enabled = !loading && !saving) {
-                Text("Refresh")
-            }
-            OutlinedButton(onClick = { showNew = true }, enabled = wikiDir != null && !saving) {
-                Text("New page")
-            }
-            Button(
-                onClick = {
-                    val dir = wikiDir ?: return@Button
-                    val name = selected ?: return@Button
-                    scope.launch {
-                        saving = true
-                        val r = withContext(Dispatchers.IO) {
-                            repoManager.saveWikiPage(dir, name, content)
-                        }
-                        saving = false
-                        r.fold(
-                            {
-                                onMessage("Wiki page saved and pushed")
-                                reloadPages(dir)
-                            },
-                            { onMessage("Save failed: ${it.message}") }
-                        )
-                    }
-                },
-                enabled = wikiDir != null && selected != null && !saving && !loading
-            ) {
-                Text(if (saving) "Saving…" else "Save & push")
-            }
-        }
-        when {
-            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            error != null -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    error ?: "",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            else -> {
-                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                    Surface(
-                        tonalElevation = 1.dp,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .widthIn(min = 140.dp, max = 280.dp)
-                            .weight(0.32f)
-                            .fillMaxHeight()
-                    ) {
-                        LazyColumn(Modifier.fillMaxSize().padding(8.dp)) {
-                            items(pages, key = { it.fileName }) { page ->
-                                val sel = page.fileName == selected
-                                Text(
-                                    page.title,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .background(
-                                            if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                            else Color.Transparent
-                                        )
-                                        .clickable {
-                                            selected = page.fileName
-                                            wikiDir?.let { dir ->
-                                                content = repoManager.readWikiPage(dir, page.fileName).getOrDefault("")
-                                            }
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (pages.isEmpty()) {
-                                item {
-                                    Text(
-                                        "No pages yet. Create one.",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Text(
-                            selected ?: "Select a page",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 6.dp)
-                        )
-                        OutlinedTextField(
-                            value = content,
-                            onValueChange = { content = it },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .weight(1f),
-                            textStyle = TextStyle(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp
-                            ),
-                            enabled = selected != null && !saving
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    if (showNew) {
-        AlertDialog(
-            onDismissRequest = { showNew = false },
-            title = { Text("New wiki page") },
-            text = {
-                OutlinedTextField(
-                    value = newTitle,
-                    onValueChange = { newTitle = it },
-                    label = { Text("Title") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val dir = wikiDir ?: return@Button
-                        val title = newTitle.trim()
-                        if (title.isBlank()) return@Button
-                        showNew = false
-                        scope.launch {
-                            saving = true
-                            val r = withContext(Dispatchers.IO) {
-                                repoManager.createWikiPage(dir, title)
-                            }
-                            saving = false
-                            r.fold(
-                                { name ->
-                                    onMessage("Created $name")
-                                    reloadPages(dir)
-                                    selected = name
-                                    content = repoManager.readWikiPage(dir, name).getOrDefault("")
-                                    newTitle = ""
-                                },
-                                { onMessage("Create failed: ${it.message}") }
-                            )
-                        }
-                    },
-                    enabled = newTitle.isNotBlank()
-                ) { Text("Create") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNew = false }) { Text("Cancel") }
-            }
-        )
-    }
-}
-
-
 @Composable
 fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (String) -> Unit) {
     var commits by remember { mutableStateOf(emptyList<DesktopRepoManager.CommitInfo>()) }
@@ -2200,13 +1135,6 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
     var confirmReset by remember { mutableStateOf<DesktopRepoManager.CommitInfo?>(null) }
     var cherrySelection by remember { mutableStateOf(setOf<String>()) }
     var confirmMultiCherry by remember { mutableStateOf(false) }
-    var selectedCommitId by remember { mutableStateOf<String?>(null) }
-    var selectedChanges by remember { mutableStateOf(emptyList<DesktopRepoManager.CommitChange>()) }
-    var changesLoading by remember { mutableStateOf(false) }
-    var diffPath by remember { mutableStateOf<String?>(null) }
-    var diffLines by remember { mutableStateOf(emptyList<DesktopRepoManager.DiffLine>()) }
-    var diffBinary by remember { mutableStateOf(false) }
-    var diffLoading by remember { mutableStateOf(false) }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
     val scope = rememberCoroutineScope()
 
@@ -2215,7 +1143,7 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
             loading = true
             branches = withContext(Dispatchers.IO) { repoManager.listBranches(repoPath) }
             commits = withContext(Dispatchers.IO) {
-                runCatching { repoManager.getHistory(repoPath, 500, logRef) }
+                runCatching { repoManager.getHistory(repoPath, 200, logRef) }
                     .getOrElse {
                         onMessage("Could not load history for ${logRef ?: "HEAD"}: ${it.message}")
                         emptyList()
@@ -2295,98 +1223,30 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
         }
     }
 
-    fun doSoftReset(c: DesktopRepoManager.CommitInfo) {
-        scope.launch {
-            busy = true
-            val r = withContext(Dispatchers.IO) { repoManager.softReset(repoPath, c.id) }
-            busy = false
-            confirmReset = null
-            r.fold(
-                {
-                    logRef = null
-                    reload()
-                    onMessage("Soft reset to ${c.shortId} (HEAD moved, index & tree kept)")
-                },
-                { onMessage("Soft reset failed: ${it.message}") }
-            )
-        }
-    }
-
-    fun doMixedReset(c: DesktopRepoManager.CommitInfo) {
-        scope.launch {
-            busy = true
-            val r = withContext(Dispatchers.IO) { repoManager.mixedReset(repoPath, c.id) }
-            busy = false
-            confirmReset = null
-            r.fold(
-                {
-                    logRef = null
-                    reload()
-                    onMessage("Mixed reset to ${c.shortId} (HEAD & index updated)")
-                },
-                { onMessage("Mixed reset failed: ${it.message}") }
-            )
-        }
-    }
-
-
-    fun openCommit(id: String?) {
-        if (id == null || id == selectedCommitId) {
-            selectedCommitId = null
-            selectedChanges = emptyList()
-            diffPath = null
-            return
-        }
-        selectedCommitId = id
-        diffPath = null
-        scope.launch {
-            changesLoading = true
-            selectedChanges = withContext(Dispatchers.IO) {
-                runCatching { repoManager.listCommitChanges(repoPath, id) }.getOrElse { emptyList() }
-            }
-            changesLoading = false
-        }
-    }
-
-    fun openDiff(path: String, commitId: String) {
-        scope.launch {
-            diffLoading = true
-            diffPath = path
-            val fd = withContext(Dispatchers.IO) {
-                runCatching { repoManager.getCommitDiff(repoPath, commitId, path) }.getOrNull()
-            }
-            diffLines = fd?.lines.orEmpty()
-            diffBinary = fd?.isBinary == true
-            diffLoading = false
-        }
-    }
-
-
-    Column(Modifier.fillMaxSize().fillMaxWidth()) {
+    Column(Modifier.fillMaxSize()) {
         Text(
-            "Branch log · cherry-pick, revert, or reset onto the current branch",
+            "Pick any local or remote-tracking branch to browse commits, then cherry-pick one or more onto your current branch. " +
+                "Add forks under Branches → Add remote, Fetch, then select origin/… or fork/… here.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         // Branch / remote-tracking ref picker
         Row(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 2.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AccentFilterChip(
+            FilterChip(
                 selected = logRef == null,
                 onClick = { logRef = null },
                 label = { Text("Current branch") }
             )
             branches.forEach { b ->
-                AccentFilterChip(
+                FilterChip(
                     selected = logRef == b.name,
                     onClick = { logRef = b.name },
                     label = {
@@ -2424,48 +1284,18 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
         if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        } else if (commits.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    "No commits on this ref.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         } else {
             LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(commits, key = { it.id }) { c ->
                     val multiSelected = c.id in cherrySelection
-                    val selected = c.id == selectedCommitId
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { openCommit(c.id) },
-                        colors = CardDefaults.cardColors(
-                            containerColor = when {
-                                selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                multiSelected -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-                                else -> MaterialTheme.colorScheme.surface
-                            }
-                        )
-                    ) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = multiSelected,
                                     onCheckedChange = {
@@ -2476,60 +1306,43 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
                                     enabled = !busy
                                 )
                                 Text(
-                                    c.message.lineSequence().firstOrNull().orEmpty(),
+                                    c.message,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     c.shortId,
                                     fontFamily = FontFamily.Monospace,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    c.author,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Text(c.author, style = MaterialTheme.typography.bodySmall)
                                 Text(
                                     dateFormat.format(Date(c.time)),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(top = 8.dp),
+                                Modifier.fillMaxWidth().padding(top = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
                                     onClick = { confirmCherry = c },
-                                    enabled = !busy,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    enabled = !busy
                                 ) { Text("Cherry-pick") }
                                 OutlinedButton(
                                     onClick = { confirmRevert = c },
-                                    enabled = !busy,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    enabled = !busy
                                 ) { Text("Revert") }
                                 OutlinedButton(
                                     onClick = { confirmReset = c },
-                                    enabled = !busy,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                                ) { Text("Reset") }
+                                    enabled = !busy
+                                ) { Text("Reset --hard") }
                             }
                         }
                     }
@@ -2537,139 +1350,6 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
-        } // list Box weight
-
-            // Commit detail: full message + changed files + optional unified diff
-            if (selectedCommitId != null) {
-                val commit = commits.find { it.id == selectedCommitId }
-                Surface(
-                    tonalElevation = 2.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(8.dp)
-                ) {
-                    Column(Modifier.fillMaxSize().padding(12.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Commit ${commit?.shortId ?: selectedCommitId?.take(7)}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { openCommit(null) }) { Text("Close") }
-                        }
-                        if (commit != null) {
-                            Text(
-                                "${commit.author} · ${dateFormat.format(Date(commit.time))}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                commit.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 160.dp)
-                                    .verticalScroll(rememberScrollState())
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "Changed files",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        when {
-                            changesLoading -> CircularProgressIndicator(Modifier.size(24.dp))
-                            selectedChanges.isEmpty() -> Text(
-                                "No file changes",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            else -> LazyColumn(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 180.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                items(selectedChanges, key = { it.path + it.changeType }) { change ->
-                                    val label = when (change.changeType) {
-                                        "ADD" -> "+ ${change.path}"
-                                        "DELETE" -> "- ${change.path}"
-                                        "RENAME" -> "→ ${change.oldPath} → ${change.path}"
-                                        else -> "M ${change.path}"
-                                    }
-                                    Text(
-                                        label,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                if (change.changeType != "DELETE") {
-                                                    openDiff(change.path, selectedCommitId!!)
-                                                }
-                                            }
-                                            .padding(vertical = 4.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = when (change.changeType) {
-                                            "ADD" -> MaterialTheme.colorScheme.primary
-                                            "DELETE" -> MaterialTheme.colorScheme.error
-                                            else -> MaterialTheme.colorScheme.onSurface
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                        if (diffPath != null) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "Diff · $diffPath",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            when {
-                                diffLoading -> CircularProgressIndicator(Modifier.size(24.dp))
-                                diffBinary -> Text(
-                                    "Binary file",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                else -> LazyColumn(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                        .padding(6.dp)
-                                ) {
-                                    items(diffLines.size) { i ->
-                                        val line = diffLines[i]
-                                        val color = when (line.type) {
-                                            "ADDED" -> Color(0xFF1B7F3A)
-                                            "REMOVED" -> Color(0xFFC62828)
-                                            "HEADER" -> MaterialTheme.colorScheme.primary
-                                            else -> MaterialTheme.colorScheme.onSurface
-                                        }
-                                        Text(
-                                            line.text,
-                                            color = color,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontFamily = FontFamily.Monospace,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
     }
 
     confirmCherry?.let { c ->
@@ -2738,23 +1418,19 @@ fun HistoryTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
     confirmReset?.let { c ->
         AlertDialog(
             onDismissRequest = { if (!busy) confirmReset = null },
-            title = { Text("Reset to ${c.shortId}") },
+            title = { Text("Hard reset to ${c.shortId}?") },
             text = {
                 Text(
-                    "Choose how far to move HEAD to ${c.shortId}:\n\n" +
-                        "• Soft — move HEAD only (keeps index & working tree)\n" +
-                        "• Mixed — move HEAD & index (keeps working tree)\n" +
-                        "• Hard — move HEAD, index & working tree (discards local changes)\n\n" +
-                        "${c.message}"
+                    "This runs git reset --hard ${c.shortId} on your current branch.\n\n" +
+                        "• Moves the branch tip to this commit\n" +
+                        "• Discards all uncommitted changes in the working tree and index\n" +
+                        "• Commits after this point on the current branch will no longer be reachable from HEAD\n\n" +
+                        "This cannot be undone easily. Continue only if you are sure.\n\n${c.message}"
                 )
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { doSoftReset(c) }, enabled = !busy) { Text("Soft") }
-                    TextButton(onClick = { doMixedReset(c) }, enabled = !busy) { Text("Mixed") }
-                    TextButton(onClick = { doHardReset(c) }, enabled = !busy) {
-                        Text(if (busy) "Working…" else "Hard")
-                    }
+                TextButton(onClick = { doHardReset(c) }, enabled = !busy) {
+                    Text(if (busy) "Working…" else "Reset --hard")
                 }
             },
             dismissButton = {
@@ -2898,7 +1574,7 @@ fun BranchesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (S
             ) { Text("Fetch origin") }
         }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
         // ---- Branches ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2945,7 +1621,7 @@ fun BranchesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (S
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        if (b.isRemote) Icons.Default.Cloud else Icons.Default.Edit,
+                        if (b.isRemote) Icons.Default.Cloud else Icons.Default.Commit,
                         contentDescription = null,
                         tint = if (b.isCurrent) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -3148,15 +1824,13 @@ private fun isProbablyTextFile(name: String): Boolean {
     return ext !in binary
 }
 
-/** Syntax highlight for the Linux desktop editor (pass theme colors from a @Composable caller). */
-private fun highlightSourceCode(
-    source: String,
-    fileName: String,
-    dark: Boolean = true,
-    baseColor: Color = Color(0xFF2C2C2C)
-): AnnotatedString {
+/** Syntax highlight using the same palette/logic as the Android tablet app. */
+private fun highlightSourceCode(source: String, fileName: String, dark: Boolean = true): AnnotatedString {
     val lang = SyntaxHighlight.languageFromPath(fileName)
-    val palette = SyntaxHighlight.defaultPalette(base = baseColor, dark = dark)
+    val palette = SyntaxHighlight.defaultPalette(
+        base = if (dark) Color(0xFFE1E2E8) else Color(0xFF191C20),
+        dark = dark
+    )
     return SyntaxHighlight.highlight(source, lang, palette)
 }
 
@@ -3166,7 +1840,6 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
     var currentDir by remember(repoPath) { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<FsEntry>>(emptyList()) }
     var selectedFile by remember { mutableStateOf<String?>(null) }
-    var openInEdit by remember { mutableStateOf(false) }
     var content by remember { mutableStateOf("") }
     var original by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -3178,10 +1851,6 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
     var entryToMove by remember { mutableStateOf<FsEntry?>(null) }
     var moveDestDir by remember { mutableStateOf("") }
     var entryToDelete by remember { mutableStateOf<FsEntry?>(null) }
-    var showNewFolder by remember { mutableStateOf(false) }
-    var newFolderName by remember { mutableStateOf("") }
-    var showNewFile by remember { mutableStateOf(false) }
-    var newFileName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val root = remember(repoPath) { java.io.File(repoPath) }
 
@@ -3192,8 +1861,7 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 val dir = if (rel.isBlank()) root else java.io.File(root, rel)
                 if (!dir.isDirectory) return@withContext emptyList()
                 dir.listFiles()
-                    // Show hidden/dotfiles; only hide the .git directory itself
-                    ?.filter { it.name != ".git" }
+                    ?.filter { it.name != ".git" && !it.name.startsWith(".git") }
                     ?.map { f ->
                         val childRel = if (rel.isBlank()) f.name else "$rel/${f.name}".replace('\\', '/')
                         FsEntry(
@@ -3211,12 +1879,9 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
     }
 
     LaunchedEffect(repoPath, currentDir) {
-        // Only clear the editor when the directory actually changes
         selectedFile = null
-        openInEdit = false
         content = ""
         original = ""
-        loading = false
         listDir(currentDir)
     }
 
@@ -3228,46 +1893,23 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
             .substringBeforeLast('/', missingDelimiterValue = "")
     }
 
-    fun openFile(rel: String, edit: Boolean = true) {
-        val normalized = rel.replace('\\', '/')
-        selectedFile = normalized
-        openInEdit = edit && isProbablyTextFile(normalized.substringAfterLast('/'))
+    fun openFile(rel: String) {
+        selectedFile = rel
         scope.launch {
             loading = true
             val text = withContext(Dispatchers.IO) {
-                val f = java.io.File(root, normalized)
-                when {
-                    !f.exists() -> "(file not found: $normalized)"
-                    !f.isFile -> "(not a file: $normalized)"
-                    !isProbablyTextFile(f.name) -> "(binary file — ${f.length()} bytes)"
-                    else -> try {
-                        if (f.length() > 2_000_000L) {
-                            f.bufferedReader().use { br ->
-                                buildString {
-                                    var n = 0
-                                    while (n < 2_000_000) {
-                                        val ch = br.read()
-                                        if (ch < 0) break
-                                        append(ch.toChar())
-                                        n++
-                                    }
-                                    if (br.read() >= 0) append("\n\n… (truncated)")
-                                }
-                            }
-                        } else {
-                            f.readText()
-                        }
-                    } catch (e: Exception) {
-                        "(unable to read as text: ${e.message})"
-                    }
+                val f = java.io.File(root, rel)
+                if (!f.isFile) return@withContext ""
+                if (!isProbablyTextFile(f.name)) return@withContext "(binary file — ${f.length()} bytes)"
+                try {
+                    f.readText()
+                } catch (_: Exception) {
+                    "(unable to read as text)"
                 }
             }
-            // Keep selection if user already moved on
-            if (selectedFile == normalized) {
-                content = text
-                original = text
-                loading = false
-            }
+            content = text
+            original = text
+            loading = false
         }
     }
 
@@ -3388,14 +2030,8 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
     }
 
     Row(Modifier.fillMaxSize()) {
-        // ---- Browser pane (shrinks on half-screen) ----
-        Column(
-            Modifier
-                .widthIn(min = 120.dp, max = 320.dp)
-                .weight(0.34f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-        ) {
+        // ---- Browser pane ----
+        Column(Modifier.width(300.dp).fillMaxHeight()) {
             // Path bar + actions
             Row(
                 Modifier.fillMaxWidth().padding(8.dp),
@@ -3422,49 +2058,20 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 }
             }
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val compactPad = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 OutlinedButton(
                     onClick = { pickAndUpload() },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = compactPad
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Upload, null, Modifier.size(14.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("Upload", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = {
-                        newFolderName = ""
-                        showNewFolder = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = compactPad
-                ) {
-                    Icon(Icons.Default.CreateNewFolder, null, Modifier.size(14.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("Folder", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = {
-                        newFileName = ""
-                        showNewFile = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = compactPad
-                ) {
-                    Icon(Icons.Default.NoteAdd, null, Modifier.size(14.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("File", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Icon(Icons.Default.Upload, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Upload")
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            HorizontalDivider()
             if (listing) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -3585,16 +2192,10 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
             }
         }
 
-        // Vertical split — fillMaxWidth here would steal the editor's space in a Row
-        Box(
-            Modifier
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.outlineVariant)
-        )
+        VerticalDivider()
 
         // ---- Editor / code reader pane ----
-        Column(Modifier.weight(1f).fillMaxHeight().padding(12.dp)) {
+        Column(Modifier.weight(1f).padding(12.dp)) {
             if (selectedFile == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -3605,7 +2206,7 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 }
             } else {
                 val name = selectedFile!!.substringAfterLast('/')
-                var editing by remember(selectedFile) { mutableStateOf(openInEdit) }
+                var editing by remember(selectedFile) { mutableStateOf(false) }
                 var findOpen by remember(selectedFile) { mutableStateOf(false) }
                 var findQuery by remember(selectedFile) { mutableStateOf("") }
                 var matchIndex by remember(selectedFile) { mutableIntStateOf(0) }
@@ -3623,18 +2224,16 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 var coalesceJob by remember { mutableStateOf<Job?>(null) }
                 var pendingUndoSnapshot by remember { mutableStateOf<String?>(null) }
                 val darkUi = androidx.compose.foundation.isSystemInDarkTheme()
-                val codeOn = LinuxTheme.colors.codeOn
-                val codeBg = LinuxTheme.colors.codeBackground
                 val codeStyle = TextStyle(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
-                    color = codeOn
+                    color = if (darkUi) Color(0xFFE1E2E8) else Color(0xFF191C20)
                 )
-                val highlightTransform = remember(name, darkUi, codeOn) {
+                val highlightTransform = remember(name, darkUi) {
                     VisualTransformation { text ->
                         TransformedText(
-                            highlightSourceCode(text.text, name, dark = darkUi, baseColor = codeOn),
+                            highlightSourceCode(text.text, name, dark = darkUi),
                             OffsetMapping.Identity
                         )
                     }
@@ -3766,7 +2365,7 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(codeBg)
+                            .background(if (darkUi) Color(0xFF111318) else Color(0xFFF8F9FF))
                             .horizontalScroll(rememberScrollState())
                             .verticalScroll(rememberScrollState())
                             .padding(12.dp)
@@ -3791,20 +2390,18 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                                 content = newValue.text
                             },
                             textStyle = codeStyle,
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            cursorBrush = SolidColor(Color(0xFF7EE787)),
                             visualTransformation = highlightTransform,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
-                    val highlighted = remember(content, name, darkUi, codeOn) {
-                        highlightSourceCode(content, name, dark = darkUi, baseColor = codeOn)
-                    }
+                    val highlighted = remember(content, name, darkUi) { highlightSourceCode(content, name, dark = darkUi) }
                     SelectionContainer(Modifier.fillMaxSize()) {
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .background(codeBg)
+                                .background(if (darkUi) Color(0xFF111318) else Color(0xFFF8F9FF))
                                 .horizontalScroll(rememberScrollState())
                                 .verticalScroll(rememberScrollState())
                                 .padding(12.dp)
@@ -3820,106 +2417,6 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 }
             }
         }
-    }
-
-
-    if (showNewFolder) {
-        AlertDialog(
-            onDismissRequest = { showNewFolder = false },
-            title = { Text("New folder") },
-            text = {
-                OutlinedTextField(
-                    value = newFolderName,
-                    onValueChange = { newFolderName = it.filter { c -> c != '/' && c != '\\' } },
-                    label = { Text("Folder name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val name = newFolderName.trim()
-                        if (name.isEmpty() || name == "." || name == "..") return@Button
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                val parent = if (currentDir.isBlank()) root else java.io.File(root, currentDir)
-                                val dir = java.io.File(parent, name)
-                                if (dir.exists()) {
-                                    Result.failure(IllegalStateException("Already exists: $name"))
-                                } else {
-                                    if (dir.mkdirs()) Result.success(Unit)
-                                    else Result.failure(IllegalStateException("Could not create folder"))
-                                }
-                            }
-                            result.fold(
-                                {
-                                    showNewFolder = false
-                                    listDir(currentDir)
-                                    onMessage("Created folder $name")
-                                },
-                                { onMessage("New folder failed: ${it.message}") }
-                            )
-                        }
-                    },
-                    enabled = newFolderName.trim().isNotEmpty()
-                ) { Text("Create") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNewFolder = false }) { Text("Cancel") }
-            }
-        )
-    }
-
-    if (showNewFile) {
-        AlertDialog(
-            onDismissRequest = { showNewFile = false },
-            title = { Text("New file") },
-            text = {
-                OutlinedTextField(
-                    value = newFileName,
-                    onValueChange = { newFileName = it.filter { c -> c != '/' && c != '\\' } },
-                    label = { Text("File name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val name = newFileName.trim()
-                        if (name.isEmpty()) return@Button
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                val parent = if (currentDir.isBlank()) root else java.io.File(root, currentDir)
-                                val file = java.io.File(parent, name)
-                                if (file.exists()) {
-                                    Result.failure(IllegalStateException("Already exists: $name"))
-                                } else {
-                                    file.parentFile?.mkdirs()
-                                    file.writeText("")
-                                    val rel = if (currentDir.isBlank()) name else "$currentDir/$name"
-                                    Result.success(rel.replace('\\', '/'))
-                                }
-                            }
-                            result.fold(
-                                { rel ->
-                                    showNewFile = false
-                                    listDir(currentDir)
-                                    openFile(rel, edit = true)
-                                    onMessage("Created $name")
-                                },
-                                { onMessage("New file failed: ${it.message}") }
-                            )
-                        }
-                    },
-                    enabled = newFileName.trim().isNotEmpty()
-                ) { Text("Create") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNewFile = false }) { Text("Cancel") }
-            }
-        )
     }
 
     // Overwrite confirmation (supports multi-select conflicts)
@@ -3976,8 +2473,6 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                                 copyUpload(src, dest, overwrite = true)
                             }
                             pendingUploadConflicts = emptyList()
-                            listDir(currentDir)
-                            onMessage("Replaced ${conflicts.size} item(s)")
                         }
                     ) {
                         Text(
@@ -4233,7 +2728,7 @@ fun IssuesTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IssueStateFilter.entries.forEach { f ->
-                AccentFilterChip(
+                FilterChip(
                     selected = stateFilter == f,
                     onClick = { stateFilter = f },
                     label = { Text(f.label) }
@@ -4412,7 +2907,7 @@ fun IssuesTab(
                     if (!issue.body.isNullOrBlank()) {
                         Text(issue.body!!, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    HorizontalDivider()
                     Text("Comments", fontWeight = FontWeight.SemiBold)
                     if (comments.isEmpty()) {
                         Text("No comments yet", style = MaterialTheme.typography.bodySmall)
@@ -4535,7 +3030,7 @@ fun PullRequestsTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PrStateFilter.entries.forEach { f ->
-                AccentFilterChip(
+                FilterChip(
                     selected = stateFilter == f,
                     onClick = { stateFilter = f },
                     label = { Text(f.label) }
@@ -4780,7 +3275,7 @@ fun PullRequestsTab(
                         Text("Merge method", fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MergeMethod.entries.forEach { m ->
-                                AccentFilterChip(
+                                FilterChip(
                                     selected = mergeMethod == m,
                                     onClick = { mergeMethod = m },
                                     label = { Text(m.label) }
@@ -4811,7 +3306,7 @@ fun PullRequestsTab(
                             enabled = !busy
                         ) { Text("Merge PR") }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    HorizontalDivider()
                     Text("Comments", fontWeight = FontWeight.SemiBold)
                     if (comments.isEmpty()) {
                         Text("No comments yet", style = MaterialTheme.typography.bodySmall)
@@ -5164,13 +3659,13 @@ fun WorkflowsTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AccentFilterChip(
+            FilterChip(
                 selected = selectedWorkflowId == null,
                 onClick = { selectedWorkflowId = null },
                 label = { Text("All workflows") }
             )
             workflows.forEach { wf ->
-                AccentFilterChip(
+                FilterChip(
                     selected = selectedWorkflowId == wf.id,
                     onClick = { selectedWorkflowId = wf.id },
                     label = { Text(wf.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -5184,7 +3679,7 @@ fun WorkflowsTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             WorkflowRunFilter.entries.forEach { f ->
-                AccentFilterChip(
+                FilterChip(
                     selected = filter == f,
                     onClick = { filter = f },
                     label = { Text(f.label) }
@@ -5993,13 +4488,13 @@ fun BrowseAccountScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AccentFilterChip(
+                    FilterChip(
                         selected = selectedOrg == null,
                         onClick = { selectedOrg = null; loadGitHubRepos(null) },
                         label = { Text("Personal") }
                     )
                     orgs.forEach { org ->
-                        AccentFilterChip(
+                        FilterChip(
                             selected = selectedOrg == org,
                             onClick = { selectedOrg = org; loadGitHubRepos(org) },
                             label = { Text(org) }
@@ -6548,16 +5043,14 @@ fun RemoteCodeReaderDialog(
                     }
                 } else if (fileContent != null && fileName != null) {
                     val darkUi = androidx.compose.foundation.isSystemInDarkTheme()
-                    val codeOn = LinuxTheme.colors.codeOn
-                    val codeBg = LinuxTheme.colors.codeBackground
-                    val highlighted = remember(fileContent, fileName, darkUi, codeOn) {
-                        highlightSourceCode(fileContent!!, fileName!!, dark = darkUi, baseColor = codeOn)
+                    val highlighted = remember(fileContent, fileName, darkUi) {
+                        highlightSourceCode(fileContent!!, fileName!!, dark = darkUi)
                     }
                     SelectionContainer(
                         Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(codeBg)
+                            .background(if (darkUi) Color(0xFF111318) else Color(0xFFF8F9FF))
                     ) {
                         Box(
                             Modifier
@@ -6680,29 +5173,7 @@ fun ProfileScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var browseRepo by remember { mutableStateOf<GitHubRemoteRepo?>(null) }
-    var peopleTitle by remember { mutableStateOf<String?>(null) }
-    var peopleList by remember { mutableStateOf<List<GitHubApi.GitHubUserSummary>>(emptyList()) }
-    var peopleLoading by remember { mutableStateOf(false) }
-    var peopleError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-
-    fun openPeople(login: String, kind: String) {
-        peopleTitle = if (kind == "followers") "Followers of @$login" else "Following @$login"
-        peopleList = emptyList()
-        peopleError = null
-        peopleLoading = true
-        scope.launch {
-            val r = withContext(Dispatchers.IO) {
-                if (kind == "followers") githubApi.listFollowers(login, perPage = 50)
-                else githubApi.listFollowing(login, perPage = 50)
-            }
-            peopleLoading = false
-            r.fold(
-                onSuccess = { peopleList = it },
-                onFailure = { peopleError = it.message ?: "Failed to load $kind" }
-            )
-        }
-    }
     val pageSize = 100
 
     fun loadGitHub(reset: Boolean = true) {
@@ -6877,13 +5348,13 @@ fun ProfileScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AccentFilterChip(
+            FilterChip(
                 selected = selectedTab == ProfileProviderTab.GITHUB,
                 onClick = { selectedTab = ProfileProviderTab.GITHUB },
                 enabled = githubConnected,
                 label = { Text("GitHub") }
             )
-            AccentFilterChip(
+            FilterChip(
                 selected = selectedTab == ProfileProviderTab.GITLAB,
                 onClick = { selectedTab = ProfileProviderTab.GITLAB },
                 enabled = gitlabConnected,
@@ -6919,30 +5390,16 @@ fun ProfileScreen(
                 Text(u.name ?: u.login, style = MaterialTheme.typography.headlineSmall)
                 Text("@${u.login}", color = MaterialTheme.colorScheme.primary)
                 u.bio?.let { Text(it) }
-                if (selectedTab == ProfileProviderTab.GITLAB) {
-                    Text(
-                        "Projects loaded: ${repos.size}" + if (u.webUrl.isNotBlank()) " · ${u.webUrl}" else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            "${u.publicRepos} public repos",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(onClick = { openPeople(u.login, "followers") }) {
-                            Text("${u.followers} followers")
-                        }
-                        TextButton(onClick = { openPeople(u.login, "following") }) {
-                            Text("${u.following} following")
-                        }
-                    }
-                }
+                Text(
+                    when (selectedTab) {
+                        ProfileProviderTab.GITHUB ->
+                            "Repos: ${u.publicRepos} public · Followers: ${u.followers} · Following: ${u.following}"
+                        ProfileProviderTab.GITLAB ->
+                            "Projects loaded: ${repos.size}" + if (u.webUrl.isNotBlank()) " · ${u.webUrl}" else ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     when (selectedTab) {
@@ -7006,48 +5463,6 @@ fun ProfileScreen(
         }
     }
 
-    if (peopleTitle != null) {
-        AlertDialog(
-            onDismissRequest = { peopleTitle = null },
-            title = { Text(peopleTitle!!) },
-            text = {
-                when {
-                    peopleLoading -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                    peopleError != null -> Text(peopleError!!, color = MaterialTheme.colorScheme.error)
-                    peopleList.isEmpty() -> Text("No users found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    else -> LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(peopleList, key = { it.login }) { person ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    "@${person.login}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    person.type,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { peopleTitle = null }) { Text("Close") }
-            }
-        )
-    }
-
     browseRepo?.let { repo ->
         RemoteCodeReaderDialog(
             owner = repo.ownerLogin,
@@ -7068,10 +5483,7 @@ fun UserSearchScreen(
     onMessage: (String) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    /** 0 = users, 1 = repositories, 2 = organizations */
-    var searchMode by remember { mutableStateOf(0) }
     var results by remember { mutableStateOf<List<GitHubApi.GitHubUserSummary>>(emptyList()) }
-    var repoResults by remember { mutableStateOf<List<GitHubRemoteRepo>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     var selectedLogin by remember { mutableStateOf<String?>(null) }
@@ -7188,42 +5600,8 @@ fun UserSearchScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-
         if (selectedLogin == null) {
-            Text("Search GitHub", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AccentFilterChip(
-                    selected = searchMode == 0,
-                    onClick = {
-                        searchMode = 0
-                        results = emptyList()
-                        repoResults = emptyList()
-                        searchError = null
-                    },
-                    label = { Text("Users") }
-                )
-                AccentFilterChip(
-                    selected = searchMode == 1,
-                    onClick = {
-                        searchMode = 1
-                        results = emptyList()
-                        repoResults = emptyList()
-                        searchError = null
-                    },
-                    label = { Text("Repositories") }
-                )
-                AccentFilterChip(
-                    selected = searchMode == 2,
-                    onClick = {
-                        searchMode = 2
-                        results = emptyList()
-                        repoResults = emptyList()
-                        searchError = null
-                    },
-                    label = { Text("Organizations") }
-                )
-            }
+            Text("Search GitHub users", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -7232,15 +5610,7 @@ fun UserSearchScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = {
-                        Text(
-                            when (searchMode) {
-                                1 -> "Repository name or keywords"
-                                2 -> "Organization name"
-                                else -> "Username or name"
-                            }
-                        )
-                    },
+                    label = { Text("Username or name") },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     enabled = !loading
@@ -7249,58 +5619,38 @@ fun UserSearchScreen(
                     onClick = {
                         val q = query.trim()
                         if (q.isBlank()) return@Button
+                        // Exact login: open profile directly
+                        if (!q.contains(' ') && !q.contains(',')) {
+                            // Still run search, but also allow Enter-style direct open via View
+                        }
                         scope.launch {
                             loading = true
                             searchError = null
                             results = emptyList()
-                            repoResults = emptyList()
-                            when (searchMode) {
-                                1 -> {
-                                    val r = withContext(Dispatchers.IO) { githubApi.searchRepositories(q) }
-                                    r.fold(
-                                        onSuccess = {
-                                            repoResults = it
-                                            if (it.isEmpty()) searchError = "No repositories found for \"$q\""
-                                        },
-                                        onFailure = { searchError = it.message ?: "Search failed" }
-                                    )
+                            val r = withContext(Dispatchers.IO) { githubApi.searchUsers(q) }
+                            r.fold(
+                                onSuccess = {
+                                    results = it
+                                    if (it.isEmpty()) searchError = "No users found for \"$q\""
+                                },
+                                onFailure = {
+                                    searchError = it.message ?: "Search failed"
+                                    onMessage("Search failed: ${it.message}")
                                 }
-                                2 -> {
-                                    val r = withContext(Dispatchers.IO) { githubApi.searchOrganizations(q) }
-                                    r.fold(
-                                        onSuccess = {
-                                            results = it
-                                            if (it.isEmpty()) searchError = "No organizations found for \"$q\""
-                                        },
-                                        onFailure = { searchError = it.message ?: "Search failed" }
-                                    )
-                                }
-                                else -> {
-                                    val r = withContext(Dispatchers.IO) { githubApi.searchUsers(q) }
-                                    r.fold(
-                                        onSuccess = {
-                                            results = it
-                                            if (it.isEmpty()) searchError = "No users found for \"$q\""
-                                        },
-                                        onFailure = { searchError = it.message ?: "Search failed" }
-                                    )
-                                }
-                            }
+                            )
                             loading = false
-
                         }
                     },
                     enabled = query.isNotBlank() && !loading
-                ) { Text("Search") }
-                if (searchMode == 0) {
-                    OutlinedButton(
-                        onClick = {
-                            val q = query.trim().trimStart('@')
-                            if (q.isNotBlank()) openUser(q)
-                        },
-                        enabled = query.isNotBlank() && !loading
-                    ) { Text("Open") }
-                }
+                ) { Text(if (loading) "…" else "Search") }
+                // Open exact username without waiting for search results
+                OutlinedButton(
+                    onClick = {
+                        val q = query.trim().trimStart('@')
+                        if (q.isNotBlank()) openUser(q)
+                    },
+                    enabled = query.isNotBlank() && !loading
+                ) { Text("Open") }
             }
             Spacer(Modifier.height(12.dp))
             if (loading) {
@@ -7312,67 +5662,44 @@ fun UserSearchScreen(
                     Text(it, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(8.dp))
                 }
-                when (searchMode) {
-                    1 -> {
-                        if (repoResults.isEmpty() && searchError == null) {
-                            Text(
-                                "Search public repositories by name or keywords.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(repoResults, key = { it.id }) { repo ->
-                                RemoteRepoCard(
-                                    repo = repo,
-                                    busy = busy,
-                                    onClone = { doClone(repo) },
-                                    onFork = { doFork(repo) },
-                                    onBrowse = { browseRepo = repo }
-                                )
-                            }
-                        }
-                    }
-                    else -> {
-                        if (results.isEmpty() && searchError == null) {
-                            Text(
-                                if (searchMode == 2) "Search organizations by name."
-                                else "Search for a user, or type an exact username and press Open.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(results, key = { it.login }) { u ->
-                                Card(Modifier.fillMaxWidth()) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            if (searchMode == 2) Icons.Default.Group else Icons.Default.Person,
-                                            null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(u.login, fontWeight = FontWeight.SemiBold)
-                                            Text(
-                                                u.type,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Button(onClick = { openUser(u.login) }) {
-                                            Text(if (searchMode == 2) "View org" else "View profile")
-                                        }
-                                    }
+                if (results.isEmpty() && searchError == null) {
+                    Text(
+                        "Search for a user, or type an exact username and press Open.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(results, key = { it.login }) { u ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(u.login, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        u.type,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                // Explicit button — more reliable on desktop than Card click alone
+                                Button(onClick = { openUser(u.login) }) {
+                                    Text("View profile")
                                 }
                             }
                         }
                     }
                 }
             }
-        }
- else {
+        } else {
             // ---- User profile detail ----
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
@@ -7497,135 +5824,35 @@ fun SettingsScreen(
         OutlinedTextField(value = reposRoot, onValueChange = { reposRoot = it }, label = { Text("Path") }, modifier = Modifier.fillMaxWidth())
         Button(onClick = { repoManager.setReposRoot(reposRoot); onMessage("Root updated") }) { Text("Save root") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Updates", style = MaterialTheme.typography.titleMedium)
-        val pkgFormat = remember { updateManager.detectPackageFormat() }
         Text("Current version: ${DesktopAppUpdateConfig.currentVersionName}")
-        Text(
-            "Install type: ${pkgFormat.label} (${pkgFormat.suffix.ifBlank { "auto" }})",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        var availableUpdate by remember { mutableStateOf<DesktopUpdateCheckResult.Available?>(null) }
-        var installProgress by remember { mutableStateOf(-1) }
-        var installing by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    scope.launch {
-                        checkingUpdate = true
-                        updateStatus = null
-                        availableUpdate = null
-                        updateManager.clearSuppression()
-                        val result = withContext(Dispatchers.IO) { updateManager.checkForUpdate() }
-                        checkingUpdate = false
-                        when (result) {
-                            is DesktopUpdateCheckResult.UpToDate ->
-                                updateStatus = "Up to date (${result.current.versionName})"
-                            is DesktopUpdateCheckResult.Available -> {
-                                availableUpdate = result
-                                updateStatus =
-                                    "QuickGitNEXT ${result.latest.versionName} available (${result.format.label}: ${result.assetName})"
-                            }
-                            is DesktopUpdateCheckResult.Error ->
-                                updateStatus = "Check failed: ${result.message}"
-                        }
+            Button(onClick = {
+                scope.launch {
+                    checkingUpdate = true
+                    updateStatus = null
+                    updateManager.clearSuppression()
+                    val result = withContext(Dispatchers.IO) { updateManager.checkForUpdate() }
+                    checkingUpdate = false
+                    when (result) {
+                        is DesktopUpdateCheckResult.UpToDate ->
+                            updateStatus = "Up to date (${result.current.versionName})"
+                        is DesktopUpdateCheckResult.Available ->
+                            updateStatus =
+                                "QuickGitNEXT ${result.latest.versionName} is available — open Releases to download."
+                        is DesktopUpdateCheckResult.Error ->
+                            updateStatus = "Check failed: ${result.message}"
                     }
-                },
-                enabled = !checkingUpdate && !installing
-            ) { Text(if (checkingUpdate) "Checking…" else "Check for updates") }
-            val avail = availableUpdate
-            if (avail != null && avail.downloadUrl.isNotBlank()) {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            installing = true
-                            installProgress = 0
-                            updateStatus = "Downloading ${avail.assetName}…"
-                            val result = withContext(Dispatchers.IO) {
-                                updateManager.downloadAndInstall(avail) { p -> installProgress = p }
-                            }
-                            installing = false
-                            installProgress = -1
-                            when (result) {
-                                is DesktopInstallResult.Success -> {
-                                    updateStatus = result.message
-                                    availableUpdate = null
-                                    onMessage(result.message)
-                                }
-                                is DesktopInstallResult.Error -> {
-                                    updateStatus = result.message
-                                    onMessage(result.message)
-                                }
-                            }
-                        }
-                    },
-                    enabled = !installing && !checkingUpdate
-                ) {
-                    Text(
-                        if (installing) {
-                            if (installProgress in 0..99) "Downloading $installProgress%" else "Installing…"
-                        } else {
-                            "Download & install ${avail.format.suffix}"
-                        }
-                    )
                 }
-            }
+            }, enabled = !checkingUpdate) { Text(if (checkingUpdate) "Checking…" else "Check for updates") }
             TextButton(onClick = { updateManager.openReleasePage() }) { Text("Open releases") }
         }
         updateStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        if (installProgress in 0..100) {
-            LinearProgressIndicator(
-                progress = { installProgress / 100f },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Theme follows the system light/dark setting and desktop accent colour.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(8.dp))
-        Text("Chromebook mode", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Browser-style tabs and ☰ menu matching the Android Chromebook shell. Auto enables on ChromeOS hosts.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val chromeSetting = remember {
-            mutableStateOf(
-                when (com.quickgit.desktop.data.DesktopUiPrefs.chromebookModeSetting()) {
-                    true -> "Always"
-                    false -> "Never"
-                    null -> "Auto"
-                }
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Auto", "Always", "Never").forEach { label ->
-                FilterChip(
-                    selected = chromeSetting.value == label,
-                    onClick = {
-                        chromeSetting.value = label
-                        when (label) {
-                            "Always" -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(true)
-                            "Never" -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(false)
-                            else -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(null)
-                        }
-                        onMessage("Chromebook mode: $label — reopen the home window to apply")
-                    },
-                    label = { Text(label) }
-                )
-            }
-        }
-        Text(
-            "Detected host Chromebook-like: ${com.quickgit.desktop.data.DesktopUiPrefs.detectChromeOsHost()} · active now: ${com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text("Dark mode is always on for the desktop app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -7786,7 +6013,7 @@ fun CredentialsScreen(
             onMessage("Author saved")
         }) { Text("Save author") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Signing", style = MaterialTheme.typography.titleMedium)
         Text(
             "GPG commit signing uses the secret key and passphrase stored here. " +
@@ -7825,7 +6052,7 @@ fun CredentialsScreen(
             onMessage("GPG signing settings saved")
         }) { Text("Save GPG signing") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Connected accounts", style = MaterialTheme.typography.titleMedium)
         Text(
             "Keep multiple GitHub, GitLab, and Gerrit accounts. Switch the active one per provider — that account is used for API calls and HTTPS git.",
@@ -7882,7 +6109,7 @@ fun CredentialsScreen(
             }
         }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Add GitHub account", style = MaterialTheme.typography.titleMedium)
         Text(
             "Each successful add is kept in the list above. You do not need to remove an existing account first.",
@@ -7911,7 +6138,7 @@ fun CredentialsScreen(
             enabled = githubToken.isNotBlank() && githubUsername.isNotBlank()
         ) { Text("Add GitHub account") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Add GitLab account", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(value = gitlabHost, onValueChange = { gitlabHost = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(value = gitlabUsername, onValueChange = { gitlabUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -7939,7 +6166,7 @@ fun CredentialsScreen(
             enabled = gitlabToken.isNotBlank()
         ) { Text("Add GitLab account") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("Add Gerrit account", style = MaterialTheme.typography.titleMedium)
         Text(
             "Use your Gerrit username and HTTP password (Settings → HTTP Credentials on the Gerrit web UI).",
@@ -8000,7 +6227,7 @@ fun CredentialsScreen(
                 gerritPass.isNotBlank() && !gerritBusy
         ) { Text(if (gerritBusy) "Connecting…" else "Add Gerrit account") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         Text("SSH private key", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(value = sshKey, onValueChange = { sshKey = it }, label = { Text("Private key") }, modifier = Modifier.fillMaxWidth().height(140.dp), maxLines = 8)
         OutlinedTextField(value = sshPass, onValueChange = { sshPass = it }, label = { Text("Passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -8010,7 +6237,7 @@ fun CredentialsScreen(
             onMessage("SSH key saved")
         }) { Text("Save SSH key") }
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        HorizontalDivider()
         TextButton(onClick = {
             credentialStore.clearAll()
             githubToken = ""; githubUsername = ""
@@ -8112,7 +6339,7 @@ fun LogsScreen(onMessage: (String) -> Unit) {
                 singleLine = true,
                 placeholder = { Text("tag, level, or text") }
             )
-            AccentFilterChip(
+            FilterChip(
                 selected = autoScroll,
                 onClick = { autoScroll = !autoScroll },
                 label = { Text("Auto-scroll") }
