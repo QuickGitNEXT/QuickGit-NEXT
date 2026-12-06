@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Phone navigation density:
- * - [AUTO] — use device diagonal / dp heuristics (~6.3″ threshold)
- * - [LARGE] — NEXT: floating bottom nav (≥6.3″ style)
+ * - [AUTO] — large phones (~6.3″+) and tablets 6–8″ → NEXT floating nav
+ * - [LARGE] — NEXT: floating bottom nav (large phones + 6–8″ tablets)
  * - [COMPACT] — Classic: original in-screen phone chrome
  */
 enum class PhoneNavMode {

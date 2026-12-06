@@ -93,7 +93,7 @@ fun Context.shouldUseChromebookShell(
 /**
  * True for phone-class devices that should use the floating bottom navbar:
  * physical diagonal > 6.3″, or dp heuristics when DPI reporting is wrong.
- * Excludes tablets (smallest width ≥ 600dp).
+ * Excludes tablets (smallest width ≥ 600dp) — see [isTabletInLargeMobileRange].
  */
 fun Context.isLargePhoneForFloatingNav(): Boolean {
     val cfg = resources.configuration
@@ -106,6 +106,23 @@ fun Context.isLargePhoneForFloatingNav(): Boolean {
         (longDp >= 780 && shortDp < 600) ||
         (sw >= 392 && longDp >= 740)
 }
+
+/**
+ * Compact tablets (~6″–8″) use **large mobile / NEXT** floating nav, not tablet
+ * desktop chrome. Above ~8.5″ stays tablet; 12″+ uses Chromebook shell in Auto.
+ */
+fun Context.isTabletInLargeMobileRange(): Boolean {
+    if (isChromebookDevice()) return false
+    if (isLargeTabletForChromebookUi()) return false
+    val sw = resources.configuration.smallestScreenWidthDp
+    if (sw < 600) return false // phone class handled by isLargePhoneForFloatingNav
+    val diag = screenDiagonalInches()
+    return diag >= 6f && diag < 8.5f
+}
+
+/** NEXT floating-nav experience: large phones or 6–8″ tablets. */
+fun Context.usesLargeMobileNextUi(): Boolean =
+    isTabletInLargeMobileRange() || isLargePhoneForFloatingNav()
 
 /**
  * Material 3 floating bottom navigation for large phones and tablets.

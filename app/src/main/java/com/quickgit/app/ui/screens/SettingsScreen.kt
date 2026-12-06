@@ -149,8 +149,8 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 val phoneOptions = listOf(
-                    PhoneNavMode.AUTO to "Auto (by screen size)",
-                    PhoneNavMode.LARGE to "NEXT (floating nav)",
+                    PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
+                    PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
                     PhoneNavMode.COMPACT to "Classic"
                 )
                 phoneOptions.forEach { (mode, label) ->

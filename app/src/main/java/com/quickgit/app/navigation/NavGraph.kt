@@ -70,6 +70,8 @@ import com.quickgit.app.ui.components.RepoDetailBottomBar
 import com.quickgit.app.ui.components.RepoDetailBottomTab
 import com.quickgit.app.ui.components.chromeOsDefaultDestinations
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
+import com.quickgit.app.ui.components.usesLargeMobileNextUi
+import com.quickgit.app.ui.components.isTabletInLargeMobileRange
 import com.quickgit.app.ui.screens.*
 import com.quickgit.app.ui.security.isChromebookDevice
 import com.quickgit.app.viewmodel.*
@@ -99,13 +101,15 @@ fun QuickGitNavGraph() {
     val phoneNavMode by app.appPreferences.phoneNavMode.collectAsState()
     val wideUiMode by app.appPreferences.wideUiMode.collectAsState()
     val isChromebook = remember(context) { context.isChromebookDevice() }
-    // Phones: Auto / force large (≥6.3″ floating) / force compact
+    // Phones + 6–8″ tablets: NEXT floating nav. Larger tablets keep wide chrome.
+    val tabletLargeMobile = remember(context) { context.isTabletInLargeMobileRange() }
     val isLargePhone = when (phoneNavMode) {
-        PhoneNavMode.LARGE -> !wsc.isTabletOrWider
+        PhoneNavMode.LARGE -> tabletLargeMobile || !wsc.isTabletOrWider
         PhoneNavMode.COMPACT -> false
-        PhoneNavMode.AUTO -> !wsc.isTabletOrWider && context.isLargePhoneForFloatingNav()
+        PhoneNavMode.AUTO -> tabletLargeMobile || context.usesLargeMobileNextUi()
     }
-    val preferWideChrome = wsc.isTabletOrWider
+    // Wide tablet / Chromebook chrome — not for 6–8″ tablets (they use NEXT)
+    val preferWideChrome = wsc.isTabletOrWider && !tabletLargeMobile && !isLargePhone
     // Wide UI: tablet floating vs Chromebook top chrome
     // AUTO: Chromebook hardware OR tablets ~12″+ → Chromebook shell by default
     val useChromeOsShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
