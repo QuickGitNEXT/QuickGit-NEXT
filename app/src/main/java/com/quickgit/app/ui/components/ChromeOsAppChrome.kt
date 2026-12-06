@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.FolderOpen
@@ -45,9 +46,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quickgit.app.ui.theme.GitGreen
 
+/**
+ * Browser-style tab. [path] is null while the tab is showing the repo list;
+ * [id] keeps tabs unique even when several tabs point at the same place.
+ */
 data class ChromeOsRepoTab(
-    val path: String,
-    val title: String
+    val id: Long,
+    val title: String,
+    val path: String? = null
 )
 
 data class ChromeOsDestItem(
@@ -127,9 +133,10 @@ val LocalChromeOsPageHeader = staticCompositionLocalOf { ChromeOsPageHeaderContr
 fun ChromeOsAppChrome(
     destinations: List<ChromeOsDestItem>,
     repoTabs: List<ChromeOsRepoTab>,
-    activeRepoPath: String?,
-    onSelectRepoTab: (String) -> Unit,
-    onCloseRepoTab: (String) -> Unit,
+    activeTabId: Long,
+    onSelectTab: (Long) -> Unit,
+    onCloseTab: (Long) -> Unit,
+    onNewTab: () -> Unit,
     modifier: Modifier = Modifier,
     compactForTablet: Boolean = false
 ) {
@@ -218,12 +225,23 @@ fun ChromeOsAppChrome(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     repoTabs.forEach { tab ->
-                        val selected = tab.path == activeRepoPath
+                        val selected = tab.id == activeTabId
                         ChromeOsRepoTabChip(
                             title = tab.title,
                             selected = selected,
-                            onSelect = { onSelectRepoTab(tab.path) },
-                            onClose = { onCloseRepoTab(tab.path) }
+                            onSelect = { onSelectTab(tab.id) },
+                            onClose = { onCloseTab(tab.id) }
+                        )
+                    }
+                    IconButton(
+                        onClick = onNewTab,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "New tab",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
