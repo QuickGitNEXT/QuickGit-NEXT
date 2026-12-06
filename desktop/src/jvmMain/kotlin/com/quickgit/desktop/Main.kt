@@ -1,9 +1,18 @@
 package com.quickgit.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CropSquare
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,15 +77,19 @@ fun bootstrap(args: Array<String> = emptyArray()) {
         val isLinux = remember {
             System.getProperty("os.name").orEmpty().lowercase().contains("linux")
         }
+        val isWindows = remember {
+            System.getProperty("os.name").orEmpty().lowercase().contains("win")
+        }
         val chromebookMode = remember { DesktopUiPrefs.isChromebookMode() }
+        // Custom Fluent title + menu on Windows; Chromebook shell is also undecorated
+        val useCustomChrome = chromebookMode || isWindows
 
         Window(
             onCloseRequest = ::exitApplication,
             title = "QuickGitNEXT",
             state = windowState,
             icon = appIcon,
-            // Chrome-style: no system title bar in Chromebook mode
-            undecorated = chromebookMode,
+            undecorated = useCustomChrome,
             transparent = false
         ) {
             // Allow half-screen and smaller laptops; content layouts adapt below this
@@ -110,8 +123,9 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                 }
             }
 
-            // Native MenuBar: skip on Linux (themed bar) and whenever Chromebook shell is active
-            if (!isLinux && !chromebookMode) {
+            // Native MenuBar is not themeable — only use it on macOS (and similar).
+            // Linux + Windows get an in-app Material/Fluent menu bar instead.
+            if (!isLinux && !isWindows && !chromebookMode) {
                 MenuBar {
                     Menu("File", mnemonic = 'F') {
                         Item("Quit", onClick = ::exitApplication, shortcut = KeyShortcut(Key.Q, ctrl = true))
@@ -218,7 +232,28 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                         }
 
                         Column(Modifier.fillMaxSize()) {
-                            if (isLinux && !chromebookMode) {
+                            if (isWindows && !chromebookMode) {
+                                WindowsFluentTitleBar(
+                                    title = "QuickGitNEXT",
+                                    onMinimize = { windowState.isMinimized = true },
+                                    onMaximize = {
+                                        windowState.placement =
+                                            if (windowState.placement == WindowPlacement.Maximized)
+                                                WindowPlacement.Floating
+                                            else WindowPlacement.Maximized
+                                    },
+                                    onClose = ::exitApplication,
+                                    onDrag = { dx, dy ->
+                                        runCatching {
+                                            window.setLocation(
+                                                (window.x + dx).toInt(),
+                                                (window.y + dy).toInt()
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                            if ((isLinux || isWindows) && !chromebookMode) {
                                 LinuxThemedMenuBar(
                                     onNavigate = { menuScreen = it },
                                     onQuit = ::exitApplication
@@ -230,21 +265,20 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     credentialStore = credentialStore,
                                     updateManager = updateManager,
                                     externalScreen = menuScreen,
-                                    onWindowMinimize = if (chromebookMode) ({ windowState.isMinimized = true }) else null,
-                                    onWindowMaximize = if (chromebookMode) ({
+                                    onWindowMinimize = if (useCustomChrome) ({ windowState.isMinimized = true }) else null,
+                                    onWindowMaximize = if (useCustomChrome) ({
                                         windowState.placement =
                                             if (windowState.placement == WindowPlacement.Maximized)
                                                 WindowPlacement.Floating
                                             else WindowPlacement.Maximized
                                     }) else null,
-                                    onWindowClose = if (chromebookMode) ({ exitApplication() }) else null,
-                                    onWindowDrag = if (chromebookMode) ({ dx, dy ->
-                                        val p = windowState.position
-                                        // WindowPosition may be Absolute
+                                    onWindowClose = if (useCustomChrome) ({ exitApplication() }) else null,
+                                    onWindowDrag = if (useCustomChrome) ({ dx, dy ->
                                         runCatching {
-                                            val x = (window.x + dx).toInt()
-                                            val y = (window.y + dy).toInt()
-                                            window.setLocation(x, y)
+                                            window.setLocation(
+                                                (window.x + dx).toInt(),
+                                                (window.y + dy).toInt()
+                                            )
                                         }
                                     }) else null,
                                     onScreenChanged = { menuScreen = it }
@@ -274,12 +308,16 @@ private fun LinuxThemedMenuBar(
     onNavigate: (DesktopScreen) -> Unit,
     onQuit: () -> Unit
 ) {
+    val chrome = com.quickgit.desktop.ui.theme.PlatformTheme.colors
+    val isWindows = com.quickgit.desktop.ui.theme.PlatformTheme.style ==
+        com.quickgit.desktop.ui.theme.DesktopPlatformStyle.Windows
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = if (isWindows) chrome.headerBar else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (isWindows) chrome.headerBarOn else MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
+        Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -355,13 +393,15 @@ private fun LinuxThemedMenuBar(
                 )
             }
         }
+        // Accent stripe under the menu (Fluent / system primary)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+        )
+        }
     }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant)
-    )
 }
 
 @Composable
@@ -370,22 +410,136 @@ private fun MenuDropdown(
     content: @Composable (dismiss: () -> Unit) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val primary = MaterialTheme.colorScheme.primary
     Box {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (expanded) primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
+                .background(
+                    if (expanded) primary.copy(alpha = 0.12f) else Color.Transparent,
+                    RoundedCornerShape(4.dp)
+                )
                 .clickable { expanded = true }
                 .padding(horizontal = 10.dp, vertical = 8.dp)
         )
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(6.dp))
+            modifier = Modifier.background(
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                RoundedCornerShape(6.dp)
+            )
         ) {
             content { expanded = false }
         }
+    }
+}
+
+/**
+ * Fluent-style custom title bar for Windows (undecorated window).
+ * Uses platform header colors and a primary accent edge.
+ */
+@Composable
+private fun WindowsFluentTitleBar(
+    title: String,
+    onMinimize: () -> Unit,
+    onMaximize: () -> Unit,
+    onClose: () -> Unit,
+    onDrag: (dx: Float, dy: Float) -> Unit
+) {
+    val chrome = com.quickgit.desktop.ui.theme.PlatformTheme.colors
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .background(chrome.headerBar)
+                .pointerInput(Unit) {
+                    detectDragGestures { change, dragAmount ->
+                        change.consume()
+                        onDrag(dragAmount.x, dragAmount.y)
+                    }
+                }
+                .padding(start = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // App mark
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.headerBarOn,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            // Caption buttons (Fluent order: min, max, close)
+            TitleBarButton(onClick = onMinimize) {
+                Icon(
+                    Icons.Default.Remove,
+                    contentDescription = "Minimize",
+                    tint = chrome.headerBarOn,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            TitleBarButton(onClick = onMaximize) {
+                Icon(
+                    Icons.Default.CropSquare,
+                    contentDescription = "Maximize",
+                    tint = chrome.headerBarOn,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            TitleBarButton(onClick = onClose, danger = true) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = chrome.headerBarOn,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.primary)
+        )
+    }
+}
+
+@Composable
+private fun TitleBarButton(
+    onClick: () -> Unit,
+    danger: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .size(width = 46.dp, height = 32.dp)
+            .background(
+                when {
+                    hovered && danger -> Color(0xFFE81123)
+                    hovered -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                    else -> Color.Transparent
+                }
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }
 
