@@ -1,5 +1,8 @@
 package com.quickgit.desktop.ui
 
+import com.quickgit.desktop.ui.theme.DesktopPlatformStyle
+import com.quickgit.desktop.ui.theme.PlatformTheme
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -418,9 +421,12 @@ private fun UbuntuPageHeader(
     trailing: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val isWindows = PlatformTheme.style == DesktopPlatformStyle.Windows
+    val chrome = PlatformTheme.colors
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        // Fluent-style command bar on Windows; M3 surface container elsewhere
+        color = if (isWindows) chrome.headerBar else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (isWindows) chrome.headerBarOn else MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()

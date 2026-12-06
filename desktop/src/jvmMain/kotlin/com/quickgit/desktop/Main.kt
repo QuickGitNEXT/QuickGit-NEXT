@@ -53,6 +53,15 @@ fun bootstrap(args: Array<String> = emptyArray()) {
         }
 
         // Default ~full laptop window; freely resizable down to half/quarter screen
+        
+        // Match Windows (and other OS) system Look and Feel so Swing-based
+        // theme probes and native chrome align with OS coloring.
+        runCatching {
+            javax.swing.UIManager.setLookAndFeel(
+                javax.swing.UIManager.getSystemLookAndFeelClassName()
+            )
+        }
+
         val windowState = rememberWindowState(width = 1280.dp, height = 840.dp)
         var menuScreen by remember { mutableStateOf<DesktopScreen?>(null) }
         val appIcon = painterResource("icon.png")
@@ -186,11 +195,17 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                     darkTheme = darkTheme
                 ) {
                     val bg = MaterialTheme.colorScheme.background
-                    LaunchedEffect(bg) {
+                    LaunchedEffect(bg, darkTheme) {
                         runCatching {
                             val rgb = bg.toArgb()
                             window.background = java.awt.Color(rgb, true)
                             window.contentPane?.background = java.awt.Color(rgb, true)
+                            // Hint Windows 10/11 title bar / frame toward app dark/light mode
+                            val root = window
+                            root.putClientProperty("jetbrains.jetpane.darkMode", darkTheme)
+                            root.putClientProperty("flatlaf.useWindowDecorations", false)
+                            // Some JDKs honor this for the title bar when using system L&F
+                            System.setProperty("flatlaf.uiScale.enabled", "true")
                         }
                     }
                     Surface(

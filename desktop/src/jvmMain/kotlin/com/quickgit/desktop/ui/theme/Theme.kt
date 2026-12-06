@@ -801,6 +801,10 @@ fun detectSystemDarkTheme(): Boolean {
         "0", "false", "light", "no" -> return false
     }
     val os = System.getProperty("os.name").orEmpty().lowercase()
+    if (os.contains("win")) {
+        detectWindowsAppsPreferDark()?.let { return it }
+        return swingPanelIsDark()
+    }
     if (!os.contains("linux")) {
         return swingPanelIsDark()
     }
@@ -958,17 +962,74 @@ private fun readProcessOutput(vararg cmd: String): String? = runCatching {
 }.getOrNull()
 
 
+
+/** Windows AppsUseLightTheme: 0 = dark apps, 1 = light. */
+private fun detectWindowsAppsPreferDark(): Boolean? {
+    val apps = readWindowsRegistryDword(
+        """HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize""",
+        "AppsUseLightTheme"
+    )
+    if (apps != null) return apps == 0L
+    val system = readWindowsRegistryDword(
+        """HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize""",
+        "SystemUsesLightTheme"
+    )
+    if (system != null) return system == 0L
+    return null
+}
+
 /**
- * System accent color for Linux (GNOME/Ubuntu accent-color, KDE AccentColor).
+ * Windows accent as Compose [Color].
+ * DWM AccentColor / AccentColorMenu are COLORREF: 0x00BBGGRR.
+ */
+private fun detectWindowsAccentColor(): Color? {
+    val dword = readWindowsRegistryDword(
+        """HKCU\Software\Microsoft\Windows\DWM""",
+        "AccentColor"
+    ) ?: readWindowsRegistryDword(
+        """HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent""",
+        "AccentColorMenu"
+    ) ?: return null
+    // Ignore fully transparent / zero
+    if (dword == 0L) return null
+    val r = (dword and 0xFF).toInt()
+    val g = ((dword shr 8) and 0xFF).toInt()
+    val b = ((dword shr 16) and 0xFF).toInt()
+    // Skip near-black (sometimes used as unset)
+    if (r + g + b < 24) return null
+    return Color(r / 255f, g / 255f, b / 255f)
+}
+
+/** Read a REG_DWORD via `reg query` (no native deps). */
+private fun readWindowsRegistryDword(keyPath: String, valueName: String): Long? {
+    val out = readProcessOutput(
+        "reg", "query", keyPath, "/v", valueName
+    ) ?: return null
+    // AccentColor    REG_DWORD    0xc4a57200
+    val m = Regex("""(?i)REG_DWORD\s+0x([0-9a-f]+)""").find(out)
+        ?: Regex("""(?i)REG_DWORD\s+(\d+)""").find(out)
+        ?: return null
+    val raw = m.groupValues[1]
+    return raw.toLongOrNull(16) ?: raw.toLongOrNull()
+}
+
+
+/**
+ * System accent color (Windows DWM/Explorer, GNOME/Ubuntu, KDE).
  * Falls back to null when unknown so the platform default primary is kept.
  */
 fun detectSystemAccentColor(): Color? {
+
     val forced = System.getProperty("quickgitnext.accent")?.trim()?.lowercase().orEmpty()
     if (forced.isNotEmpty()) {
         parseHexColor(forced)?.let { return it }
         yaruAccentNamed(forced)?.let { return it }
     }
     val os = System.getProperty("os.name").orEmpty().lowercase()
+    if (os.contains("win")) {
+        detectWindowsAccentColor()?.let { return it }
+        return null
+    }
     if (!os.contains("linux")) return null
 
     // GNOME / Ubuntu 22.04+: org.gnome.desktop.interface accent-color
@@ -1090,8 +1151,9 @@ private fun Color.darken(amount: Float): Color {
 @Composable
 fun isAppInDarkTheme(): Boolean {
     val os = System.getProperty("os.name").orEmpty().lowercase()
-    // On Linux Swing often lies; use desktop settings. Elsewhere trust Compose.
-    return if (os.contains("linux")) detectSystemDarkTheme() else isSystemInDarkTheme()
+    // Linux + Windows: registry / desktop settings are more reliable than Swing/Compose defaults.
+    return if (os.contains("linux") || os.contains("win")) detectSystemDarkTheme()
+    else isSystemInDarkTheme()
 }
 
 
