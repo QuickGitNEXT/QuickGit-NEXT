@@ -11,14 +11,14 @@ for script in postinst postrm prerm; do
     continue
   fi
   sed -i \
-    -e 's/\bxdg-desktop-menu\b/xdg-desktop-menu-qg/g' \
-    -e 's/\bupdate-desktop-database\b/update-desktop-database-qg/g' \
+    -e 's/\bxdg-desktop-menu\b/xdg_desktop_menu_qg/g' \
+    -e 's/\bupdate-desktop-database\b/update_desktop_database_qg/g' \
     "$SCRIPT" || true
   {
     echo '#!/bin/sh'
     echo '# QuickGitNEXT: soft-fail xdg (no writable system menu dir is OK)'
-    echo 'xdg-desktop-menu-qg() { command xdg-desktop-menu "$@" >/dev/null 2>&1 || true; }'
-    echo 'update-desktop-database-qg() { command update-desktop-database "$@" >/dev/null 2>&1 || true; }'
+    echo 'xdg_desktop_menu_qg() { command xdg-desktop-menu "$@" >/dev/null 2>&1 || true; }'
+    echo 'update_desktop_database_qg() { command update-desktop-database "$@" >/dev/null 2>&1 || true; }'
     if head -1 "$SCRIPT" | grep -q '^#!'; then
       tail -n +2 "$SCRIPT"
     else
