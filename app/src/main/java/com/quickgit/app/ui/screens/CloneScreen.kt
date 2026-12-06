@@ -15,6 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.quickgit.app.data.models.GitOpResult
 import com.quickgit.app.ui.adaptive.AdaptiveContent
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.shouldUseChromebookShell
+import com.quickgit.app.ui.components.isTabletInLargeMobileRange
+import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
+import com.quickgit.app.ui.adaptive.isTabletOrWider
+import com.quickgit.app.data.WideUiMode
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.viewmodel.CloneViewModel
 import com.quickgit.app.ui.components.AppScreenTitle
@@ -34,7 +39,15 @@ fun CloneScreen(
     var url by remember { mutableStateOf("") }
     val state by vm.state.collectAsState()
     var showBrowseChooser by remember { mutableStateOf(false) }
-    val isChromebook = LocalContext.current.isChromebookDevice()
+    val context = LocalContext.current
+    val isChromebook = context.isChromebookDevice()
+    val appPrefs = (context.applicationContext as com.quickgit.app.QuickGitApp).appPreferences
+    val wideUiMode by appPrefs.wideUiMode.collectAsState()
+    val wsc = LocalWindowSizeClass.current
+    val tabletLargeMobile = remember(context) { context.isTabletInLargeMobileRange() }
+    // Tablet desktop chrome, real Chromebook, or forced Chromebook mode
+    val useChromeShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome = wsc.isTabletOrWider)
+    val isTabletChrome = (wsc.isTabletOrWider && !tabletLargeMobile) || useChromeShell || isChromebook
 
     val destinationPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -94,7 +107,7 @@ fun CloneScreen(
             Text("Browse repositories", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (isChromebook)
+                if (isTabletChrome)
                     "Pick a repo from GitHub, GitLab, or Gerrit, then come back here to clone."
                 else
                     "Browse repos from your connected accounts, then return here to clone.",
@@ -102,7 +115,8 @@ fun CloneScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            if (isChromebook) {
+            if (isTabletChrome) {
+                // Tablet / Chromebook / Chromebook mode: no "Browse my repos"
                 FilledTonalButton(
                     onClick = onBrowseGitHub,
                     modifier = Modifier.fillMaxWidth()
@@ -122,6 +136,7 @@ fun CloneScreen(
                     )
                 }
             } else {
+                // Phone / large-mobile NEXT only
                 FilledTonalButton(
                     onClick = { showBrowseChooser = true },
                     modifier = Modifier.fillMaxWidth()
