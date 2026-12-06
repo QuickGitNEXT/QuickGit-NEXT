@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.ChromeOsSectionItem
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -172,11 +173,7 @@ fun RepoDetailScreenDesktop(
     val wideUiMode by appPrefs.wideUiMode.collectAsState()
     // Match NavGraph: TABLET mode always uses the floating section bar, even on Chromebook hardware.
     // CHROMEBOOK mode uses top chrome; AUTO follows real Chromebook hardware.
-    val useChromeShell = when (wideUiMode) {
-        com.quickgit.app.data.WideUiMode.CHROMEBOOK -> true
-        com.quickgit.app.data.WideUiMode.TABLET -> false
-        com.quickgit.app.data.WideUiMode.AUTO -> hardwareChromebook
-    }
+    val useChromeShell = LocalContext.current.shouldUseChromebookShell(wideUiMode, preferWideChrome = true)
     // Denser chrome when a non-Chromebook tablet is forced into Chromebook shell mode.
     val tabletChromeCompact = useChromeShell && !hardwareChromebook
     val chromeSection = LocalChromeOsRepoSection.current

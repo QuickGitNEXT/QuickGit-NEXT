@@ -60,6 +60,7 @@ import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.shouldUseChromebookShell
 import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -404,7 +405,7 @@ private fun RunDetailContent(
     val wideUiMode by (context.applicationContext as com.quickgit.app.QuickGitApp)
         .appPreferences.wideUiMode.collectAsState()
     val chromeShell =
-        hardwareChromebook || wideUiMode == com.quickgit.app.data.WideUiMode.CHROMEBOOK
+        context.shouldUseChromebookShell(wideUiMode, preferWideChrome = true)
     val pageHeader = LocalChromeOsPageHeader.current
 
     // Promote workflow title + run controls onto the parent repo/branch line (ChromeOS shell).

@@ -24,7 +24,7 @@ enum class PhoneNavMode {
 
 /**
  * Wide-device chrome (tablets & Chromebooks):
- * - [AUTO] — Chromebook hardware → ChromeOS shell; other wide windows → tablet floating nav
+ * - [AUTO] — Chromebook hardware or tablets ≈12″+ → ChromeOS shell; other wide → tablet floating nav
  * - [TABLET] — force tablet touch UI (floating bars)
  * - [CHROMEBOOK] — force ChromeOS top-chrome shell
  */

@@ -56,6 +56,7 @@ import com.quickgit.app.data.models.RepoInfo
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
 import androidx.compose.runtime.CompositionLocalProvider
+import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.ChromeOsAppChrome
 import com.quickgit.app.ui.components.ChromeOsContentWithWatermark
 import com.quickgit.app.ui.components.ChromeOsPageHeaderController
@@ -106,11 +107,8 @@ fun QuickGitNavGraph() {
     }
     val preferWideChrome = wsc.isTabletOrWider
     // Wide UI: tablet floating vs Chromebook top chrome
-    val useChromeOsShell = when (wideUiMode) {
-        WideUiMode.CHROMEBOOK -> preferWideChrome || isChromebook
-        WideUiMode.TABLET -> false
-        WideUiMode.AUTO -> isChromebook && preferWideChrome
-    }
+    // AUTO: Chromebook hardware OR tablets ~12″+ → Chromebook shell by default
+    val useChromeOsShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
     val useRail = false
     // Floating navbar: large phones; tablets when not using ChromeOS shell
     val useFloatingBar =

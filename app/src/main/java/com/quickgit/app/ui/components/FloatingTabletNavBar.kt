@@ -1,5 +1,8 @@
 package com.quickgit.app.ui.components
 
+import com.quickgit.app.data.WideUiMode
+import com.quickgit.app.ui.security.isChromebookDevice
+
 import com.quickgit.app.ui.theme.GitGreen
 
 import android.content.Context
@@ -56,6 +59,35 @@ fun Context.screenDiagonalInches(): Float {
     val w = m.widthPixels / xdpi.toDouble()
     val h = m.heightPixels / ydpi.toDouble()
     return sqrt(w * w + h * h).toFloat()
+}
+
+/** Diagonal inches at/above which AUTO wide UI uses Chromebook top chrome. */
+const val LARGE_TABLET_CHROMEBOOK_DIAGONAL_INCHES = 12f
+
+/**
+ * True for large tablets (~12″ and up). Used so AUTO mode picks Chromebook shell
+ * instead of the floating tablet nav on big screens.
+ */
+fun Context.isLargeTabletForChromebookUi(): Boolean {
+    if (screenDiagonalInches() >= LARGE_TABLET_CHROMEBOOK_DIAGONAL_INCHES) return true
+    // DPI can be wrong on some OEMs; sw ≥ 900dp is roughly 12″-class tablets
+    return resources.configuration.smallestScreenWidthDp >= 900
+}
+
+/**
+ * Resolve whether the ChromeOS-style top shell should be used for the current
+ * [wideUiMode], hardware, and window size.
+ */
+fun Context.shouldUseChromebookShell(
+    wideUiMode: WideUiMode,
+    preferWideChrome: Boolean = true
+): Boolean {
+    val isCb = isChromebookDevice()
+    return when (wideUiMode) {
+        WideUiMode.CHROMEBOOK -> preferWideChrome || isCb
+        WideUiMode.TABLET -> false
+        WideUiMode.AUTO -> preferWideChrome && (isCb || isLargeTabletForChromebookUi())
+    }
 }
 
 /**

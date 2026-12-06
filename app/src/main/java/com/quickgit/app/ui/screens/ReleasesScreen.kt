@@ -36,6 +36,7 @@ import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -279,7 +280,7 @@ private fun ReleaseDetailContent(
     val wideUiMode by (context.applicationContext as com.quickgit.app.QuickGitApp)
         .appPreferences.wideUiMode.collectAsState()
     val chromeShell =
-        hardwareChromebook || wideUiMode == com.quickgit.app.data.WideUiMode.CHROMEBOOK
+        context.shouldUseChromebookShell(wideUiMode, preferWideChrome = true)
     val pageHeader = LocalChromeOsPageHeader.current
 
     // ChromeOS shell: put release name/tag + Edit on the parent repo/branch line.
