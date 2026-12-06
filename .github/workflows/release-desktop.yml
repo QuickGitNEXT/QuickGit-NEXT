@@ -166,50 +166,6 @@ jobs:
             fi
             cat "$desk" || true
           done
-          # jpackage postinst calls xdg-desktop-menu which exits 3 when no system
-          # menu dir exists (WSL, minimal images, some containers). That leaves the
-          # package half-configured. Make menu registration best-effort.
-          for script in postinst postrm prerm; do
-            SCRIPT="$WORK/pkg/DEBIAN/$script"
-            if [ -f "$SCRIPT" ]; then
-              echo "Hardening DEBIAN/$script against xdg-desktop-menu failures"
-              # Ensure shell scripts are executable
-              chmod 0755 "$SCRIPT" || true
-              # Append soft-fail wrappers if not already present
-              if ! grep -q 'QuickGitNEXT: soft-fail xdg' "$SCRIPT" 2>/dev/null; then
-                # Rewrite common hard failures: xdg-desktop-menu / update-desktop-database
-                # Use a portable approach: replace bare xdg-desktop-menu invocations
-                sed -i \
-                  -e 's/\bxdg-desktop-menu\b/xdg-desktop-menu-qg/g' \
-                  -e 's/\bupdate-desktop-database\b/update-desktop-database-qg/g' \
-                  "$SCRIPT" || true
-                # Prepend helper functions after shebang
-                {
-                  echo '#!/bin/sh'
-                  echo '# QuickGitNEXT: soft-fail xdg (no writable system menu dir is OK)'
-                  echo 'xdg-desktop-menu-qg() { command xdg-desktop-menu "$@" >/dev/null 2>&1 || true; }'
-                  echo 'update-desktop-database-qg() { command update-desktop-database "$@" >/dev/null 2>&1 || true; }'
-                  # Drop original shebang if present, keep rest
-                  if head -1 "$SCRIPT" | grep -q '^#!'; then
-                    tail -n +2 "$SCRIPT"
-                  else
-                    cat "$SCRIPT"
-                  fi
-                } > "$SCRIPT.tmp"
-                mv "$SCRIPT.tmp" "$SCRIPT"
-                chmod 0755 "$SCRIPT"
-              fi
-              echo "----- DEBIAN/$script (head) -----"
-              head -30 "$SCRIPT" || true
-            fi
-          done
-          # Ensure DEBIAN scripts that still use set -e don't die on optional menu tools
-          for script in postinst postrm prerm; do
-            S="$WORK/pkg/DEBIAN/$script"
-            if [ -f "$S" ] && ! grep -q "QuickGitNEXT_${script}_OK" "$S"; then
-              printf '\n# QuickGitNEXT_%s_OK\nexit 0\n' "$script" >> "$S"
-            fi
-          done
           CTRL="$WORK/pkg/DEBIAN/control"
           # One stanza only: blank lines terminate the package paragraph in Debian control.
           TMP_CTRL="$(mktemp)"
@@ -220,8 +176,19 @@ jobs:
             echo "Priority: optional"
             echo "Architecture: amd64"
             echo "Maintainer: QuickGitNEXT <quickgitnext@users.noreply.github.com>"
-            # Keep Depends / Description / Installed-Size from jpackage
-            grep -iE '^(Depends|Installed-Size|Description|Homepage):' "$CTRL" || true
+            # Keep Depends / Description / Installed-Size from jpackage;
+            # ensure xdg-utils is present so stock postinst menu install works on Debian/Ubuntu.
+            DEP_LINE=$(grep -iE '^Depends:' "$CTRL" || true)
+            if [ -n "$DEP_LINE" ]; then
+              if echo "$DEP_LINE" | grep -qi 'xdg-utils'; then
+                echo "$DEP_LINE"
+              else
+                echo "${DEP_LINE}, xdg-utils"
+              fi
+            else
+              echo "Depends: xdg-utils"
+            fi
+            grep -iE '^(Installed-Size|Description|Homepage):' "$CTRL" || true
             # Multi-line description body (lines starting with space) if present
             awk '/^Description:/{flag=1; next} flag && /^[A-Z][a-zA-Z-]+:/{flag=0} flag{print}' "$CTRL" || true
             echo "Replaces: quickgitnext-desktop, quickgit-next"
