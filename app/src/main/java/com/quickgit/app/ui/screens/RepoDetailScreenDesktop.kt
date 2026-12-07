@@ -2,6 +2,8 @@ package com.quickgit.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
@@ -974,65 +976,75 @@ private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
         }
 
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = state.commitMessage,
-            onValueChange = vm::setCommitMessage,
-            label = { Text("Commit message") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-            maxLines = 4
-        )
-        // Hidden behind a button so the commit area stays compact by default.
-        if (!coAuthorOpen && state.coAuthors.isEmpty()) {
-            TextButton(onClick = { coAuthorOpen = true }) { Text("Add co-author") }
-        } else {
-            Text("Co-authors", style = MaterialTheme.typography.labelLarge)
-            state.coAuthors.forEach { entry ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { vm.removeCoAuthor(entry) }) { Text("Remove") }
+        // Message + co-author fields scroll inside a capped panel so the Commit button below
+        // is always on screen (short landscape windows, expanded co-author form).
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            OutlinedTextField(
+                value = state.commitMessage,
+                onValueChange = vm::setCommitMessage,
+                label = { Text("Commit message") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 4
+            )
+            // Hidden behind a button so the commit area stays compact by default.
+            if (!coAuthorOpen && state.coAuthors.isEmpty()) {
+                TextButton(onClick = { coAuthorOpen = true }) { Text("Add co-author") }
+            } else {
+                Text("Co-authors", style = MaterialTheme.typography.labelLarge)
+                state.coAuthors.forEach { entry ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(entry, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { vm.removeCoAuthor(entry) }) { Text("Remove") }
+                    }
                 }
-            }
-            OutlinedTextField(
-                value = coName,
-                onValueChange = { coName = it },
-                label = { Text("Name") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = coEmail,
-                onValueChange = { coEmail = it },
-                label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            if (state.savedContributors.isNotEmpty()) {
-                var savedMenuOpen by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { savedMenuOpen = true }) { Text("Saved contributors") }
-                    DropdownMenu(expanded = savedMenuOpen, onDismissRequest = { savedMenuOpen = false }) {
-                        state.savedContributors.forEach { entry: String ->
-                            DropdownMenuItem(
-                                text = { Text(entry) },
-                                onClick = {
-                                    vm.addCoAuthorEntry(entry, save = false)
-                                    savedMenuOpen = false
-                                }
-                            )
+                OutlinedTextField(
+                    value = coName,
+                    onValueChange = { coName = it },
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = coEmail,
+                    onValueChange = { coEmail = it },
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                if (state.savedContributors.isNotEmpty()) {
+                    var savedMenuOpen by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { savedMenuOpen = true }) { Text("Saved contributors") }
+                        DropdownMenu(expanded = savedMenuOpen, onDismissRequest = { savedMenuOpen = false }) {
+                            state.savedContributors.forEach { entry: String ->
+                                DropdownMenuItem(
+                                    text = { Text(entry) },
+                                    onClick = {
+                                        vm.addCoAuthorEntry(entry, save = false)
+                                        savedMenuOpen = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+                TextButton(
+                    onClick = {
+                        vm.addCoAuthor(coName, coEmail, save = true)
+                        coName = ""
+                        coEmail = ""
+                    },
+                    enabled = coEmail.isNotBlank()
+                ) { Text("Add & save co-author") }
             }
-            TextButton(
-                onClick = {
-                    vm.addCoAuthor(coName, coEmail, save = true)
-                    coName = ""
-                    coEmail = ""
-                },
-                enabled = coEmail.isNotBlank()
-            ) { Text("Add & save co-author") }
         }
+        Spacer(Modifier.height(4.dp))
         Button(
             onClick = vm::commit,
             enabled = state.commitMessage.isNotBlank() && staged.isNotEmpty() && !state.busy,
