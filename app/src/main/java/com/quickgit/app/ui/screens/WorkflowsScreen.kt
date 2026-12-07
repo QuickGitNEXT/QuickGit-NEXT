@@ -87,6 +87,10 @@ fun WorkflowsScreen(
         com.quickgit.app.data.PhoneNavMode.AUTO ->
             !context.isLargePhoneForFloatingNav()
     }
+    // Run lives in the top bar only when this screen draws its own top bar (onBack != null).
+    // Embedded hosts (ChromeOS / tablet desktop shell pass onBack = null) have no top bar,
+    // so Run must fall back to the FAB or it disappears entirely.
+    val runInTopBar = compactPhone && onBack != null
     // Ensure we always show all workflows (no per-workflow filter)
     LaunchedEffect(Unit) { vm.selectWorkflow(null) }
 
@@ -171,7 +175,7 @@ fun WorkflowsScreen(
                         )
                     },
                     actions = {
-                        if (compactPhone && state.workflows.isNotEmpty()) {
+                        if (runInTopBar && state.workflows.isNotEmpty()) {
                             FloatingCircleIconButton(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Run workflow",
@@ -189,8 +193,9 @@ fun WorkflowsScreen(
             }
         },
         floatingActionButton = {
-            // Large phones keep the bottom run FAB; compact moves run to top-right.
-            if (state.workflows.isNotEmpty() && !compactPhone) {
+            // Large phones and embedded (no top bar) hosts keep the run FAB; compact phones
+            // with their own top bar move run to top-right.
+            if (state.workflows.isNotEmpty() && !runInTopBar) {
                 FloatingActionButton(onClick = { showWorkflowPicker = true }) {
                     Icon(Icons.Default.PlayArrow, contentDescription = "Run workflow")
                 }
