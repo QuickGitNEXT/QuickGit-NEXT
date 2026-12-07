@@ -101,12 +101,20 @@ fun QuickGitNavGraph() {
     val phoneNavMode by app.appPreferences.phoneNavMode.collectAsState()
     val wideUiMode by app.appPreferences.wideUiMode.collectAsState()
     val isChromebook = remember(context) { context.isChromebookDevice() }
+    // Explicit Chromebook mode on a tablet: always use the ChromeOS top shell (tabs +
+    // hamburger menu), never the NEXT floating bottom bar — even for 6–8″ tablets.
+    val forceChromeShellOnTablet = wideUiMode == WideUiMode.CHROMEBOOK && wsc.isTabletOrWider
     // Phones + 6–8″ tablets: NEXT floating nav. Larger tablets keep wide chrome.
-    val tabletLargeMobile = remember(context) { context.isTabletInLargeMobileRange() }
-    val isLargePhone = when (phoneNavMode) {
-        PhoneNavMode.LARGE -> tabletLargeMobile || !wsc.isTabletOrWider
-        PhoneNavMode.COMPACT -> false
-        PhoneNavMode.AUTO -> tabletLargeMobile || context.usesLargeMobileNextUi()
+    val tabletLargeMobile = remember(context, forceChromeShellOnTablet) {
+        !forceChromeShellOnTablet && context.isTabletInLargeMobileRange()
+    }
+    val isLargePhone = when {
+        forceChromeShellOnTablet -> false
+        else -> when (phoneNavMode) {
+            PhoneNavMode.LARGE -> tabletLargeMobile || !wsc.isTabletOrWider
+            PhoneNavMode.COMPACT -> false
+            PhoneNavMode.AUTO -> tabletLargeMobile || context.usesLargeMobileNextUi()
+        }
     }
     // Wide tablet / Chromebook chrome — not for 6–8″ tablets (they use NEXT)
     val preferWideChrome = wsc.isTabletOrWider && !tabletLargeMobile && !isLargePhone
