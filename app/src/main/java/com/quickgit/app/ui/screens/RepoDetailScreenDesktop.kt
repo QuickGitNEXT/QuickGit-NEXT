@@ -237,18 +237,24 @@ fun RepoDetailScreenDesktop(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Column(Modifier.padding(start = 2.dp)) {
-                            Text(
-                                repoName,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1
-                            )
-                            Text(
-                                state.branch,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
+                        // Actions tab on tablet Chromebook: repo/branch are centered on this
+                        // row (see below) — no logo, no left-side title stack.
+                        val actionsTabCentered =
+                            tabletChromeCompact && tabIndex == 5 && !chromePageHeader.active.value
+                        if (!actionsTabCentered) {
+                            Column(Modifier.padding(start = 2.dp)) {
+                                Text(
+                                    repoName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    state.branch,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     } else {
                         FloatingCircleIconButton(
@@ -259,6 +265,28 @@ fun RepoDetailScreenDesktop(
                         if (!isPortrait) {
                             AppBrandLogo(size = 36.dp)
                         }
+                    }
+                }
+                // Actions (tablet Chromebook): repo name + branch centered on the back-arrow line
+                if (useChromeShell && tabletChromeCompact && tabIndex == 5 && !chromePageHeader.active.value) {
+                    Column(
+                        Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 72.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            repoName,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            state.branch,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                     }
                 }
                 // Files tab: current directory centered. Action/run detail: workflow title centered.

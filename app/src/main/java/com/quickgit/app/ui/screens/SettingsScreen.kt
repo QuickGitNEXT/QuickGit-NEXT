@@ -120,7 +120,7 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 val wideOptions = listOf(
-                    WideUiMode.AUTO to "Auto (Chromebook hardware → Chromebook UI, else tablet)",
+                    WideUiMode.AUTO to "Auto (Chromebook or 12″+ tablet → Chromebook UI, else tablet)",
                     WideUiMode.TABLET to "Tablet mode (touch / floating nav)",
                     WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome)"
                 )
@@ -149,8 +149,8 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 val phoneOptions = listOf(
-                    PhoneNavMode.AUTO to "Auto (by screen size)",
-                    PhoneNavMode.LARGE to "NEXT (floating nav)",
+                    PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
+                    PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
                     PhoneNavMode.COMPACT to "Classic"
                 )
                 phoneOptions.forEach { (mode, label) ->

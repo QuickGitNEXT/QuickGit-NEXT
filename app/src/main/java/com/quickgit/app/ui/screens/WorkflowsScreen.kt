@@ -140,7 +140,7 @@ fun WorkflowsScreen(
             topBar = {
                 if (onBack != null) {
                     CenterAlignedTopAppBar(
-                        title = { AppScreenTitle(if (state.isGitLab) "Build" else "Actions", showLogo = true) },
+                        title = { AppScreenTitle(if (state.isGitLab) "Build" else "Actions", showLogo = false) },
                         navigationIcon = {
                             FloatingCircleIconButton(
                                 imageVector = Icons.Default.ArrowBack,
@@ -169,7 +169,7 @@ fun WorkflowsScreen(
         topBar = {
             if (onBack != null) {
                 CenterAlignedTopAppBar(
-                    title = { AppScreenTitle(if (state.isGitLab) "Build" else "Actions", showLogo = true) },
+                    title = { AppScreenTitle(if (state.isGitLab) "Build" else "Actions", showLogo = false) },
                     navigationIcon = {
                         FloatingCircleIconButton(
                             imageVector = Icons.Default.ArrowBack,
@@ -438,7 +438,7 @@ private fun RunDetailContent(
                         AppScreenTitle(
                             pageTitle = run.displayTitle.ifBlank { run.name },
                             subtitle = "Run #${run.runNumber}",
-                            showLogo = true
+                            showLogo = false
                         )
                     },
                     navigationIcon = {

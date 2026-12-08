@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -57,6 +58,7 @@ class RepoDetailViewModel(
     private val repoManager: RepoManager,
     private val app: Application
 ) : ViewModel() {
+    private var statusJob: Job? = null
     private val _state = MutableStateFlow(RepoDetailUiState())
     val state: StateFlow<RepoDetailUiState> = _state.asStateFlow()
 
@@ -95,13 +97,15 @@ class RepoDetailViewModel(
     /** Pull-to-refresh entry point — reloads status and shows the refresh indicator while doing so. */
     fun refresh() = loadStatus(showRefreshing = true)
 
-    private fun loadStatus(showRefreshing: Boolean) {
-        viewModelScope.launch {
+    private fun loadStatus(showRefreshing: Boolean, forceRefresh: Boolean = showRefreshing) {
+        statusJob?.cancel()
+        statusJob = viewModelScope.launch {
             if (showRefreshing) _state.value = _state.value.copy(refreshing = true)
             // One IO pass: status + open repo once for branch/remotes + message from status
             // (previously 4 sequential repo opens / 2× git.status — main source of Changes lag).
+            // forceRefresh bypasses status cache after mutations / pull-to-refresh.
             val snapshot = withContext(Dispatchers.IO) {
-                val status = repoManager.getStatus(repoPath)
+                val status = repoManager.getStatus(repoPath, forceRefresh = forceRefresh)
                 val (branch, remoteUrl, remotes) = try {
                     repoManager.openGit(repoPath).use { git ->
                         val b = git.repository.branch
@@ -155,7 +159,7 @@ class RepoDetailViewModel(
                 else repoManager.stage(repoPath, listOf(filePath))
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -166,7 +170,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.stage(repoPath, paths) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -177,7 +181,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.unstage(repoPath, paths) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -186,7 +190,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.stageAll(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -195,7 +199,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.unstageAll(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -349,7 +353,7 @@ class RepoDetailViewModel(
                     coAuthors = emptyList()
                 )
                 // Commit clears the index; refresh so staged list empties without waiting for a later stage/push.
-                loadStatus(showRefreshing = false)
+                loadStatus(showRefreshing = false, forceRefresh = true)
             } else {
                 _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             }
@@ -380,7 +384,7 @@ class RepoDetailViewModel(
             when (result) {
                 is GitOpResult.Success -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push finished")
-                    loadStatus(showRefreshing = false)
+                    loadStatus(showRefreshing = false, forceRefresh = true)
                 }
                 else -> notifier.cancel(GitProgressNotifier.Kind.PUSH)
             }
@@ -410,7 +414,7 @@ class RepoDetailViewModel(
             when (result) {
                 is GitOpResult.Success -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push for review finished")
-                    loadStatus(showRefreshing = false)
+                    loadStatus(showRefreshing = false, forceRefresh = true)
                 }
                 else -> notifier.cancel(GitProgressNotifier.Kind.PUSH)
             }
@@ -440,7 +444,7 @@ class RepoDetailViewModel(
             when (result) {
                 is GitOpResult.Success, is GitOpResult.UpToDate -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push with rebase finished")
-                    loadStatus(showRefreshing = false)
+                    loadStatus(showRefreshing = false, forceRefresh = true)
                 }
                 else -> notifier.cancel(GitProgressNotifier.Kind.PUSH)
             }
@@ -546,7 +550,7 @@ class RepoDetailViewModel(
             )
             if (lfsResult is GitOpResult.Error) notifier.cancel(GitProgressNotifier.Kind.PUSH)
             else notifier.finish(GitProgressNotifier.Kind.PUSH, "Push finished")
-            if (pushResult is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (pushResult is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -592,7 +596,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false)
+            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 

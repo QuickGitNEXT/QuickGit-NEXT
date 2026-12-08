@@ -418,6 +418,19 @@ class GitHubAccountManager(
         return Triple(batch, hasMore, result.toPrOpResult(host))
     }
 
+    fun searchOrganizations(
+        query: String,
+        page: Int = 1,
+        perPage: Int = 30
+    ): Pair<List<GitHubApi.GitHubUserSummary>, PrOpResult> {
+        if (!isConnected()) {
+            return emptyList<GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
+        }
+        val result = api.searchOrganizations(query, perPage = perPage, page = page)
+        val batch = result.getOrNull() ?: emptyList()
+        return batch to result.toPrOpResult(host)
+    }
+
     /** Global GitHub repository search. [page] is 1-based. */
     fun searchRepositoriesPage(
         query: String,
