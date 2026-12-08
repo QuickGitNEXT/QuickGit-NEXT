@@ -209,7 +209,11 @@ fun RepoDetailScreenDesktop(
         snackbarHost = { SnackbarHost(snackbarHost) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            // Top bar: Chromebook = flat ChromeOS IconButtons; tablet = floating circles
+            // Top bar: Chromebook = flat ChromeOS IconButtons; tablet = floating circles.
+            // Actions list: no back / logo / repo-branch strip — content starts higher.
+            val hideActionsChromeHeader =
+                useChromeShell && tabIndex == 5 && !chromePageHeader.active.value
+            if (!hideActionsChromeHeader) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -230,18 +234,16 @@ fun RepoDetailScreenDesktop(
                     )
                 ) {
                     if (useChromeShell) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.Default.ArrowBack,
-                                contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        // Actions tab on tablet Chromebook: repo/branch are centered on this
-                        // row (see below) — no logo, no left-side title stack.
-                        val actionsTabCentered =
-                            tabletChromeCompact && tabIndex == 5 && !chromePageHeader.active.value
-                        if (!actionsTabCentered) {
+                        // Actions tab: no back arrow, logo, or repo/branch (list header hidden;
+                        // run detail only shows centered page title + actions).
+                        if (tabIndex != 5) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.Default.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Column(Modifier.padding(start = 2.dp)) {
                                 Text(
                                     repoName,
@@ -265,28 +267,6 @@ fun RepoDetailScreenDesktop(
                         if (!isPortrait) {
                             AppBrandLogo(size = 36.dp)
                         }
-                    }
-                }
-                // Actions (tablet Chromebook): repo name + branch centered on the back-arrow line
-                if (useChromeShell && tabletChromeCompact && tabIndex == 5 && !chromePageHeader.active.value) {
-                    Column(
-                        Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 72.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            repoName,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            state.branch,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
                     }
                 }
                 // Files tab: current directory centered. Action/run detail: workflow title centered.
@@ -372,9 +352,12 @@ fun RepoDetailScreenDesktop(
                     }
                 }
             }
+            }
 
             // Title row: tablet shows repo/branch left + actions; ChromeOS shell puts
             // current directory centered on the Files tab (same band as repo/branch).
+            // Skip on Actions under ChromeOS shell so the list starts at the top.
+            if (!(useChromeShell && tabIndex == 5)) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -431,6 +414,7 @@ fun RepoDetailScreenDesktop(
                         ) { Text("Git Actions") }
                     }
                 }
+            }
             }
 
             // Chromebook section menu lives in ChromeOsAppChrome under the main destinations.
