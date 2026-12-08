@@ -65,6 +65,7 @@ import com.quickgit.app.ui.components.ChromeOsRepoTab
 import com.quickgit.app.ui.components.FloatingNavItem
 import com.quickgit.app.ui.components.FloatingTabletNavBar
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
+import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
 import com.quickgit.app.ui.components.RepoDetailBottomBar
 import com.quickgit.app.ui.components.RepoDetailBottomTab
@@ -796,7 +797,8 @@ fun QuickGitNavGraph() {
             val compactChromeForTablet = !isChromebook
             CompositionLocalProvider(
                 LocalChromeOsRepoSection provides chromeRepoSection,
-                LocalChromeOsPageHeader provides chromePageHeader
+                LocalChromeOsPageHeader provides chromePageHeader,
+                LocalChromeOsShellActive provides true
             ) {
                 // Tablets in Chromebook mode still need top inset under the multi-window pill
                 // when the activity is edge-to-edge; real Chromebooks keep full-bleed chrome.

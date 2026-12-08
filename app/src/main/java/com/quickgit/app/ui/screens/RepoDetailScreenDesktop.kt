@@ -264,7 +264,8 @@ fun RepoDetailScreenDesktop(
                             contentDescription = "Back",
                             onClick = onBack
                         )
-                        if (!isPortrait) {
+                        // Never show inline logo under Chromebook shell (watermark only).
+                        if (!isPortrait && !useChromeShell) {
                             AppBrandLogo(size = 36.dp)
                         }
                     }
@@ -899,8 +900,8 @@ fun RepoDetailScreenDesktop(
         )
     }
 
-        // Portrait: larger brand mark as a soft watermark above the bottom edge.
-        if (isPortrait) {
+        // Portrait watermark only outside Chromebook shell (shell uses ChromeOsWatermark).
+        if (isPortrait && !useChromeShell) {
             AppBrandLogo(
                 size = 112.dp,
                 modifier = Modifier

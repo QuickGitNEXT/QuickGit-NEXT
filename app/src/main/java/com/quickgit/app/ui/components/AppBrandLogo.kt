@@ -45,11 +45,14 @@ fun AppScreenTitle(
     /** When false (embedded tablet sub-tabs), only the page title is shown. */
     showLogo: Boolean = true
 ) {
+    // Chromebook shell: never show inline logos (watermark only).
+    val shellActive = LocalChromeOsShellActive.current
+    val effectiveShowLogo = showLogo && !shellActive
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (showLogo) {
+        if (effectiveShowLogo) {
             AppBrandLogo(size = logoSize)
         }
         Text(

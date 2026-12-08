@@ -127,6 +127,9 @@ class ChromeOsPageHeaderController {
 
 val LocalChromeOsPageHeader = staticCompositionLocalOf { ChromeOsPageHeaderController() }
 
+/** True while the Chromebook / tablet-Chromebook shell is active — hide inline logos. */
+val LocalChromeOsShellActive = staticCompositionLocalOf { false }
+
 /**
  * ChromeOS-style top chrome: app destinations + optional repo section strip + repo tabs.
  * No floating bottom bars — Chromebook / ARC desktop shells only.
@@ -354,19 +357,20 @@ fun ChromeOsAppChrome(
     }
 }
 
-/** Soft brand watermark for Chromebook pages (bottom-centered). */
+/** Soft brand watermark for Chromebook pages (bottom-centered, portrait + landscape). */
 @Composable
 fun BoxScope.ChromeOsWatermark(compactForTablet: Boolean = false) {
     AppBrandLogo(
-        size = if (compactForTablet) 72.dp else 96.dp,
+        size = if (compactForTablet) 88.dp else 112.dp,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = if (compactForTablet) 16.dp else 28.dp)
-            .alpha(if (compactForTablet) 0.05f else 0.07f)
+            // Clear of system gesture / nav bar in both orientations
+            .padding(bottom = if (compactForTablet) 24.dp else 36.dp)
+            .alpha(0.08f)
     )
 }
 
-/** Content host with optional Chromebook watermark behind [content]. */
+/** Content host with Chromebook watermark behind [content] on every screen. */
 @Composable
 fun ChromeOsContentWithWatermark(
     showWatermark: Boolean,
@@ -375,6 +379,7 @@ fun ChromeOsContentWithWatermark(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier.fillMaxSize()) {
+        // Draw watermark first so it sits under page content on all routes / orientations
         if (showWatermark) {
             ChromeOsWatermark(compactForTablet = compactForTablet)
         }
