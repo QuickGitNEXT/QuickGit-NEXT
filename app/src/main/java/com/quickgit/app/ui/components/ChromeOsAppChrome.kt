@@ -165,181 +165,184 @@ fun ChromeOsAppChrome(
         tonalElevation = 1.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
-            // Primary destinations + (tablet Chromebook) hamburger for repo sections / overflow
             var menuOpen by remember { mutableStateOf(false) }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = barPadH, vertical = barPadV),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+
+            // Hardware Chromebook: primary destination chips (Repos, Clone, …)
+            // Large-tablet Chromebook mode: no top nav row — destinations live in the ☰
+            if (!compactForTablet) {
                 Row(
                     Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = barPadH, vertical = barPadV),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compactForTablet) 2.dp else 4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     destinations.forEach { dest ->
-                        ChromeOsToolbarItem(dest, compact = compactForTablet)
+                        ChromeOsToolbarItem(dest, compact = false)
                     }
                 }
-                // Hamburger: same line as Repos / Clone / … — holds repo section tabs on
-                // large-tablet Chromebook mode (replaces floating bottom navbar).
-                if (compactForTablet) {
-                    Box {
+
+                // Section icons under destinations (Changes / Files / …)
+                if (sectionActive && sectionItems.isNotEmpty()) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = sectionPadH, vertical = sectionPadV),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        sectionItems.forEachIndexed { i, item ->
+                            val selected = sectionIndex == i
+                            val fg = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            IconButton(
+                                onClick = { section.selectedIndex.intValue = i },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (selected) GitGreen.copy(alpha = 0.14f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+                                    )
+                            ) {
+                                Icon(
+                                    item.icon,
+                                    contentDescription = item.label,
+                                    tint = fg,
+                                    modifier = Modifier.size(iconSize)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Tab strip — always shown when tabs exist.
+            // Tablet Chromebook: hamburger sits at the end of this row (no top nav chips).
+            if (repoTabs.isNotEmpty() || compactForTablet) {
+                if (!compactForTablet && repoTabs.isNotEmpty()) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        repoTabs.forEach { tab ->
+                            val selected = tab.id == activeTabId
+                            ChromeOsRepoTabChip(
+                                title = tab.title,
+                                selected = selected,
+                                onSelect = { onSelectTab(tab.id) },
+                                onClose = { onCloseTab(tab.id) }
+                            )
+                        }
                         IconButton(
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.size(40.dp)
+                            onClick = onNewTab,
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                Icons.Default.Menu,
-                                contentDescription = "Menu",
+                                Icons.Default.Add,
+                                contentDescription = "New tab",
+                                modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false }
-                        ) {
-                            if (sectionActive && sectionItems.isNotEmpty()) {
+                    }
+                    if (compactForTablet) {
+                        Box {
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Menu,
+                                    contentDescription = "Menu",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuOpen = false }
+                            ) {
+                                if (sectionActive && sectionItems.isNotEmpty()) {
+                                    Text(
+                                        "Repository",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                    sectionItems.forEachIndexed { i, item ->
+                                        val selected = sectionIndex == i
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    item.label,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (selected) GitGreen else MaterialTheme.colorScheme.onSurface
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    item.icon,
+                                                    contentDescription = null,
+                                                    tint = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                section.selectedIndex.intValue = i
+                                                menuOpen = false
+                                            }
+                                        )
+                                    }
+                                    HorizontalDivider()
+                                }
                                 Text(
-                                    "Repository",
+                                    "App",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
-                                sectionItems.forEachIndexed { i, item ->
-                                    val selected = sectionIndex == i
+                                destinations.forEach { dest ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                item.label,
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                color = if (selected) GitGreen else MaterialTheme.colorScheme.onSurface
+                                                dest.label,
+                                                fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurface
                                             )
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                item.icon,
+                                                dest.icon,
                                                 contentDescription = null,
-                                                tint = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         },
                                         onClick = {
-                                            section.selectedIndex.intValue = i
+                                            dest.onClick()
                                             menuOpen = false
                                         }
                                     )
                                 }
-                                HorizontalDivider()
-                            }
-                            Text(
-                                "App",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                            destinations.forEach { dest ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            dest.label,
-                                            fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            dest.icon,
-                                            contentDescription = null,
-                                            tint = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        dest.onClick()
-                                        menuOpen = false
-                                    }
-                                )
                             }
                         }
-                    }
-                }
-            }
-
-            // Hardware Chromebook: keep icon section strip under the main menu.
-            // Tablet Chromebook mode: sections live in the top-right hamburger only
-            // (no floating bottom navbar, no second section strip).
-            if (!compactForTablet && sectionActive && sectionItems.isNotEmpty()) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = sectionPadH, vertical = sectionPadV),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    sectionItems.forEachIndexed { i, item ->
-                        val selected = sectionIndex == i
-                        val fg = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                        IconButton(
-                            onClick = { section.selectedIndex.intValue = i },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (selected) GitGreen.copy(alpha = 0.14f)
-                                    else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                                )
-                        ) {
-                            Icon(
-                                item.icon,
-                                contentDescription = item.label,
-                                tint = fg,
-                                modifier = Modifier.size(iconSize)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Open-repo tab strip
-            if (repoTabs.isNotEmpty()) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    repoTabs.forEach { tab ->
-                        val selected = tab.id == activeTabId
-                        ChromeOsRepoTabChip(
-                            title = tab.title,
-                            selected = selected,
-                            onSelect = { onSelectTab(tab.id) },
-                            onClose = { onCloseTab(tab.id) }
-                        )
-                    }
-                    IconButton(
-                        onClick = onNewTab,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "New tab",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
