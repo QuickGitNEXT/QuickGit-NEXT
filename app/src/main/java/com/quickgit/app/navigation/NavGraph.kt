@@ -120,7 +120,12 @@ fun QuickGitNavGraph() {
     val preferWideChrome = wsc.isTabletOrWider && !tabletLargeMobile && !isLargePhone
     // Wide UI: tablet floating vs Chromebook top chrome
     // AUTO: Chromebook hardware OR tablets ~12″+ → Chromebook shell by default
-    val useChromeOsShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
+    // Forced CHROMEBOOK mode always uses the shell (hamburger / top chrome), never the
+    // tablet floating bottom bar — even if preferWideChrome is false in a narrow window.
+    val useChromeOsShell = when (wideUiMode) {
+        WideUiMode.CHROMEBOOK -> true
+        else -> context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
+    }
     val useRail = false
     // Floating navbar: large phones; tablets when not using ChromeOS shell
     val useFloatingBar =

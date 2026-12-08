@@ -14,6 +14,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.shouldUseChromebookShell
+import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
+import com.quickgit.app.ui.adaptive.isTabletOrWider
 import com.quickgit.app.ui.components.ChromeOsSectionItem
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -160,9 +163,12 @@ fun RepoDetailScreenDesktop(
     val hardwareChromebook = LocalContext.current.isChromebookDevice()
     val appPrefs = (LocalContext.current.applicationContext as com.quickgit.app.QuickGitApp).appPreferences
     val wideUiMode by appPrefs.wideUiMode.collectAsState()
-    // ChromeOS shell on real Chromebooks, or tablets forced into Chromebook mode.
-    val useChromeShell =
-        hardwareChromebook || wideUiMode == com.quickgit.app.data.WideUiMode.CHROMEBOOK
+    val wsc = LocalWindowSizeClass.current
+    // Match NavGraph: hardware Chromebook, forced CHROMEBOOK mode, or Auto on ~12″+ tablets.
+    val useChromeShell = LocalContext.current.shouldUseChromebookShell(
+        wideUiMode,
+        preferWideChrome = wsc.isTabletOrWider || hardwareChromebook
+    )
     // Tablet-only denser chrome — never applied on real Chromebook hardware.
     val tabletChromeCompact = useChromeShell && !hardwareChromebook
     val chromeSection = LocalChromeOsRepoSection.current

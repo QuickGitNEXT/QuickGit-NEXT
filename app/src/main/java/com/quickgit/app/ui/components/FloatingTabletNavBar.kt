@@ -84,7 +84,8 @@ fun Context.shouldUseChromebookShell(
 ): Boolean {
     val isCb = isChromebookDevice()
     return when (wideUiMode) {
-        WideUiMode.CHROMEBOOK -> preferWideChrome || isCb
+        // Forced Chromebook mode always uses the top shell (never the floating bottom bar).
+        WideUiMode.CHROMEBOOK -> true
         WideUiMode.TABLET -> false
         WideUiMode.AUTO -> preferWideChrome && (isCb || isLargeTabletForChromebookUi())
     }

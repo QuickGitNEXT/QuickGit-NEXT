@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.FolderOpen
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -159,22 +162,114 @@ fun ChromeOsAppChrome(
         tonalElevation = 1.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
-            // Primary destinations only — no brand logo / app name in the top bar
+            // Primary destinations + (tablet Chromebook) hamburger for repo sections / overflow
+            var menuOpen by remember { mutableStateOf(false) }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = barPadH, vertical = barPadV),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compactForTablet) 2.dp else 4.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                destinations.forEach { dest ->
-                    ChromeOsToolbarItem(dest, compact = compactForTablet)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compactForTablet) 2.dp else 4.dp)
+                ) {
+                    destinations.forEach { dest ->
+                        ChromeOsToolbarItem(dest, compact = compactForTablet)
+                    }
+                }
+                // Hamburger: same line as Repos / Clone / … — holds repo section tabs on
+                // large-tablet Chromebook mode (replaces floating bottom navbar).
+                if (compactForTablet) {
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Menu,
+                                contentDescription = "Menu",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false }
+                        ) {
+                            if (sectionActive && sectionItems.isNotEmpty()) {
+                                Text(
+                                    "Repository",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                                sectionItems.forEachIndexed { i, item ->
+                                    val selected = sectionIndex == i
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                item.label,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) GitGreen else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                item.icon,
+                                                contentDescription = null,
+                                                tint = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        onClick = {
+                                            section.selectedIndex.intValue = i
+                                            menuOpen = false
+                                        }
+                                    )
+                                }
+                                HorizontalDivider()
+                            }
+                            Text(
+                                "App",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                            destinations.forEach { dest ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            dest.label,
+                                            fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            dest.icon,
+                                            contentDescription = null,
+                                            tint = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        dest.onClick()
+                                        menuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            // Repo workspace sections under the main menu (when a repo is open)
-            if (sectionActive && sectionItems.isNotEmpty()) {
+            // Hardware Chromebook: keep icon section strip under the main menu.
+            // Tablet Chromebook mode: sections live in the top-right hamburger only
+            // (no floating bottom navbar, no second section strip).
+            if (!compactForTablet && sectionActive && sectionItems.isNotEmpty()) {
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                 )
@@ -189,12 +284,11 @@ fun ChromeOsAppChrome(
                     sectionItems.forEachIndexed { i, item ->
                         val selected = sectionIndex == i
                         val fg = if (selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                        // Icon-only section controls (Changes / Files / Branches / Issues / PRs / Actions / Releases)
                         IconButton(
                             onClick = { section.selectedIndex.intValue = i },
                             modifier = Modifier
-                                .size(if (compactForTablet) 36.dp else 40.dp)
-                                .clip(RoundedCornerShape(if (compactForTablet) 6.dp else 8.dp))
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (selected) GitGreen.copy(alpha = 0.14f)
                                     else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
