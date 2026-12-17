@@ -131,11 +131,9 @@ fun RepoListScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
-            // Chromebook shell provides global chrome; keep a simple title only.
+            // Chromebook / Chromebook mode: no in-page "Repos" title — the browser tab is the label.
             if (isChromebookLayout) {
-                CenterAlignedTopAppBar(
-                    title = { AppScreenTitle("Repositories", logoSize = 36.dp) }
-                )
+                // empty top bar
             } else {
             CenterAlignedTopAppBar(
                 title = { AppScreenTitle("Repos", logoSize = 48.dp) },

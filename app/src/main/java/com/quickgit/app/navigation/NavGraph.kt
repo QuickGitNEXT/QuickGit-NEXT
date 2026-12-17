@@ -146,6 +146,15 @@ fun QuickGitNavGraph() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    // Chromebook tab strip: show "Repos" when the active tab is on the repository list.
+    androidx.compose.runtime.LaunchedEffect(currentRoute, chromeActiveTabId) {
+        if (currentRoute == Dest.REPO_LIST) {
+            val idx = chromeRepoTabs.indexOfFirst { it.id == chromeActiveTabId }
+            if (idx >= 0 && chromeRepoTabs[idx].path == null && chromeRepoTabs[idx].title != "Repos") {
+                chromeRepoTabs[idx] = chromeRepoTabs[idx].copy(title = "Repos")
+            }
+        }
+    }
     // Tablets: hide app nav on repo detail. Large phones: hide on detail + Files/Branches/PRs/Actions
     // and show the compact repo sub-nav bar instead.
     val onRepoDetailRoute = currentRoute?.startsWith("repo_detail") == true
@@ -284,7 +293,7 @@ fun QuickGitNavGraph() {
                 onLogs = { if (BuildConfig.SHOW_LOGS_UI) navController.navigate(Dest.LOGS) },
                 isDesktopLayout = isDesktopLayout,
                 useFloatingNav = useFloatingBar,
-                isChromebookLayout = isChromebook
+                isChromebookLayout = useChromeOsShell
             )
         }
 
