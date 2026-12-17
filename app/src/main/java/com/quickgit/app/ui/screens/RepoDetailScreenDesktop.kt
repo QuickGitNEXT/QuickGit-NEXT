@@ -32,12 +32,14 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -157,6 +159,7 @@ fun RepoDetailScreenDesktop(
         "PRs" to Icons.Default.CallMerge,
         "Actions" to Icons.Default.PlayCircle,
         "Releases" to Icons.Default.NewReleases,
+        "Wiki" to Icons.Default.MenuBook,
     )
     var localTabIndex by remember { mutableStateOf(0) }
     var showHistory by remember { mutableStateOf(false) }
@@ -506,6 +509,7 @@ fun RepoDetailScreenDesktop(
                         onNeedsAuth = onNeedsAuth,
                         embedded = true
                     )
+                    7 -> WikiTabDesktop(repoPath = repoPath, snackbarHost = snackbarHost)
                 }
             }
 
@@ -933,6 +937,24 @@ fun RepoDetailScreenDesktop(
  * Shows **Staged** and **Changes** as separate sections so staging is obvious,
  * Staging bulk actions live in the tablet header; this tab lists staged/unstaged files.
  */
+
+@Composable
+private fun WikiTabDesktop(repoPath: String, snackbarHost: SnackbarHostState) {
+    val context = LocalContext.current
+    val app = context.applicationContext as com.quickgit.app.QuickGitApp
+    val scope = rememberCoroutineScope()
+    WikiScreen(
+        repoPath = repoPath,
+        repoManager = app.repoManager,
+        onMessage = { msg ->
+            scope.launch {
+                snackbarHost.showSnackbar(msg)
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
 @Composable
 private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
     val state by vm.state.collectAsState()
