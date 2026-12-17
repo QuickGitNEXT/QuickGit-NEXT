@@ -1,5 +1,7 @@
 package com.quickgit.app.ui.screens
 
+import com.quickgit.app.ui.components.BrandLoadingIndicator
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -126,7 +128,7 @@ fun WikiScreen(
         }
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                BrandLoadingIndicator(size = 40.dp)
             }
             error != null -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(error ?: "", color = MaterialTheme.colorScheme.error)

@@ -33,6 +33,7 @@ import com.quickgit.app.viewmodel.ReleasesViewModel
 import com.quickgit.app.ui.components.AppScreenTitle
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
+import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.security.isChromebookDevice
@@ -618,7 +619,7 @@ private fun CreateOrEditReleaseDialog(
                 enabled = !busy && tag.isNotBlank()
             ) {
                 if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    BrandLoadingIndicator(size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(if (allowAssets) "Create" else "Save")

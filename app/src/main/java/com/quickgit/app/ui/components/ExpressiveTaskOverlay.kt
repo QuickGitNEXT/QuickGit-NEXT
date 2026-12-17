@@ -101,7 +101,10 @@ fun ExpressiveTaskOverlay(
 }
 
 @Composable
-fun QuickGitNextLoader(success: Boolean = false) {
+fun QuickGitNextLoader(
+    success: Boolean = false,
+    size: androidx.compose.ui.unit.Dp = 112.dp
+) {
     val transition = rememberInfiniteTransition(label = "qgnext-loader")
     val pulse by transition.animateFloat(
         initialValue = 0.94f,
@@ -140,7 +143,7 @@ fun QuickGitNextLoader(success: Boolean = false) {
         label = "dash"
     )
 
-    Canvas(Modifier.size(112.dp)) {
+    Canvas(Modifier.size(size)) {
         val s = size.minDimension
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -298,12 +301,29 @@ fun BrandLoadingPlaceholder(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        QuickGitNextLoader(success = false)
+        QuickGitNextLoader(success = false, size = 112.dp)
         Spacer(Modifier.height(16.dp))
         Text(
             label,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/**
+ * Compact QuickGitNEXT loader for buttons, rows, and inline busy states.
+ * Replaces Material CircularProgressIndicator across the Android app.
+ */
+@Composable
+fun BrandLoadingIndicator(
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 28.dp
+) {
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        QuickGitNextLoader(success = false, size = size)
     }
 }

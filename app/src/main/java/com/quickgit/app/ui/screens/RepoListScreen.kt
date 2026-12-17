@@ -42,6 +42,7 @@ import com.quickgit.app.ui.adaptive.AdaptiveContent
 import com.quickgit.app.ui.components.AppBrandLogo
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
+import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.UserAvatar
@@ -607,7 +608,7 @@ private fun CreateRepoFromListDialog(
                 enabled = !creating && name.isNotBlank() && availableProviders.isNotEmpty()
             ) {
                 if (creating) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    BrandLoadingIndicator(size = 16.dp)
                 } else {
                     Text("Create")
                 }

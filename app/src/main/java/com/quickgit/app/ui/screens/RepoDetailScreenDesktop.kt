@@ -14,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.ui.security.isChromebookDevice
+import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
@@ -310,10 +311,7 @@ fun RepoDetailScreenDesktop(
                     horizontalArrangement = Arrangement.spacedBy(if (tabletChromeCompact) 2.dp else 4.dp)
                 ) {
                     if (state.busy) {
-                        CircularProgressIndicator(
-                            Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
+                        BrandLoadingIndicator(size = 20.dp)
                     }
                     // Workflow run (etc.) actions promoted onto the repo/branch line
                     if (useChromeShell && chromePageHeader.active.value) {
@@ -946,7 +944,7 @@ private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         if (state.busy && status == null) {
-            CircularProgressIndicator()
+            BrandLoadingIndicator(size = 40.dp)
         } else if (staged.isEmpty() && unstagedAll.isEmpty()) {
             Text("Working tree clean", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {

@@ -29,6 +29,7 @@ import com.quickgit.app.ui.adaptive.isTabletOrWider
 import com.quickgit.app.ui.security.isChromebookDevice
 import com.quickgit.app.ui.theme.GitGreen
 import com.quickgit.app.viewmodel.SettingsViewModel
+import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
@@ -224,7 +225,7 @@ fun SettingsScreen(
                     enabled = !state.updateChecking
                 ) {
                     if (state.updateChecking) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        BrandLoadingIndicator(size = 18.dp)
                         Spacer(Modifier.width(8.dp))
                     } else {
                         Icon(Icons.Default.SystemUpdate, null, Modifier.size(18.dp))
