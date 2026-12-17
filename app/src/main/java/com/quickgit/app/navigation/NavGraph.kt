@@ -856,7 +856,22 @@ fun QuickGitNavGraph() {
                         onSelectTab = { id -> selectChromeBrowserTab(id) },
                         onCloseTab = { id -> closeChromeBrowserTab(id) },
                         onNewTab = { newChromeBrowserTab() },
-                        compactForTablet = compactChromeForTablet
+                        compactForTablet = compactChromeForTablet,
+                        onHome = {
+                            chromeRepoSection.deactivate()
+                            chromePageHeader.clear()
+                            val idx = chromeRepoTabs.indexOfFirst { it.id == chromeActiveTabId }
+                            if (idx >= 0) {
+                                chromeRepoTabs[idx] = chromeRepoTabs[idx].copy(
+                                    title = "Repos",
+                                    path = null
+                                )
+                            }
+                            navController.navigate(Dest.REPO_LIST) {
+                                launchSingleTop = true
+                                popUpTo(Dest.REPO_LIST) { inclusive = false }
+                            }
+                        }
                     )
                     ChromeOsContentWithWatermark(
                         showWatermark = true,
@@ -884,8 +899,8 @@ fun QuickGitNavGraph() {
                 }
                 VerticalDivider()
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    AppScreenWatermark()
                     NavContent()
+                    AppScreenWatermark()
                 }
             }
         }
@@ -904,7 +919,6 @@ fun QuickGitNavGraph() {
                 }
             )
             Box(floatingRootMod) {
-                AppScreenWatermark()
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -972,12 +986,13 @@ fun QuickGitNavGraph() {
                         )
                     }
                 }
+                AppScreenWatermark()
             }
         }
         else -> {
             Box(Modifier.fillMaxSize()) {
-                AppScreenWatermark()
                 NavContent()
+                AppScreenWatermark()
             }
         }
     }

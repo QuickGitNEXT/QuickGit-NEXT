@@ -270,8 +270,9 @@ fun ChromeOsAppChrome(
                         }
                     }
                     if (showHamburger) {
-                        // Home left of hamburger — back to repositories list
-                        if (inRepoMenus && onHome != null) {
+                        // Home left of hamburger — always when shell provides onHome
+                        // (tablet Chromebook + hardware CB in a repo workspace).
+                        if (onHome != null && (compactForTablet || inRepoMenus)) {
                             IconButton(
                                 onClick = onHome,
                                 modifier = Modifier.size(40.dp)
@@ -379,16 +380,16 @@ fun ChromeOsAppChrome(
 @Composable
 fun BoxScope.ChromeOsWatermark(compactForTablet: Boolean = false) {
     AppBrandLogo(
-        size = if (compactForTablet) 88.dp else 112.dp,
+        size = if (compactForTablet) 100.dp else 120.dp,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            // Clear of system gesture / nav bar in both orientations
-            .padding(bottom = if (compactForTablet) 24.dp else 36.dp)
-            .alpha(0.08f)
+            .padding(bottom = if (compactForTablet) 20.dp else 32.dp)
+            // Visible over Scaffold surfaces; still subtle
+            .alpha(0.12f)
     )
 }
 
-/** Content host with Chromebook watermark behind [content] on every screen. */
+/** Content host with Chromebook watermark on top of [content] so it is always visible. */
 @Composable
 fun ChromeOsContentWithWatermark(
     showWatermark: Boolean,
@@ -397,11 +398,11 @@ fun ChromeOsContentWithWatermark(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier.fillMaxSize()) {
-        // Draw watermark first so it sits under page content on all routes / orientations
+        content()
+        // After content so the mark is not covered by opaque Scaffold backgrounds
         if (showWatermark) {
             ChromeOsWatermark(compactForTablet = compactForTablet)
         }
-        content()
     }
 }
 

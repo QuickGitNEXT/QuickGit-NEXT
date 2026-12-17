@@ -82,9 +82,9 @@ fun AppScreenTitle(
 /** Soft brand watermark at the bottom of a screen (portrait and landscape). */
 @Composable
 fun BoxScope.AppScreenWatermark(
-    size: Dp = 96.dp,
-    bottomPadding: Dp = 28.dp,
-    alphaValue: Float = 0.08f
+    size: Dp = 104.dp,
+    bottomPadding: Dp = 24.dp,
+    alphaValue: Float = 0.12f
 ) {
     AppBrandLogo(
         size = size,
