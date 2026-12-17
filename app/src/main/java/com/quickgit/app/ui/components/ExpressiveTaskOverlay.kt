@@ -103,7 +103,8 @@ fun ExpressiveTaskOverlay(
 @Composable
 fun QuickGitNextLoader(
     success: Boolean = false,
-    size: androidx.compose.ui.unit.Dp = 112.dp
+    /** Visual diameter; named loaderSize so it does not shadow DrawScope.size inside Canvas. */
+    loaderSize: androidx.compose.ui.unit.Dp = 112.dp
 ) {
     val transition = rememberInfiniteTransition(label = "qgnext-loader")
     val pulse by transition.animateFloat(
@@ -143,7 +144,7 @@ fun QuickGitNextLoader(
         label = "dash"
     )
 
-    Canvas(Modifier.size(size)) {
+    Canvas(Modifier.size(loaderSize)) {
         val s = size.minDimension
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -301,7 +302,7 @@ fun BrandLoadingPlaceholder(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        QuickGitNextLoader(success = false, size = 112.dp)
+        QuickGitNextLoader(success = false, loaderSize = 112.dp)
         Spacer(Modifier.height(16.dp))
         Text(
             label,
@@ -324,6 +325,6 @@ fun BrandLoadingIndicator(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
-        QuickGitNextLoader(success = false, size = size)
+        QuickGitNextLoader(success = false, loaderSize = size)
     }
 }
