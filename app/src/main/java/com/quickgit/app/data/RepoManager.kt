@@ -3635,6 +3635,8 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         val file = File(repoPath, relativePath)
         file.parentFile?.mkdirs()
         file.writeText(content, Charsets.UTF_8)
+        // Worktree edits do not change index/HEAD fingerprints — drop status cache.
+        statusCache.invalidate(repoPath)
     }
 
     /**
@@ -3649,6 +3651,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         if (file.exists()) throw IllegalArgumentException("Already exists: $cleaned")
         file.parentFile?.mkdirs()
         file.writeText(initialContent, Charsets.UTF_8)
+        statusCache.invalidate(repoPath)
         return cleaned
     }
 
@@ -3659,6 +3662,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         val dir = File(repoPath, cleaned)
         if (dir.exists()) throw IllegalArgumentException("Already exists: $cleaned")
         if (!dir.mkdirs()) throw IllegalStateException("Could not create folder: $cleaned")
+        statusCache.invalidate(repoPath)
         return cleaned
     }
 
@@ -3844,6 +3848,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         if (dest.exists() && !overwrite) throw IllegalArgumentException("Already exists: $cleanedName")
 
         writeUriToFileAtomic(uri, dest, displayName = cleanedName)
+        statusCache.invalidate(repoPath)
         return relative
     }
 

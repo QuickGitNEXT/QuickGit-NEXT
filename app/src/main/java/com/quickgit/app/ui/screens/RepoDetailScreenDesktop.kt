@@ -192,6 +192,12 @@ fun RepoDetailScreenDesktop(
         if (useChromeShell) chromeSection.selectedIndex.intValue = i
         else localTabIndex = i
     }
+    // Returning from Files/editor: worktree may have changed; force a fresh status for Changes.
+    LaunchedEffect(tabIndex, repoPath) {
+        if (tabIndex == 0) {
+            vm.refresh()
+        }
+    }
     /** Git Actions sheet: null = closed, "root" | "pull" | "push". */
     var gitActionsStep by remember { mutableStateOf<String?>(null) }
 
