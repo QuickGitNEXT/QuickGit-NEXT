@@ -8,6 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,4 +77,20 @@ fun AppScreenTitle(
             )
         }
     }
+}
+
+/** Soft brand watermark at the bottom of a screen (portrait and landscape). */
+@Composable
+fun BoxScope.AppScreenWatermark(
+    size: Dp = 96.dp,
+    bottomPadding: Dp = 28.dp,
+    alphaValue: Float = 0.08f
+) {
+    AppBrandLogo(
+        size = size,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = bottomPadding)
+            .alpha(alphaValue)
+    )
 }

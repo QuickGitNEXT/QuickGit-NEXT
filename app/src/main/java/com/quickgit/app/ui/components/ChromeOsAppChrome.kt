@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
@@ -147,7 +148,9 @@ fun ChromeOsAppChrome(
     onCloseTab: (Long) -> Unit,
     onNewTab: () -> Unit,
     modifier: Modifier = Modifier,
-    compactForTablet: Boolean = false
+    compactForTablet: Boolean = false,
+    /** Navigate to the repositories list (Chromebook shell home). */
+    onHome: (() -> Unit)? = null
 ) {
     val section = LocalChromeOsRepoSection.current
     val sectionActive = section.active.value
@@ -169,10 +172,12 @@ fun ChromeOsAppChrome(
     ) {
         Column(Modifier.fillMaxWidth()) {
             var menuOpen by remember { mutableStateOf(false) }
+            // In a repository workspace: no app destination menu; Home + hamburger only.
+            val inRepoMenus = sectionActive && sectionItems.isNotEmpty()
+            val showHamburger = compactForTablet || inRepoMenus
 
-            // Hardware Chromebook: primary destination chips (Repos, Clone, …)
-            // Large-tablet Chromebook mode: no top nav row — destinations live in the ☰
-            if (!compactForTablet) {
+            // Hardware Chromebook (not in repo): primary destination chips
+            if (!compactForTablet && !inRepoMenus) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -186,7 +191,6 @@ fun ChromeOsAppChrome(
                     }
                 }
 
-                // Section icons under destinations (Changes / Files / …)
                 if (sectionActive && sectionItems.isNotEmpty()) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
@@ -224,10 +228,9 @@ fun ChromeOsAppChrome(
                 }
             }
 
-            // Tab strip — always shown when tabs exist.
-            // Tablet Chromebook: hamburger sits at the end of this row (no top nav chips).
-            if (repoTabs.isNotEmpty() || compactForTablet) {
-                if (!compactForTablet && repoTabs.isNotEmpty()) {
+            // Tab strip + (when needed) Home + hamburger at the end
+            if (repoTabs.isNotEmpty() || showHamburger) {
+                if (!compactForTablet && !inRepoMenus && repoTabs.isNotEmpty()) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                     )
@@ -266,7 +269,20 @@ fun ChromeOsAppChrome(
                             )
                         }
                     }
-                    if (compactForTablet) {
+                    if (showHamburger) {
+                        // Home left of hamburger — back to repositories list
+                        if (inRepoMenus && onHome != null) {
+                            IconButton(
+                                onClick = onHome,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Home,
+                                    contentDescription = "Repositories",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         Box {
                             IconButton(
                                 onClick = { menuOpen = true },
@@ -282,7 +298,8 @@ fun ChromeOsAppChrome(
                                 expanded = menuOpen,
                                 onDismissRequest = { menuOpen = false }
                             ) {
-                                if (sectionActive && sectionItems.isNotEmpty()) {
+                                // Repository section items only while in a repo workspace
+                                if (inRepoMenus) {
                                     Text(
                                         "Repository",
                                         style = MaterialTheme.typography.labelSmall,
@@ -313,36 +330,37 @@ fun ChromeOsAppChrome(
                                             }
                                         )
                                     }
-                                    HorizontalDivider()
-                                }
-                                Text(
-                                    "App",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                                destinations.forEach { dest ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                dest.label,
-                                                fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                color = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                dest.icon,
-                                                contentDescription = null,
-                                                tint = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        },
-                                        onClick = {
-                                            dest.onClick()
-                                            menuOpen = false
-                                        }
+                                } else {
+                                    // Outside a repo: app destinations only (no repo section list)
+                                    Text(
+                                        "App",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
+                                    destinations.forEach { dest ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    dest.label,
+                                                    fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurface
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    dest.icon,
+                                                    contentDescription = null,
+                                                    tint = if (dest.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                dest.onClick()
+                                                menuOpen = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

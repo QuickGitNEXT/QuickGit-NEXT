@@ -59,6 +59,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.ChromeOsAppChrome
 import com.quickgit.app.ui.components.ChromeOsContentWithWatermark
+import com.quickgit.app.ui.components.AppScreenWatermark
 import com.quickgit.app.ui.components.ChromeOsPageHeaderController
 import com.quickgit.app.ui.components.ChromeOsRepoSectionController
 import com.quickgit.app.ui.components.ChromeOsRepoTab
@@ -883,6 +884,7 @@ fun QuickGitNavGraph() {
                 }
                 VerticalDivider()
                 Box(Modifier.weight(1f).fillMaxHeight()) {
+                    AppScreenWatermark()
                     NavContent()
                 }
             }
@@ -902,6 +904,7 @@ fun QuickGitNavGraph() {
                 }
             )
             Box(floatingRootMod) {
+                AppScreenWatermark()
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -971,9 +974,15 @@ fun QuickGitNavGraph() {
                 }
             }
         }
-        else -> NavContent()
+        else -> {
+            Box(Modifier.fillMaxSize()) {
+                AppScreenWatermark()
+                NavContent()
+            }
+        }
     }
 }
+
 
 @Composable
 private fun RailItem(
