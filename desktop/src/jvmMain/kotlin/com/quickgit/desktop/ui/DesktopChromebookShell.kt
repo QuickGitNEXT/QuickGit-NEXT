@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,8 +40,12 @@ data class DesktopSectionItem(
 )
 
 /**
- * Chromebook / Chrome-browser style top chrome for desktop — mirrors Android ChromeOS shell:
- * browser tabs + ☰ overflow destinations + optional repo section chips.
+ * Chromebook shell for desktop — matches Android **tablet Chromebook mode**:
+ * - No top destination chips
+ * - Browser tabs + New tab
+ * - Home (left of ☰) returns to Repositories
+ * - ☰ at end of tab row: Repository sections when in a repo, App destinations otherwise
+ * - Bottom watermark over content
  */
 @Composable
 fun DesktopChromebookShell(
@@ -56,6 +59,7 @@ fun DesktopChromebookShell(
     sectionIndex: Int,
     onSectionIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onHome: (() -> Unit)? = null,
     /** Frameless Chrome window controls (minimize / maximize / close). */
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
@@ -63,21 +67,23 @@ fun DesktopChromebookShell(
     onWindowDrag: ((dx: Float, dy: Float) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    var opsMenuExpanded by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val inRepoMenus = sectionItems.isNotEmpty()
+
     Column(modifier.fillMaxSize()) {
         Surface(
-            // Chrome tab-strip gray/blue shell
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.fillMaxWidth()) {
+                // Tab strip + Home + hamburger (Android tablet Chromebook layout)
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .then(
                             if (onWindowDrag != null) {
-                                Modifier.pointerInput(onWindowDrag) {
+                                Modifier.pointerInput(Unit) {
                                     detectDragGestures { change, dragAmount ->
                                         change.consume()
                                         onWindowDrag(dragAmount.x, dragAmount.y)
@@ -85,38 +91,55 @@ fun DesktopChromebookShell(
                                 }
                             } else Modifier
                         )
-                        .padding(start = 8.dp, end = 2.dp, top = 4.dp),
-                    verticalAlignment = Alignment.Bottom
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         Modifier
                             .weight(1f)
                             .horizontalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         tabs.forEach { tab ->
+                            val selected = tab.id == activeTabId
                             DesktopBrowserTabChip(
                                 title = tab.title,
-                                selected = tab.id == activeTabId,
+                                selected = selected,
                                 onSelect = { onSelectTab(tab.id) },
                                 onClose = { onCloseTab(tab.id) }
                             )
                         }
                         IconButton(
                             onClick = onNewTab,
-                            modifier = Modifier.padding(bottom = 2.dp).size(36.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 Icons.Default.Add,
                                 contentDescription = "New tab",
+                                modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Box(Modifier.padding(bottom = 2.dp)) {
+
+                    // Home left of hamburger — back to repositories list
+                    if (onHome != null) {
                         IconButton(
-                            onClick = { opsMenuExpanded = true },
+                            onClick = onHome,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Home,
+                                contentDescription = "Repositories",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
                             modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
@@ -126,118 +149,131 @@ fun DesktopChromebookShell(
                             )
                         }
                         DropdownMenu(
-                            expanded = opsMenuExpanded,
-                            onDismissRequest = { opsMenuExpanded = false }
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false }
                         ) {
-                            destinations.forEach { dest ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            dest.label,
-                                            fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (dest.selected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            dest.icon,
-                                            contentDescription = null,
-                                            tint = if (dest.selected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    onClick = {
-                                        opsMenuExpanded = false
-                                        dest.onClick()
-                                    }
+                            if (inRepoMenus) {
+                                // Repository sections only (no app destinations) — Android tablet Chromebook
+                                Text(
+                                    "Repository",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
+                                sectionItems.forEachIndexed { i, item ->
+                                    val selected = sectionIndex == i
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                item.label,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                item.icon,
+                                                contentDescription = null,
+                                                tint = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        onClick = {
+                                            onSectionIndex(i)
+                                            menuOpen = false
+                                        }
+                                    )
+                                }
+                            } else {
+                                // Outside a repo: app destinations only
+                                Text(
+                                    "App",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                                destinations.forEach { dest ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                dest.label,
+                                                fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (dest.selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                dest.icon,
+                                                contentDescription = null,
+                                                tint = if (dest.selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        onClick = {
+                                            dest.onClick()
+                                            menuOpen = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
+
+                    // Optional frameless window controls
                     if (onWindowMinimize != null || onWindowMaximize != null || onWindowClose != null) {
                         Spacer(Modifier.width(4.dp))
-                        Row(
-                            Modifier.padding(bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (onWindowMinimize != null) {
-                                IconButton(onClick = onWindowMinimize, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Remove, contentDescription = "Minimize", modifier = Modifier.size(18.dp))
-                                }
+                        onWindowMinimize?.let {
+                            IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.Minimize, contentDescription = "Minimize", modifier = Modifier.size(18.dp))
                             }
-                            if (onWindowMaximize != null) {
-                                IconButton(onClick = onWindowMaximize, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.CropSquare, contentDescription = "Maximize", modifier = Modifier.size(16.dp))
-                                }
+                        }
+                        onWindowMaximize?.let {
+                            IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.CropSquare, contentDescription = "Maximize", modifier = Modifier.size(18.dp))
                             }
-                            if (onWindowClose != null) {
-                                IconButton(onClick = onWindowClose, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
-                                }
+                        }
+                        onWindowClose?.let {
+                            IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
                             }
                         }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                if (sectionItems.isNotEmpty()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        sectionItems.forEachIndexed { index, item ->
-                            val selected = index == sectionIndex
-                            val bg = if (selected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            } else {
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                            }
-                            val fg = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                            Row(
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(bg)
-                                    .clickable { onSectionIndex(index) }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(item.icon, null, tint = fg, modifier = Modifier.size(18.dp))
-                                Text(
-                                    item.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = fg,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                }
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
             }
         }
+
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            // Subtle watermark like Android ChromeOS shell
+            content()
+            // Watermark on top of content (Android tablet Chromebook)
             Icon(
                 Icons.Default.AccountTree,
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp)
-                    .size(96.dp)
-                    .alpha(0.06f),
+                    .padding(bottom = 24.dp)
+                    .size(104.dp)
+                    .alpha(0.12f),
                 tint = MaterialTheme.colorScheme.onSurface
             )
-            content()
         }
     }
 }
