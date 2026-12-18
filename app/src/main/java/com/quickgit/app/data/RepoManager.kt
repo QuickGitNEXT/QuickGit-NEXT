@@ -620,15 +620,15 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 resolved.absolutePath.startsWith(root.absolutePath + File.separator)
             if (underRoot) {
                 if (!resolved.deleteRecursively()) {
-                    return GitOpResult.Error("Could not delete ${resolved.name}")
+                    return com.quickgit.shared.models.GitOpResult.Error("Could not delete ${resolved.name}")
                 }
             } else {
                 forgetExternalRepoPath(resolved)
             }
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "removeFromList failed", e)
-            GitOpResult.Error(e.message ?: "Could not remove repository", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Could not remove repository", e)
         }
     }
 
@@ -739,7 +739,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     ): GitOpResult {
         val label = destination.name
         if (destination.exists() && destination.listFiles()?.isNotEmpty() == true) {
-            return GitOpResult.Error("'$label' already exists and isn't empty")
+            return com.quickgit.shared.models.GitOpResult.Error("'$label' already exists and isn't empty")
         }
         val alreadyExisted = destination.exists()
         val cloneUrl = normalizeCloneUrl(url)
@@ -749,12 +749,12 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         // handled by retries in cloneIntoStaging / clearStaleGitLockFiles.
         destination.parentFile?.mkdirs()
         if (!destination.exists() && !destination.mkdirs()) {
-            return GitOpResult.Error("Could not create folder: ${destination.absolutePath}")
+            return com.quickgit.shared.models.GitOpResult.Error("Could not create folder: ${destination.absolutePath}")
         }
         AppLog.i(TAG, "clone: $cloneUrl -> ${destination.absolutePath}")
 
         val result = cloneIntoStaging(cloneUrl, destination, depth, onProgress)
-        if (result !is GitOpResult.Success) {
+        if (result !is com.quickgit.shared.models.GitOpResult.Success) {
             if (!alreadyExisted) {
                 try { destination.deleteRecursively() } catch (_: Exception) {}
             }
@@ -764,7 +764,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         rememberExternalRepoPath(destination)
         markLocalReposChanged()
         AppLog.i(TAG, "clone: ready at ${destination.absolutePath}")
-        return GitOpResult.Success
+        return com.quickgit.shared.models.GitOpResult.Success
     }
 
     /**
@@ -866,7 +866,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 val lfsMsg = maybeFetchLfs(destination.absolutePath, cloneUrl, onProgress)
                 logIfDirtyAfterClone(destination.absolutePath)
                 AppLog.i(TAG, "clone succeeded: ${destination.absolutePath}" + (lfsMsg?.let { " ($it)" } ?: ""))
-                return GitOpResult.Success
+                return com.quickgit.shared.models.GitOpResult.Success
             } catch (e: org.eclipse.jgit.api.errors.TransportException) {
                 // TransportException can wrap Inflater races from the pack path; retry those.
                 if (isInflaterRace(e) && attempt < maxAttempts) {
@@ -876,13 +876,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 }
                 cleanUpFailedCloneDestination(destination, alreadyExisted = true)
                 AppLog.e(TAG, "clone failed (transport): $label", e)
-                return if (isAuthFailure(e)) GitOpResult.AuthRequired(cloneUrl)
-                else GitOpResult.Error(e.message ?: "Transport error", e)
+                return if (isAuthFailure(e)) com.quickgit.shared.models.GitOpResult.AuthRequired(cloneUrl)
+                else com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Transport error", e)
             } catch (e: OutOfMemoryError) {
                 cleanUpFailedCloneDestination(destination, alreadyExisted = true)
                 System.gc()
                 AppLog.e(TAG, "clone OOM: $label", e)
-                return GitOpResult.Error(
+                return com.quickgit.shared.models.GitOpResult.Error(
                     "Not enough memory to clone this repository. Try a smaller repo, free RAM, or clone on a desktop and copy the folder in.",
                     e
                 )
@@ -906,15 +906,15 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     ensureMobileRepoConfig(destination.absolutePath)
                     alignToRemoteDefaultBranch(destination)
                     AppLog.i(TAG, "clone of empty repo (via exception fallback): ${destination.absolutePath}")
-                    return GitOpResult.Success
+                    return com.quickgit.shared.models.GitOpResult.Success
                 }
                 cleanUpFailedCloneDestination(destination, alreadyExisted = true)
                 AppLog.e(TAG, "clone failed: $label", e)
-                return GitOpResult.Error(e.message ?: "Clone failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Clone failed", e)
             }
         }
         cleanUpFailedCloneDestination(destination, alreadyExisted = true)
-        return GitOpResult.Error(
+        return com.quickgit.shared.models.GitOpResult.Error(
             lastError?.message
                 ?: "Clone failed after $maxAttempts attempts (often memory pressure on large repos)",
             lastError
@@ -1411,7 +1411,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 cmd.call()
             }
         }
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     }
 
     fun unstage(path: String, files: List<String>): GitOpResult = withRepoLock(path) {
@@ -1422,7 +1422,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             files.forEach { cmd.addPath(it) }
             cmd.call()
         }
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     }
 
     fun stageAll(path: String): GitOpResult = withRepoLock(path) {
@@ -1452,7 +1452,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 cmd.call()
             }
         }
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     }
 
     /**
@@ -1474,7 +1474,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 val indexLock = File(path, ".git/index.lock")
                 if (indexLock.exists() && !indexLock.delete()) {
                     AppLog.w(TAG, "discard blocked: index.lock present")
-                    return@synchronized GitOpResult.Error(
+                    return@synchronized com.quickgit.shared.models.GitOpResult.Error(
                         "Git index is locked. Close other Git operations and delete .git/index.lock, then retry."
                     )
                 }
@@ -1483,7 +1483,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 openGit(path).use { git ->
                     val repository = git.repository
                     val headTreeId = repository.resolve("HEAD^{tree}")
-                        ?: return@synchronized GitOpResult.Error("No HEAD commit to discard to")
+                        ?: return@synchronized com.quickgit.shared.models.GitOpResult.Error("No HEAD commit to discard to")
 
                     RevWalk(repository).use { walk ->
                         val headTree = walk.parseTree(headTreeId)
@@ -1529,10 +1529,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     resetCmd.call()
                 }
                 AppLog.i(TAG, "discard succeeded: $files")
-                GitOpResult.Success
+                com.quickgit.shared.models.GitOpResult.Success
             } catch (e: Exception) {
                 AppLog.e(TAG, "discard failed: $files", e)
-                GitOpResult.Error(e.message ?: "Failed to discard changes", e)
+                com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Failed to discard changes", e)
             }
         }
     }
@@ -1569,7 +1569,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         .call()
                 }
                 AppLog.i(TAG, "discardAll: HARD reset OK (attempt $attempt)")
-                return@withRepoLock GitOpResult.Success
+                return@withRepoLock com.quickgit.shared.models.GitOpResult.Success
             } catch (e: Exception) {
                 lastErr = e
                 AppLog.w(TAG, "discardAll attempt $attempt failed: ${e.message}")
@@ -1586,10 +1586,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             checkoutWorkingTreeFileByFile(File(path), "HEAD") { msg ->
                 AppLog.i(TAG, "discardAll: $msg")
             }
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "discardAll failed", e)
-            GitOpResult.Error(
+            com.quickgit.shared.models.GitOpResult.Error(
                 lastErr?.message ?: e.message ?: "Failed to discard all changes",
                 e
             )
@@ -1602,12 +1602,12 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             val status = git.status().call()
             val staged = (status.added + status.changed + status.removed).distinct()
             AppLog.i(TAG, "unstageAll: ${staged.size} path(s)")
-            if (staged.isEmpty()) return@withRepoLock GitOpResult.Success
+            if (staged.isEmpty()) return@withRepoLock com.quickgit.shared.models.GitOpResult.Success
             val cmd = git.reset()
             staged.forEach { cmd.addPath(it) }
             cmd.call()
         }
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     }
 
     // ---------------- Commit ----------------
@@ -1634,7 +1634,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 if (amend) {
                     val head = git.repository.resolve("HEAD")
                     if (head == null) {
-                        return@withRepoLock GitOpResult.Error("Nothing to amend — no commits yet")
+                        return@withRepoLock com.quickgit.shared.models.GitOpResult.Error("Nothing to amend — no commits yet")
                     }
                 }
                 val doCommit = {
@@ -1667,7 +1667,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     (if (shouldSign) " (gpg-signed)" else "") +
                     (if (signOff) " (signed-off)" else "")
             )
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         }
 
     /**
@@ -1756,7 +1756,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     fun addOrSetRemote(path: String, name: String, url: String): GitOpResult {
         val n = name.trim()
         val u = url.trim()
-        if (n.isBlank() || u.isBlank()) return GitOpResult.Error("Remote name and URL are required")
+        if (n.isBlank() || u.isBlank()) return com.quickgit.shared.models.GitOpResult.Error("Remote name and URL are required")
         return try {
             openGit(path).use { git ->
                 val cfg = git.repository.config
@@ -1767,15 +1767,15 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 cfg.save()
             }
             AppLog.i(TAG, "remote set: $n -> $u")
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
-            GitOpResult.Error(e.message ?: "Failed to set remote", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Failed to set remote", e)
         }
     }
 
     fun removeRemote(path: String, name: String): GitOpResult {
         val n = name.trim()
-        if (n.isBlank()) return GitOpResult.Error("Remote name required")
+        if (n.isBlank()) return com.quickgit.shared.models.GitOpResult.Error("Remote name required")
         return try {
             openGit(path).use { git ->
                 val cfg = git.repository.config
@@ -1783,9 +1783,9 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 cfg.save()
             }
             AppLog.i(TAG, "remote removed: $n")
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
-            GitOpResult.Error(e.message ?: "Failed to remove remote", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Failed to remove remote", e)
         }
     }
 
@@ -1913,7 +1913,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     openGit(path).use { git ->
                         val remoteUrl = git.repository.config.getString("remote", remoteName, "url") ?: ""
                         if (remoteUrl.isBlank()) {
-                            return@use GitOpResult.Error("No URL configured for remote '$remoteName'")
+                            return@use com.quickgit.shared.models.GitOpResult.Error("No URL configured for remote '$remoteName'")
                         }
                         maybeUploadLfs(path, remoteUrl)?.let { AppLog.i(TAG, it) }
 
@@ -1931,7 +1931,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                             val lb = localBranch?.takeIf { it.isNotBlank() } ?: current
                             val rb = remoteBranch?.takeIf { it.isNotBlank() } ?: lb
                             if (lb.isNullOrBlank()) {
-                                return@use GitOpResult.Error("Detached HEAD — check out a branch before push")
+                                return@use com.quickgit.shared.models.GitOpResult.Error("Detached HEAD — check out a branch before push")
                             }
                             cmd.setRefSpecs(org.eclipse.jgit.transport.RefSpec("refs/heads/$lb:refs/heads/$rb"))
                             applyTransportConfig(cmd, remoteUrl)
@@ -1962,10 +1962,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                         "Push rejected — pull first: $details"
                                     else -> "Push rejected: $details"
                                 }
-                                GitOpResult.Error(hint)
+                                com.quickgit.shared.models.GitOpResult.Error(hint)
                             } else {
                                 AppLog.i(TAG, "push succeeded")
-                                GitOpResult.Success
+                                com.quickgit.shared.models.GitOpResult.Success
                             }
                         }
                     }
@@ -1977,14 +1977,14 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     val url = runCatching {
                         openGit(path).use { it.repository.config.getString("remote", "origin", "url") }
                     }.getOrNull() ?: ""
-                    return GitOpResult.AuthRequired(url)
+                    return com.quickgit.shared.models.GitOpResult.AuthRequired(url)
                 }
                 if (isInflaterRace(e) && attempt < maxAttempts) {
                     AppLog.w(TAG, "push Inflater race (attempt $attempt/$maxAttempts): ${e.message}")
                     continue
                 }
                 AppLog.e(TAG, "push failed (transport)", e)
-                return GitOpResult.Error(e.message ?: "Push failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Push failed", e)
             } catch (e: Exception) {
                 lastError = e
                 if (isInflaterRace(e) && attempt < maxAttempts) {
@@ -1992,13 +1992,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     continue
                 }
                 AppLog.e(TAG, "push failed", e)
-                return GitOpResult.Error(e.message ?: "Push failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Push failed", e)
             } finally {
                 try { installJGitMemoryLimits() } catch (_: Exception) {}
             }
         }
         AppLog.e(TAG, "push failed after $maxAttempts attempts", lastError)
-        return GitOpResult.Error(
+        return com.quickgit.shared.models.GitOpResult.Error(
             lastError?.message ?: "Push failed after $maxAttempts attempts (Inflater race)",
             lastError
         )
@@ -2034,14 +2034,14 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     openGit(path).use { git ->
                         val remoteUrl = git.repository.config.getString("remote", remoteName, "url") ?: ""
                         if (remoteUrl.isBlank()) {
-                            return@use GitOpResult.Error("No URL configured for remote '$remoteName'")
+                            return@use com.quickgit.shared.models.GitOpResult.Error("No URL configured for remote '$remoteName'")
                         }
                         onProgress("Pushing for review…")
                         val current = try { git.repository.branch } catch (_: Exception) { null }
                         val lb = localBranch?.takeIf { it.isNotBlank() } ?: current
                         val tb = targetBranch?.takeIf { it.isNotBlank() } ?: lb
                         if (lb.isNullOrBlank() || tb.isNullOrBlank()) {
-                            return@use GitOpResult.Error("Detached HEAD — check out a branch before push for review")
+                            return@use com.quickgit.shared.models.GitOpResult.Error("Detached HEAD — check out a branch before push for review")
                         }
                         val cmd = git.push()
                             .setRemote(remoteName)
@@ -2058,10 +2058,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                 upd.message?.takeIf { it.isNotBlank() } ?: (upd.status?.name ?: "REJECTED")
                             }
                             AppLog.w(TAG, "pushForReview rejected: $details")
-                            GitOpResult.Error("Push for review rejected: $details")
+                            com.quickgit.shared.models.GitOpResult.Error("Push for review rejected: $details")
                         } else {
                             AppLog.i(TAG, "pushForReview succeeded → refs/for/$tb")
-                            GitOpResult.Success
+                            com.quickgit.shared.models.GitOpResult.Success
                         }
                     }
                 }
@@ -2072,14 +2072,14 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     val url = runCatching {
                         openGit(path).use { it.repository.config.getString("remote", "origin", "url") }
                     }.getOrNull() ?: ""
-                    return GitOpResult.AuthRequired(url)
+                    return com.quickgit.shared.models.GitOpResult.AuthRequired(url)
                 }
                 if (isInflaterRace(e) && attempt < maxAttempts) {
                     AppLog.w(TAG, "pushForReview Inflater race (attempt $attempt/$maxAttempts): ${e.message}")
                     continue
                 }
                 AppLog.e(TAG, "pushForReview failed (transport)", e)
-                return GitOpResult.Error(e.message ?: "Push for review failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Push for review failed", e)
             } catch (e: Exception) {
                 lastError = e
                 if (isInflaterRace(e) && attempt < maxAttempts) {
@@ -2087,13 +2087,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     continue
                 }
                 AppLog.e(TAG, "pushForReview failed", e)
-                return GitOpResult.Error(e.message ?: "Push for review failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Push for review failed", e)
             } finally {
                 try { installJGitMemoryLimits() } catch (_: Exception) {}
             }
         }
         AppLog.e(TAG, "pushForReview failed after $maxAttempts attempts", lastError)
-        return GitOpResult.Error(
+        return com.quickgit.shared.models.GitOpResult.Error(
             lastError?.message ?: "Push for review failed after $maxAttempts attempts (Inflater race)",
             lastError
         )
@@ -2113,9 +2113,9 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         AppLog.i(TAG, "pushRebase: $path")
         onProgress("Rebasing onto upstream…")
         val rebaseResult = pullRebase(path, onProgress)
-        if (rebaseResult is GitOpResult.Error ||
-            rebaseResult is GitOpResult.AuthRequired ||
-            rebaseResult is GitOpResult.Conflict
+        if (rebaseResult is com.quickgit.shared.models.GitOpResult.Error ||
+            rebaseResult is com.quickgit.shared.models.GitOpResult.AuthRequired ||
+            rebaseResult is com.quickgit.shared.models.GitOpResult.Conflict
         ) {
             return rebaseResult
         }
@@ -2155,17 +2155,17 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     private fun pushForced(git: Git, remoteUrl: String, withLease: Boolean): GitOpResult {
         val repo = git.repository
         val branch = repo.branch
-            ?: return GitOpResult.Error("Detached HEAD — check out a branch before force push")
+            ?: return com.quickgit.shared.models.GitOpResult.Error("Detached HEAD — check out a branch before force push")
         val localRef = "refs/heads/$branch"
         val remoteRef = "refs/heads/$branch"
         val trackingRef = "refs/remotes/origin/$branch"
         val localId = repo.resolve(localRef)
-            ?: return GitOpResult.Error("No local branch $branch")
+            ?: return com.quickgit.shared.models.GitOpResult.Error("No local branch $branch")
 
         val expectedRemoteId: ObjectId? = if (withLease) {
             val id = repo.resolve(trackingRef)
             if (id == null) {
-                return GitOpResult.Error(
+                return com.quickgit.shared.models.GitOpResult.Error(
                     "No remote-tracking branch origin/$branch — fetch first before force-with-lease"
                 )
             }
@@ -2202,11 +2202,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 } else {
                     "Force push rejected"
                 }
-                return GitOpResult.Error("$leaseHint ($statuses)")
+                return com.quickgit.shared.models.GitOpResult.Error("$leaseHint ($statuses)")
             }
         }
         AppLog.i(TAG, "push succeeded (${if (withLease) "force-with-lease" else "force"})")
-        return GitOpResult.Success
+        return com.quickgit.shared.models.GitOpResult.Success
     }
 
     private fun configureTransport(transport: Transport, url: String) {
@@ -2266,7 +2266,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                             // resolved, so this is a one-tap fix for the user.
                             AppLog.w(TAG, "pull blocked: repository state is $repoState")
                             val unresolved = git.status().call().conflicting.toList().sorted()
-                            GitOpResult.Conflict(unresolved)
+                            com.quickgit.shared.models.GitOpResult.Conflict(unresolved)
                         } else {
                             val remoteUrl = git.repository.config.getString("remote", "origin", "url") ?: ""
                             onProgress(if (rebase) "Pulling with rebase…" else "Pulling…")
@@ -2279,7 +2279,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                 !result.isSuccessful && result.mergeResult?.mergeStatus == MergeResult.MergeStatus.CONFLICTING -> {
                                     val paths = result.mergeResult.conflicts?.keys?.toList() ?: emptyList()
                                     AppLog.w(TAG, "pull conflict: ${paths.size} path(s)")
-                                    GitOpResult.Conflict(paths)
+                                    com.quickgit.shared.models.GitOpResult.Conflict(paths)
                                 }
                                 // Rebase path reports conflicts via rebaseResult rather than mergeResult
                                 rebase && result.rebaseResult != null &&
@@ -2290,24 +2290,24 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                         emptyList()
                                     }
                                     AppLog.w(TAG, "pull --rebase conflict: ${paths.size} path(s)")
-                                    GitOpResult.Conflict(paths)
+                                    com.quickgit.shared.models.GitOpResult.Conflict(paths)
                                 }
                                 result.mergeResult?.mergeStatus == MergeResult.MergeStatus.ALREADY_UP_TO_DATE -> {
                                     AppLog.i(TAG, "pull: already up to date")
                                     maybeFetchLfs(path, remoteUrl) {}
-                                    GitOpResult.UpToDate()
+                                    com.quickgit.shared.models.GitOpResult.UpToDate()
                                 }
                                 result.isSuccessful -> {
                                     maybeFetchLfs(path, remoteUrl) {}?.let { AppLog.i(TAG, it) }
                                     AppLog.i(TAG, "pull succeeded (rebase=$rebase)")
-                                    GitOpResult.Success
+                                    com.quickgit.shared.models.GitOpResult.Success
                                 }
                                 else -> {
                                     val detail = result.mergeResult?.mergeStatus?.toString()
                                         ?: result.rebaseResult?.status?.toString()
                                         ?: "unknown"
                                     AppLog.w(TAG, "pull incomplete: $detail")
-                                    GitOpResult.Error("Pull did not complete: $detail")
+                                    com.quickgit.shared.models.GitOpResult.Error("Pull did not complete: $detail")
                                 }
                             }
                         }
@@ -2320,7 +2320,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     val url = runCatching {
                         openGit(path).use { it.repository.config.getString("remote", "origin", "url") }
                     }.getOrNull() ?: ""
-                    return GitOpResult.AuthRequired(url)
+                    return com.quickgit.shared.models.GitOpResult.AuthRequired(url)
                 }
                 if (isInflaterRace(e) && attempt < maxAttempts) {
                     AppLog.w(TAG, "pull Inflater race (attempt $attempt/$maxAttempts): ${e.message}")
@@ -2329,8 +2329,8 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 AppLog.e(TAG, "pull failed (transport)", e)
                 return if (allowBranchRecovery) {
                     recoverPullMissingRemoteBranch(path, e, onProgress)
-                        ?: GitOpResult.Error(e.message ?: "Pull failed", e)
-                } else GitOpResult.Error(e.message ?: "Pull failed", e)
+                        ?: com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Pull failed", e)
+                } else com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Pull failed", e)
             } catch (e: Exception) {
                 lastError = e
                 if (isInflaterRace(e) && attempt < maxAttempts) {
@@ -2340,12 +2340,12 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 AppLog.e(TAG, "pull failed", e)
                 return if (allowBranchRecovery) {
                     recoverPullMissingRemoteBranch(path, e, onProgress)
-                        ?: GitOpResult.Error(e.message ?: "Pull failed", e)
-                } else GitOpResult.Error(e.message ?: "Pull failed", e)
+                        ?: com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Pull failed", e)
+                } else com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Pull failed", e)
             }
         }
         AppLog.e(TAG, "pull failed after $maxAttempts attempts", lastError)
-        return GitOpResult.Error(
+        return com.quickgit.shared.models.GitOpResult.Error(
             lastError?.message ?: "Pull failed after $maxAttempts attempts (Inflater race)",
             lastError
         )
@@ -2389,7 +2389,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         ?.name?.removePrefix("refs/remotes/origin/")
 
                 if (defaultName.isNullOrBlank()) {
-                    return GitOpResult.Error(
+                    return com.quickgit.shared.models.GitOpResult.Error(
                         "Pull failed: current branch is not on the remote, and no default remote branch was found. ${cause.message}",
                         cause
                     )
@@ -2417,7 +2417,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             pullInternal(path, onProgress, allowBranchRecovery = false)
         } catch (e: Exception) {
             AppLog.e(TAG, "pull recover failed", e)
-            GitOpResult.Error(
+            com.quickgit.shared.models.GitOpResult.Error(
                 "Pull failed (${cause.message}). Recovery also failed: ${e.message}",
                 e
             )
@@ -2448,16 +2448,16 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 }
             }
             AppLog.i(TAG, "fetchAndCheckoutRef succeeded: $localBranch")
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: org.eclipse.jgit.api.errors.TransportException) {
             AppLog.e(TAG, "fetchAndCheckoutRef failed (transport)", e)
             if (isAuthFailure(e)) {
                 val url = openGit(path).use { it.repository.config.getString("remote", "origin", "url") } ?: ""
-                GitOpResult.AuthRequired(url)
-            } else GitOpResult.Error(e.message ?: "Fetch failed", e)
+                com.quickgit.shared.models.GitOpResult.AuthRequired(url)
+            } else com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Fetch failed", e)
         } catch (e: Exception) {
             AppLog.e(TAG, "fetchAndCheckoutRef failed", e)
-            GitOpResult.Error(e.message ?: "Checkout failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Checkout failed", e)
         }
     }
 
@@ -2490,7 +2490,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     }
                 }
                 AppLog.i(TAG, "fetchRemote succeeded: $remoteName")
-                return GitOpResult.Success
+                return com.quickgit.shared.models.GitOpResult.Success
             } catch (e: org.eclipse.jgit.api.errors.TransportException) {
                 lastError = e
                 if (isAuthFailure(e)) {
@@ -2498,7 +2498,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     val url = runCatching {
                         openGit(path).use { it.repository.config.getString("remote", remoteName, "url") }
                     }.getOrNull() ?: ""
-                    return GitOpResult.AuthRequired(url)
+                    return com.quickgit.shared.models.GitOpResult.AuthRequired(url)
                 }
                 // Network/DNS failures are not Inflater races — surface immediately.
                 val msg = e.message.orEmpty()
@@ -2509,7 +2509,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     e.cause is java.net.UnknownHostException
                 ) {
                     AppLog.e(TAG, "fetchRemote failed (network): $remoteName", e)
-                    return GitOpResult.Error(
+                    return com.quickgit.shared.models.GitOpResult.Error(
                         "Network error — check connection and try again (${e.message})",
                         e
                     )
@@ -2519,7 +2519,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     continue
                 }
                 AppLog.e(TAG, "fetchRemote failed (transport): $remoteName", e)
-                return GitOpResult.Error(e.message ?: "Fetch failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Fetch failed", e)
             } catch (e: Exception) {
                 lastError = e
                 if (isInflaterRace(e) && attempt < maxAttempts) {
@@ -2527,13 +2527,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     continue
                 }
                 AppLog.e(TAG, "fetchRemote failed: $remoteName", e)
-                return GitOpResult.Error(e.message ?: "Fetch failed", e)
+                return com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Fetch failed", e)
             } finally {
                 try { installJGitMemoryLimits() } catch (_: Exception) {}
             }
         }
         AppLog.e(TAG, "fetchRemote failed after $maxAttempts attempts: $remoteName", lastError)
-        return GitOpResult.Error(
+        return com.quickgit.shared.models.GitOpResult.Error(
             lastError?.message ?: "Fetch failed after $maxAttempts attempts (Inflater race)",
             lastError
         )
@@ -2598,13 +2598,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         return@synchronized op()
                     } catch (e2: Exception) {
                         AppLog.e(TAG, "git operation failed after lock retry: $path", e2)
-                        return@synchronized GitOpResult.Error(
+                        return@synchronized com.quickgit.shared.models.GitOpResult.Error(
                             e2.message ?: e2.javaClass.simpleName, e2
                         )
                     }
                 }
                 AppLog.e(TAG, "git operation failed: $path", e)
-                GitOpResult.Error(e.message ?: e.javaClass.simpleName, e)
+                com.quickgit.shared.models.GitOpResult.Error(e.message ?: e.javaClass.simpleName, e)
             }
         }
     }
@@ -2987,11 +2987,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
      * Initial branch defaults to `main`. Nothing is pushed until the user adds a remote and pushes.
      */
     fun initLocalRepo(folderName: String, initialBranch: String = "main"): GitOpResult {
-        val name = folderName.trim().ifBlank { return GitOpResult.Error("Folder name required") }
+        val name = folderName.trim().ifBlank { return com.quickgit.shared.models.GitOpResult.Error("Folder name required") }
         val branch = initialBranch.trim().ifBlank { "main" }
         val destination = File(reposRoot, name)
         if (destination.exists() && destination.listFiles()?.isNotEmpty() == true) {
-            return GitOpResult.Error("'$name' already exists and isn't empty")
+            return com.quickgit.shared.models.GitOpResult.Error("'$name' already exists and isn't empty")
         }
         return try {
             destination.mkdirs()
@@ -3001,11 +3001,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             }
             ensureMobileRepoConfig(destination.absolutePath)
             AppLog.i(TAG, "initLocalRepo: ${destination.absolutePath} branch=$branch")
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "initLocalRepo failed: $name", e)
             destination.deleteRecursively()
-            GitOpResult.Error(e.message ?: "Failed to create local repository", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Failed to create local repository", e)
         }
     }
 
@@ -3017,7 +3017,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         openGit(path).use { git ->
             git.branchCreate().setName(name).call()
         }
-        if (!checkout) return@withRepoLock GitOpResult.Success
+        if (!checkout) return@withRepoLock com.quickgit.shared.models.GitOpResult.Success
         // Reuse checkoutBranch so large trees get TreeWalk fallback on Inflater races.
         checkoutBranch(path, name)
     }
@@ -3043,7 +3043,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 remoteRef != null -> {
                     // Create local branch from remote tip + tracking config.
                     val tip = remoteRef.objectId
-                        ?: return@withRepoLock GitOpResult.Error("Remote branch has no tip: $name")
+                        ?: return@withRepoLock com.quickgit.shared.models.GitOpResult.Error("Remote branch has no tip: $name")
                     val create = repo.updateRef("refs/heads/$shortName")
                     create.setNewObjectId(tip)
                     create.setRefLogMessage("branch: Created from ${remoteRef.name}", false)
@@ -3052,7 +3052,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         rc != org.eclipse.jgit.lib.RefUpdate.Result.FAST_FORWARD &&
                         rc != org.eclipse.jgit.lib.RefUpdate.Result.FORCED
                     ) {
-                        return@withRepoLock GitOpResult.Error("Could not create branch $shortName ($rc)")
+                        return@withRepoLock com.quickgit.shared.models.GitOpResult.Error("Could not create branch $shortName ($rc)")
                     }
                     try {
                         val cfg = repo.config
@@ -3068,7 +3068,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     val up = repo.updateRef(org.eclipse.jgit.lib.Constants.HEAD)
                     up.link("refs/heads/$shortName")
                 }
-                else -> return@withRepoLock GitOpResult.Error("Branch not found: $name")
+                else -> return@withRepoLock com.quickgit.shared.models.GitOpResult.Error("Branch not found: $name")
             }
         }
 
@@ -3078,14 +3078,14 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 git.checkout().setName(shortName).setForced(true).call()
             }
             AppLog.i(TAG, "checkoutBranch: CheckoutCommand OK → $shortName")
-            return@withRepoLock GitOpResult.Success
+            return@withRepoLock com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             if (!isInflaterRace(e) &&
                 e.message?.contains("Short read", true) != true &&
                 e.message?.contains("Checkout conflict", true) != true
             ) {
                 AppLog.e(TAG, "checkoutBranch failed: $name", e)
-                return@withRepoLock GitOpResult.Error(e.message ?: "Checkout failed", e)
+                return@withRepoLock com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Checkout failed", e)
             }
             AppLog.w(TAG, "checkoutBranch: CheckoutCommand failed (${e.message}) — TreeWalk fallback")
         }
@@ -3097,10 +3097,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                 AppLog.i(TAG, "checkoutBranch: $msg")
             }
             AppLog.i(TAG, "checkoutBranch: TreeWalk OK → $shortName")
-            GitOpResult.Success
+            com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "checkoutBranch TreeWalk failed: $name", e)
-            GitOpResult.Error(e.message ?: "Checkout failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Checkout failed", e)
         }
     }
 
@@ -3110,7 +3110,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             if (force) cmd.setForce(true)
             cmd.call()
         }
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     }
 
     // ---------------- History ----------------
@@ -3158,7 +3158,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         openGit(path).use { git ->
             val repository = git.repository
             val objectId = repository.resolve(commitHash)
-                ?: return GitOpResult.Error("Commit not found: $commitHash")
+                ?: return com.quickgit.shared.models.GitOpResult.Error("Commit not found: $commitHash")
             val ident = commitPersonIdent()
 
             RevWalk(repository).use { walk ->
@@ -3194,29 +3194,29 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         rewriteCommitterIfNeeded(git, ident)
                     }
                     AppLog.i(TAG, "revert succeeded: $commitHash")
-                    GitOpResult.Success
+                    com.quickgit.shared.models.GitOpResult.Success
                 } else {
                     val conflicts = git.status().call().conflicting.toList().sorted()
                     if (conflicts.isNotEmpty()) {
                         AppLog.w(TAG, "revert conflict: $commitHash, ${conflicts.size} path(s)")
-                        GitOpResult.Conflict(conflicts)
+                        com.quickgit.shared.models.GitOpResult.Conflict(conflicts)
                     } else {
                         AppLog.w(TAG, "revert produced no change: $commitHash")
-                        GitOpResult.Error("Could not revert commit ${commitHash.take(7)}")
+                        com.quickgit.shared.models.GitOpResult.Error("Could not revert commit ${commitHash.take(7)}")
                     }
                 }
             }
         }
     } catch (e: GitAPIException) {
         AppLog.e(TAG, "revert failed: $commitHash", e)
-        GitOpResult.Error(e.message ?: "Revert failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Revert failed", e)
     } catch (e: Exception) {
         AppLog.e(TAG, "revert failed: $commitHash", e)
-        GitOpResult.Error(e.message ?: "Revert failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Revert failed", e)
     }
 
     /**
-     * Cherry-picks a single commit onto the current branch. Surfaces a [GitOpResult.Conflict]
+     * Cherry-picks a single commit onto the current branch. Surfaces a [com.quickgit.shared.models.GitOpResult.Conflict]
      * with the affected paths if the cherry-pick cannot be applied cleanly.
      */
     fun cherryPick(path: String, commitHash: String): GitOpResult =
@@ -3228,7 +3228,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
      */
     fun cherryPick(path: String, commitHashes: List<String>): GitOpResult {
         val unique = commitHashes.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (unique.isEmpty()) return GitOpResult.Error("No commits selected to cherry-pick")
+        if (unique.isEmpty()) return com.quickgit.shared.models.GitOpResult.Error("No commits selected to cherry-pick")
         AppLog.i(TAG, "cherryPick: ${unique.size} commit(s)")
         return try {
             // Sync user.name/email so the cherry-pick committer is not Android "root".
@@ -3244,7 +3244,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     }.sortedBy { it.commitTime }
                 }
                 if (ordered.isEmpty()) {
-                    return@use GitOpResult.Error("None of the selected commits could be resolved")
+                    return@use com.quickgit.shared.models.GitOpResult.Error("None of the selected commits could be resolved")
                 }
                 if (ordered.size < unique.size) {
                     AppLog.w(TAG, "cherryPick: resolved ${ordered.size}/${unique.size} commits")
@@ -3266,24 +3266,24 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                 TAG,
                                 "cherryPick conflict at ${commit.name.take(7)}, ${conflicts.size} path(s)"
                             )
-                            return@use GitOpResult.Conflict(conflicts)
+                            return@use com.quickgit.shared.models.GitOpResult.Conflict(conflicts)
                         }
                         else -> {
                             AppLog.w(TAG, "cherryPick failed: ${commit.name.take(7)}, status=${result.status}")
-                            return@use GitOpResult.Error(
+                            return@use com.quickgit.shared.models.GitOpResult.Error(
                                 "Could not cherry-pick commit ${commit.name.take(7)} (${result.status})"
                             )
                         }
                     }
                 }
-                GitOpResult.Success
+                com.quickgit.shared.models.GitOpResult.Success
             }
         } catch (e: GitAPIException) {
             AppLog.e(TAG, "cherryPick failed", e)
-            GitOpResult.Error(e.message ?: "Cherry-pick failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Cherry-pick failed", e)
         } catch (e: Exception) {
             AppLog.e(TAG, "cherryPick failed", e)
-            GitOpResult.Error(e.message ?: "Cherry-pick failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Cherry-pick failed", e)
         }
     }
 
@@ -3298,7 +3298,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         try {
             openGit(path).use { git ->
                 val objectId = git.repository.resolve(commitHash)
-                    ?: return@withRepoLock GitOpResult.Error("Commit not found: $commitHash")
+                    ?: return@withRepoLock com.quickgit.shared.models.GitOpResult.Error("Commit not found: $commitHash")
                 // Ensure it is a commit
                 RevWalk(git.repository).use { walk ->
                     walk.parseCommit(objectId)
@@ -3316,14 +3316,14 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                     .setRef(commitHash)
                     .call()
                 AppLog.i(TAG, "hardReset succeeded: ${commitHash.take(7)}")
-                GitOpResult.Success
+                com.quickgit.shared.models.GitOpResult.Success
             }
         } catch (e: GitAPIException) {
             AppLog.e(TAG, "hardReset failed: $commitHash", e)
-            GitOpResult.Error(e.message ?: "Hard reset failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Hard reset failed", e)
         } catch (e: Exception) {
             AppLog.e(TAG, "hardReset failed: $commitHash", e)
-            GitOpResult.Error(e.message ?: "Hard reset failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Hard reset failed", e)
         }
     }
 
@@ -3564,10 +3564,10 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             git.repository.writeMergeHeads(null)
         }
         AppLog.i(TAG, "abortMerge succeeded")
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     } catch (e: Exception) {
         AppLog.e(TAG, "abortMerge failed", e)
-        GitOpResult.Error(e.message ?: "Abort failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "Abort failed", e)
     }
 
     /** Returns the three sides (base/ours/theirs) of a conflicted file as raw text, when available. */
@@ -3991,9 +3991,9 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         val url = openGit(path).use {
             it.repository.config.getString("remote", "origin", "url")
         }
-        if (url.isNullOrBlank()) return null to GitOpResult.Error("No origin remote configured")
+        if (url.isNullOrBlank()) return null to com.quickgit.shared.models.GitOpResult.Error("No origin remote configured")
         if (!LfsSupport.isSupportedRemote(url)) {
-            return null to GitOpResult.Error("Git LFS is only supported for GitHub and GitLab remotes")
+            return null to com.quickgit.shared.models.GitOpResult.Error("Git LFS is only supported for GitHub and GitLab remotes")
         }
         return url to null
     }
@@ -4003,7 +4003,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         val user = credentialStore.getHttpsUsername(host)
         val token = credentialStore.getHttpsToken(host)
         if (token.isNullOrBlank() && (remoteUrl.startsWith("https://") || remoteUrl.startsWith("http://"))) {
-            return Triple(user, token, GitOpResult.AuthRequired(remoteUrl))
+            return Triple(user, token, com.quickgit.shared.models.GitOpResult.AuthRequired(remoteUrl))
         }
         return Triple(user, token, null)
     }
@@ -4012,36 +4012,36 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     fun lfsInstall(path: String): GitOpResult = try {
         val msg = LfsSupport.install(File(path))
         AppLog.i(TAG, msg)
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     } catch (e: Exception) {
-        GitOpResult.Error(e.message ?: "LFS install failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS install failed", e)
     }
 
     /** `git lfs track <pattern>`. */
     fun lfsTrack(path: String, pattern: String): GitOpResult = try {
         val msg = LfsSupport.track(File(path), pattern)
         AppLog.i(TAG, msg)
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     } catch (e: Exception) {
-        GitOpResult.Error(e.message ?: "LFS track failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS track failed", e)
     }
 
     /** `git lfs untrack <pattern>`. */
     fun lfsUntrack(path: String, pattern: String): GitOpResult = try {
         val msg = LfsSupport.untrack(File(path), pattern)
         AppLog.i(TAG, msg)
-        GitOpResult.Success
+        com.quickgit.shared.models.GitOpResult.Success
     } catch (e: Exception) {
-        GitOpResult.Error(e.message ?: "LFS untrack failed", e)
+        com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS untrack failed", e)
     }
 
     /** `git lfs status` summary text. */
     fun lfsStatus(path: String): Pair<LfsSupport.LfsStatus?, GitOpResult> = try {
         val st = LfsSupport.status(File(path))
         AppLog.i(TAG, st.message)
-        st to GitOpResult.Success
+        st to com.quickgit.shared.models.GitOpResult.Success
     } catch (e: Exception) {
-        null to GitOpResult.Error(e.message ?: "LFS status failed", e)
+        null to com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS status failed", e)
     }
 
     /**
@@ -4065,11 +4065,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             if (result.smudgedPaths.isNotEmpty()) markAssumeValid(path, result.smudgedPaths)
             AppLog.i(TAG, "fetchLfs: ${result.message}")
             if (result.failed > 0 && result.downloaded == 0 && result.alreadyPresent == 0) {
-                GitOpResult.Error(result.message)
-            } else GitOpResult.Success
+                com.quickgit.shared.models.GitOpResult.Error(result.message)
+            } else com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "fetchLfs failed", e)
-            GitOpResult.Error(e.message ?: "LFS fetch failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS fetch failed", e)
         }
     }
 
@@ -4093,11 +4093,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
             )
             AppLog.i(TAG, "pushLfs: ${result.message}")
             if (result.failed > 0 && result.downloaded == 0) {
-                GitOpResult.Error(result.message)
-            } else GitOpResult.Success
+                com.quickgit.shared.models.GitOpResult.Error(result.message)
+            } else com.quickgit.shared.models.GitOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "pushLfs failed", e)
-            GitOpResult.Error(e.message ?: "LFS push failed", e)
+            com.quickgit.shared.models.GitOpResult.Error(e.message ?: "LFS push failed", e)
         }
     }
 

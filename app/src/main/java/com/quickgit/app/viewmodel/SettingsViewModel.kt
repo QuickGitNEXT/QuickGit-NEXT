@@ -321,7 +321,7 @@ class SettingsViewModel(
                     username = account.login,
                     hasStoredToken = true
                 )
-            } else if (result is PrOpResult.AuthRequired) {
+            } else if (result is com.quickgit.shared.models.PrOpResult.AuthRequired) {
                 _state.value = _state.value.copy(
                     githubLogin = null,
                     githubName = null,
@@ -594,7 +594,7 @@ class SettingsViewModel(
                         )
                         refreshManagedAccounts()
                     }
-                    result is PrOpResult.AuthRequired -> {
+                    result is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                         _state.value = _state.value.copy(
                             connecting = false,
                             hasStoredToken = false,
@@ -603,7 +603,7 @@ class SettingsViewModel(
                             isError = true
                         )
                     }
-                    result is PrOpResult.Error -> {
+                    result is com.quickgit.shared.models.PrOpResult.Error -> {
                         _state.value = _state.value.copy(
                             connecting = false,
                             statusMessage = result.message,
@@ -861,7 +861,7 @@ class SettingsViewModel(
                         gitlabUsername = account.username,
                         gitlabConnected = true
                     )
-                } else if (result is PrOpResult.AuthRequired) {
+                } else if (result is com.quickgit.shared.models.PrOpResult.AuthRequired) {
                     _state.value = _state.value.copy(
                         gitlabUsername = null,
                         gitlabConnected = false
@@ -901,7 +901,7 @@ class SettingsViewModel(
                     // Also ensure the general HTTPS credential slot for this host is consistent
                     // (username + token already written by GitLabAccountManager.connect)
                 }
-                result is PrOpResult.AuthRequired -> {
+                result is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     _state.value = _state.value.copy(
                         connecting = false,
                         gitlabConnected = false,
@@ -909,7 +909,7 @@ class SettingsViewModel(
                         isError = true
                     )
                 }
-                result is PrOpResult.Error -> {
+                result is com.quickgit.shared.models.PrOpResult.Error -> {
                     _state.value = _state.value.copy(
                         connecting = false,
                         statusMessage = result.message,
@@ -970,14 +970,14 @@ class SettingsViewModel(
                     )
                     refreshManagedAccounts()
                 }
-                result is PrOpResult.Error -> {
+                result is com.quickgit.shared.models.PrOpResult.Error -> {
                     _state.value = _state.value.copy(
                         connecting = false,
                         statusMessage = result.message,
                         isError = true
                     )
                 }
-                result is PrOpResult.AuthRequired -> {
+                result is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     _state.value = _state.value.copy(
                         connecting = false,
                         statusMessage = "Gerrit authentication failed for ${result.host}",

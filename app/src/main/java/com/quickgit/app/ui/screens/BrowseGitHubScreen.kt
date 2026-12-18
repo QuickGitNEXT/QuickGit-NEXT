@@ -61,16 +61,16 @@ fun BrowseGitHubScreen(
 
     LaunchedEffect(state.cloneResult, state.errorMessage, state.statusMessage) {
         when (val r = state.cloneResult) {
-            is GitOpResult.Success -> {
+            is com.quickgit.shared.models.GitOpResult.Success -> {
                 snackbarHost.showSnackbar(state.statusMessage ?: "Cloned")
                 vm.consumeMessages()
                 onCloned()
             }
-            is GitOpResult.AuthRequired -> {
+            is com.quickgit.shared.models.GitOpResult.AuthRequired -> {
                 vm.consumeMessages()
                 onNeedsAuth()
             }
-            is GitOpResult.Error -> {
+            is com.quickgit.shared.models.GitOpResult.Error -> {
                 snackbarHost.showSnackbar(r.message)
                 vm.consumeMessages()
             }

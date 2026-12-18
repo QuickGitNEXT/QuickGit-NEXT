@@ -92,11 +92,11 @@ fun RepoDetailScreen(
             return@LaunchedEffect
         }
         when (val r = state.lastResult) {
-            is GitOpResult.Success -> { showTaskSuccess = true }
-            is GitOpResult.UpToDate -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
-            is GitOpResult.Error -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
-            is GitOpResult.AuthRequired -> { vm.consumeResult(); onNeedsAuth(r.remoteUrl) }
-            is GitOpResult.Conflict -> { vm.consumeResult(); onConflicts() }
+            is com.quickgit.shared.models.GitOpResult.Success -> { showTaskSuccess = true }
+            is com.quickgit.shared.models.GitOpResult.UpToDate -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
+            is com.quickgit.shared.models.GitOpResult.Error -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
+            is com.quickgit.shared.models.GitOpResult.AuthRequired -> { vm.consumeResult(); onNeedsAuth(r.remoteUrl) }
+            is com.quickgit.shared.models.GitOpResult.Conflict -> { vm.consumeResult(); onConflicts() }
             null -> {}
         }
     }

@@ -201,7 +201,7 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
                 repoManager.cherryPick(repoPath, commitHashes)
             }
             when (result) {
-                is GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     // After cherry-pick, show current branch history so the new commits are visible
                     val commits = withContext(Dispatchers.IO) {
                         repoManager.getLog(
@@ -226,14 +226,14 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
                         lastResult = result
                     )
                 }
-                is GitOpResult.Conflict -> {
+                is com.quickgit.shared.models.GitOpResult.Conflict -> {
                     _state.value = _state.value.copy(
                         loading = false,
                         errorMessage = "Cherry-pick conflict in: ${result.paths.joinToString()}. Resolve in the repo screen.",
                         lastResult = result
                     )
                 }
-                is GitOpResult.Error -> {
+                is com.quickgit.shared.models.GitOpResult.Error -> {
                     _state.value = _state.value.copy(
                         loading = false,
                         errorMessage = result.message,
@@ -255,7 +255,7 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, errorMessage = null, statusMessage = null)
             val result = withContext(Dispatchers.IO) { repoManager.revertCommit(repoPath, commitHash, message) }
-            if (result is GitOpResult.Success) {
+            if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 val commits = withContext(Dispatchers.IO) {
                     repoManager.getLog(repoPath, maxCount = HISTORY_PAGE_SIZE, skip = 0)
                 }
@@ -265,17 +265,17 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
                 )
             }
             _state.value = when (result) {
-                is GitOpResult.Success -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.Success -> _state.value.copy(
                     loading = false,
                     statusMessage = "Reverted $commitHash",
                     lastResult = result
                 )
-                is GitOpResult.UpToDate -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.UpToDate -> _state.value.copy(
                     loading = false,
                     statusMessage = result.message,
                     lastResult = result
                 )
-                is GitOpResult.Error -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.Error -> _state.value.copy(
                     loading = false,
                     errorMessage = result.message,
                     lastResult = result
@@ -299,7 +299,7 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
             _state.value = _state.value.copy(loading = true, errorMessage = null, statusMessage = null)
             val result = withContext(Dispatchers.IO) { repoManager.hardReset(repoPath, commitHash) }
             when (result) {
-                is GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     // After hard reset, always show current branch history at the new tip
                     val commits = withContext(Dispatchers.IO) {
                         repoManager.getLog(
@@ -321,7 +321,7 @@ class HistoryViewModel(private val repoManager: RepoManager) : ViewModel() {
                         lastResult = result
                     )
                 }
-                is GitOpResult.Error -> {
+                is com.quickgit.shared.models.GitOpResult.Error -> {
                     _state.value = _state.value.copy(
                         loading = false,
                         errorMessage = result.message,

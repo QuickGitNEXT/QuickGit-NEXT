@@ -75,7 +75,7 @@ class IssuesViewModel(private val issueManager: IssueManager) : ViewModel() {
             val (comments, commentsResult) = withContext(Dispatchers.IO) { issueManager.listComments(ref, number) }
             _state.value = applyResult(
                 _state.value.copy(detailLoading = false, selected = issue, comments = comments),
-                result.takeIf { it !is PrOpResult.Success } ?: commentsResult
+                result.takeIf { it !is com.quickgit.shared.models.PrOpResult.Success } ?: commentsResult
             )
         }
     }
@@ -90,7 +90,7 @@ class IssuesViewModel(private val issueManager: IssueManager) : ViewModel() {
             _state.value = _state.value.copy(busy = true)
             val (_, result) = withContext(Dispatchers.IO) { issueManager.createIssue(ref, title, body) }
             _state.value = applyResult(_state.value.copy(busy = false), result, successMessage = "Issue created")
-            if (result is PrOpResult.Success) refresh()
+            if (result is com.quickgit.shared.models.PrOpResult.Success) refresh()
         }
     }
 
@@ -105,7 +105,7 @@ class IssuesViewModel(private val issueManager: IssueManager) : ViewModel() {
                 result,
                 successMessage = if (open) "Reopened" else "Closed"
             )
-            if (result is PrOpResult.Success) openDetail(number)
+            if (result is com.quickgit.shared.models.PrOpResult.Success) openDetail(number)
         }
     }
 
@@ -117,7 +117,7 @@ class IssuesViewModel(private val issueManager: IssueManager) : ViewModel() {
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { issueManager.addComment(ref, number, body) }
             _state.value = applyResult(_state.value.copy(busy = false), result)
-            if (result is PrOpResult.Success) openDetail(number)
+            if (result is com.quickgit.shared.models.PrOpResult.Success) openDetail(number)
         }
     }
 
@@ -130,8 +130,8 @@ class IssuesViewModel(private val issueManager: IssueManager) : ViewModel() {
         result: PrOpResult,
         successMessage: String? = null
     ): IssuesUiState = when (result) {
-        is PrOpResult.Success -> base.copy(statusMessage = successMessage)
-        is PrOpResult.Error -> base.copy(errorMessage = result.message)
-        is PrOpResult.AuthRequired -> base.copy(authRequiredHost = result.host)
+        is com.quickgit.shared.models.PrOpResult.Success -> base.copy(statusMessage = successMessage)
+        is com.quickgit.shared.models.PrOpResult.Error -> base.copy(errorMessage = result.message)
+        is com.quickgit.shared.models.PrOpResult.AuthRequired -> base.copy(authRequiredHost = result.host)
     }
 }

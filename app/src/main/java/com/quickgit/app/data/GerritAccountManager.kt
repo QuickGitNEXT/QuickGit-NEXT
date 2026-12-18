@@ -46,11 +46,11 @@ class GerritAccountManager(
             .removePrefix("https://")
             .removePrefix("http://")
             .trimEnd('/')
-        if (h.isBlank()) return null to PrOpResult.Error("Gerrit host is required")
+        if (h.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("Gerrit host is required")
         val user = username.trim()
         val pass = httpPassword.trim()
-        if (user.isBlank()) return null to PrOpResult.Error("Username is required")
-        if (pass.isBlank()) return null to PrOpResult.Error("HTTP password is required")
+        if (user.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("Username is required")
+        if (pass.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("HTTP password is required")
 
         host = h
         credentialStore.setPreferredGerritHost(h)
@@ -58,7 +58,7 @@ class GerritAccountManager(
         try {
             credentialStore.saveHttpsToken(h, user, pass)
         } catch (e: Exception) {
-            return null to PrOpResult.Error(e.message ?: "Failed to save credentials", e)
+            return null to com.quickgit.shared.models.PrOpResult.Error(e.message ?: "Failed to save credentials", e)
         }
 
         val result = GerritApi(h, user, pass).getAuthenticatedUser()
@@ -81,7 +81,7 @@ class GerritAccountManager(
                 name = account.name,
                 email = account.email,
                 host = h
-            ) to PrOpResult.Success
+            ) to com.quickgit.shared.models.PrOpResult.Success
         } else {
             val err = result.toPrOpResult(h)
             // Leave credentials stored so user can still try clone; report verify failure
@@ -129,7 +129,7 @@ class GerritAccountManager(
         limit: Int = 100,
         start: Int = 0
     ): Pair<List<GerritProject>, PrOpResult> {
-        if (h.isBlank()) return emptyList<GerritProject>() to PrOpResult.Error("No Gerrit host connected")
+        if (h.isBlank()) return emptyList<GerritProject>() to com.quickgit.shared.models.PrOpResult.Error("No Gerrit host connected")
         val user = credentialStore.getHttpsUsername(h)
         val pass = credentialStore.getHttpsToken(h)
         val result = GerritApi(h, user, pass).listProjects(query, limit = limit, start = start)

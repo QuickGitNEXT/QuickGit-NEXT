@@ -159,7 +159,7 @@ class RepoDetailViewModel(
                 else repoManager.stage(repoPath, listOf(filePath))
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -170,7 +170,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.stage(repoPath, paths) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -181,7 +181,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.unstage(repoPath, paths) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -190,7 +190,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.stageAll(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -199,7 +199,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.unstageAll(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -210,7 +210,7 @@ class RepoDetailViewModel(
                 repoManager.discardChanges(repoPath, listOf(filePath))
             }
             // Optimistically drop the path from the in-memory status; full rescan only on stage/push.
-            if (result is GitOpResult.Success) {
+            if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 val st = _state.value.status
                 if (st != null) {
                     _state.value = _state.value.copy(
@@ -235,7 +235,7 @@ class RepoDetailViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.discardAll(repoPath) }
-            if (result is GitOpResult.Success) {
+            if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 val st = _state.value.status
                 _state.value = _state.value.copy(
                     busy = false, busyLabel = "",
@@ -274,7 +274,7 @@ class RepoDetailViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.addOrSetRemote(repoPath, name, url) }
-            val remotes = if (result is GitOpResult.Success) {
+            val remotes = if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 withContext(Dispatchers.IO) { repoManager.listRemotes(repoPath) }
             } else _state.value.remotes
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result, remotes = remotes)
@@ -285,7 +285,7 @@ class RepoDetailViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.removeRemote(repoPath, name) }
-            val remotes = if (result is GitOpResult.Success) {
+            val remotes = if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 withContext(Dispatchers.IO) { repoManager.listRemotes(repoPath) }
             } else _state.value.remotes
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result, remotes = remotes)
@@ -343,7 +343,7 @@ class RepoDetailViewModel(
                     coAuthors = _state.value.coAuthors
                 )
             }
-            if (result is GitOpResult.Success) {
+            if (result is com.quickgit.shared.models.GitOpResult.Success) {
                 clearCommitDraft(repoPath)
                 _state.value = _state.value.copy(
                     busy = false, busyLabel = "",
@@ -382,7 +382,7 @@ class RepoDetailViewModel(
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             when (result) {
-                is GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push finished")
                     loadStatus(showRefreshing = false, forceRefresh = true)
                 }
@@ -412,7 +412,7 @@ class RepoDetailViewModel(
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             when (result) {
-                is GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push for review finished")
                     loadStatus(showRefreshing = false, forceRefresh = true)
                 }
@@ -442,7 +442,7 @@ class RepoDetailViewModel(
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             when (result) {
-                is GitOpResult.Success, is GitOpResult.UpToDate -> {
+                is com.quickgit.shared.models.GitOpResult.Success, is com.quickgit.shared.models.GitOpResult.UpToDate -> {
                     notifier.finish(GitProgressNotifier.Kind.PUSH, "Push with rebase finished")
                     loadStatus(showRefreshing = false, forceRefresh = true)
                 }
@@ -463,7 +463,7 @@ class RepoDetailViewModel(
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             when (result) {
-                is GitOpResult.Success, is GitOpResult.UpToDate ->
+                is com.quickgit.shared.models.GitOpResult.Success, is com.quickgit.shared.models.GitOpResult.UpToDate ->
                     notifier.finish(GitProgressNotifier.Kind.PULL, "Pull finished")
                 else -> notifier.cancel(GitProgressNotifier.Kind.PULL)
             }
@@ -484,7 +484,7 @@ class RepoDetailViewModel(
             }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
             when (result) {
-                is GitOpResult.Success, is GitOpResult.UpToDate ->
+                is com.quickgit.shared.models.GitOpResult.Success, is com.quickgit.shared.models.GitOpResult.UpToDate ->
                     notifier.finish(GitProgressNotifier.Kind.PULL, "Pull --rebase finished")
                 else -> notifier.cancel(GitProgressNotifier.Kind.PULL)
             }
@@ -501,7 +501,7 @@ class RepoDetailViewModel(
                     notifier.update(GitProgressNotifier.Kind.PULL, progress, parsePercent(progress))
                 }
             }
-            if (pullResult is GitOpResult.Error || pullResult is GitOpResult.AuthRequired || pullResult is GitOpResult.Conflict) {
+            if (pullResult is com.quickgit.shared.models.GitOpResult.Error || pullResult is com.quickgit.shared.models.GitOpResult.AuthRequired || pullResult is com.quickgit.shared.models.GitOpResult.Conflict) {
                 _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = pullResult)
                 notifier.cancel(GitProgressNotifier.Kind.PULL)
                 return@launch
@@ -512,12 +512,12 @@ class RepoDetailViewModel(
                 busy = false, busyLabel = "",
                 lastResult = lfsResult,
                 statusMessage = when {
-                    lfsResult is GitOpResult.Success -> "Pull done · LFS pulled"
-                    lfsResult is GitOpResult.Error -> "Pull done · LFS: ${lfsResult.message}"
+                    lfsResult is com.quickgit.shared.models.GitOpResult.Success -> "Pull done · LFS pulled"
+                    lfsResult is com.quickgit.shared.models.GitOpResult.Error -> "Pull done · LFS: ${lfsResult.message}"
                     else -> null
                 }
             )
-            if (lfsResult is GitOpResult.Error) notifier.cancel(GitProgressNotifier.Kind.PULL)
+            if (lfsResult is com.quickgit.shared.models.GitOpResult.Error) notifier.cancel(GitProgressNotifier.Kind.PULL)
             else notifier.finish(GitProgressNotifier.Kind.PULL, "Pull finished")
         }
     }
@@ -532,7 +532,7 @@ class RepoDetailViewModel(
                     notifier.update(GitProgressNotifier.Kind.PUSH, progress, parsePercent(progress))
                 }
             }
-            if (pushResult is GitOpResult.Error || pushResult is GitOpResult.AuthRequired) {
+            if (pushResult is com.quickgit.shared.models.GitOpResult.Error || pushResult is com.quickgit.shared.models.GitOpResult.AuthRequired) {
                 _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = pushResult)
                 notifier.cancel(GitProgressNotifier.Kind.PUSH)
                 return@launch
@@ -541,16 +541,16 @@ class RepoDetailViewModel(
             val lfsResult = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
             _state.value = _state.value.copy(
                 busy = false, busyLabel = "",
-                lastResult = if (lfsResult is GitOpResult.Error) lfsResult else pushResult,
+                lastResult = if (lfsResult is com.quickgit.shared.models.GitOpResult.Error) lfsResult else pushResult,
                 statusMessage = when {
-                    lfsResult is GitOpResult.Success -> "Push done · LFS pushed"
-                    lfsResult is GitOpResult.Error -> "Push done · LFS: ${lfsResult.message}"
+                    lfsResult is com.quickgit.shared.models.GitOpResult.Success -> "Push done · LFS pushed"
+                    lfsResult is com.quickgit.shared.models.GitOpResult.Error -> "Push done · LFS: ${lfsResult.message}"
                     else -> null
                 }
             )
-            if (lfsResult is GitOpResult.Error) notifier.cancel(GitProgressNotifier.Kind.PUSH)
+            if (lfsResult is com.quickgit.shared.models.GitOpResult.Error) notifier.cancel(GitProgressNotifier.Kind.PUSH)
             else notifier.finish(GitProgressNotifier.Kind.PUSH, "Push finished")
-            if (pushResult is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (pushResult is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -596,7 +596,7 @@ class RepoDetailViewModel(
             _state.value = _state.value.copy(busy = true)
             val result = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
             _state.value = _state.value.copy(busy = false, busyLabel = "", lastResult = result)
-            if (result is GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
+            if (result is com.quickgit.shared.models.GitOpResult.Success) loadStatus(showRefreshing = false, forceRefresh = true)
         }
     }
 
@@ -631,7 +631,7 @@ class RepoDetailViewModel(
             val msg = st?.message
             _state.value = _state.value.copy(
                 busy = false, busyLabel = "",
-                lastResult = if (msg != null && result is GitOpResult.Success) {
+                lastResult = if (msg != null && result is com.quickgit.shared.models.GitOpResult.Success) {
                     // Surface summary via Success path — UI shows lastResult
                     result
                 } else result,

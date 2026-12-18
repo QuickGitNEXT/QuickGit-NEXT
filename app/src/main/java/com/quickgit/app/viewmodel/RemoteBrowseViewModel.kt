@@ -78,13 +78,13 @@ class RemoteBrowseViewModel(
             // Ignore a response that finished after the user already switched branch/commit.
             if (_state.value.ref != ref) return@launch
             when (result) {
-                is PrOpResult.Success ->
+                is com.quickgit.shared.models.PrOpResult.Success ->
                     _state.value = _state.value.copy(loading = false, entries = entries)
-                is PrOpResult.AuthRequired -> {
+                is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     initKey = null
                     _state.value = _state.value.copy(loading = false, authRequired = true)
                 }
-                is PrOpResult.Error -> {
+                is com.quickgit.shared.models.PrOpResult.Error -> {
                     if (fallbackToRoot && path.isNotBlank()) {
                         openDir("")
                     } else {
@@ -145,11 +145,11 @@ class RemoteBrowseViewModel(
                 accountManager.listRepoBranches(s.owner, s.repo)
             }
             when (result) {
-                is PrOpResult.Success ->
+                is com.quickgit.shared.models.PrOpResult.Success ->
                     _state.value = _state.value.copy(branchesLoading = false, branches = names)
-                is PrOpResult.AuthRequired ->
+                is com.quickgit.shared.models.PrOpResult.AuthRequired ->
                     _state.value = _state.value.copy(branchesLoading = false, authRequired = true)
-                is PrOpResult.Error ->
+                is com.quickgit.shared.models.PrOpResult.Error ->
                     _state.value = _state.value.copy(branchesLoading = false, error = result.message)
             }
         }
@@ -175,7 +175,7 @@ class RemoteBrowseViewModel(
                 return@launch
             }
             when (result) {
-                is PrOpResult.Success -> {
+                is com.quickgit.shared.models.PrOpResult.Success -> {
                     commitsPage = 1
                     _state.value = _state.value.copy(
                         commitsLoading = false,
@@ -183,9 +183,9 @@ class RemoteBrowseViewModel(
                         hasMoreCommits = hasMore
                     )
                 }
-                is PrOpResult.AuthRequired ->
+                is com.quickgit.shared.models.PrOpResult.AuthRequired ->
                     _state.value = _state.value.copy(commitsLoading = false, authRequired = true)
-                is PrOpResult.Error ->
+                is com.quickgit.shared.models.PrOpResult.Error ->
                     _state.value = _state.value.copy(commitsLoading = false, error = result.message)
             }
         }
@@ -207,7 +207,7 @@ class RemoteBrowseViewModel(
                 return@launch
             }
             when (result) {
-                is PrOpResult.Success -> {
+                is com.quickgit.shared.models.PrOpResult.Success -> {
                     commitsPage = next
                     val existing = _state.value.commits
                     val seen = existing.map { it.sha }.toHashSet()
@@ -217,9 +217,9 @@ class RemoteBrowseViewModel(
                         hasMoreCommits = hasMore
                     )
                 }
-                is PrOpResult.AuthRequired ->
+                is com.quickgit.shared.models.PrOpResult.AuthRequired ->
                     _state.value = _state.value.copy(commitsLoadingMore = false, authRequired = true)
-                is PrOpResult.Error ->
+                is com.quickgit.shared.models.PrOpResult.Error ->
                     _state.value = _state.value.copy(commitsLoadingMore = false, error = result.message)
             }
         }

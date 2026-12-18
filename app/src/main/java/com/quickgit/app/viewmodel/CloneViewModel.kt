@@ -83,8 +83,8 @@ class CloneViewModel(
                 gerritLoading = false,
                 gerritProjects = projects,
                 gerritError = when (result) {
-                    is com.quickgit.app.data.models.PrOpResult.Error -> result.message
-                    is com.quickgit.app.data.models.PrOpResult.AuthRequired ->
+                    is com.quickgit.app.data.models.com.quickgit.shared.models.PrOpResult.Error -> result.message
+                    is com.quickgit.app.data.models.com.quickgit.shared.models.PrOpResult.AuthRequired ->
                         "Auth failed for ${result.host}"
                     else -> null
                 }
@@ -168,7 +168,7 @@ class CloneViewModel(
             }
             _state.value = _state.value.copy(inProgress = false, result = result)
             when (result) {
-                is GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     // Clears the ongoing "Cloning…" progress notification, then alerts.
                     notifier.complete(
                         GitProgressNotifier.Kind.CLONE,
@@ -176,16 +176,16 @@ class CloneViewModel(
                         "Repository cloned successfully"
                     )
                 }
-                is GitOpResult.UpToDate -> {
+                is com.quickgit.shared.models.GitOpResult.UpToDate -> {
                     notifier.complete(
                         GitProgressNotifier.Kind.CLONE,
                         "Clone complete",
                         result.message ?: "Already up to date"
                     )
                 }
-                is GitOpResult.AuthRequired -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
-                is GitOpResult.Conflict -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
-                is GitOpResult.Error -> {
+                is com.quickgit.shared.models.GitOpResult.AuthRequired -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
+                is com.quickgit.shared.models.GitOpResult.Conflict -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
+                is com.quickgit.shared.models.GitOpResult.Error -> {
                     notifier.complete(
                         GitProgressNotifier.Kind.CLONE,
                         "Clone failed",

@@ -152,11 +152,11 @@ class ReleasesViewModel(private val releaseManager: ReleaseManager) : ViewModel(
 
     private fun applyResult(state: ReleasesUiState, result: PrOpResult): ReleasesUiState =
         when (result) {
-            is PrOpResult.Success -> state.copy(
+            is com.quickgit.shared.models.PrOpResult.Success -> state.copy(
                 errorMessage = null,
                 authRequiredHost = null
             )
-            is PrOpResult.Error -> state.copy(errorMessage = result.message)
-            is PrOpResult.AuthRequired -> state.copy(authRequiredHost = result.host)
+            is com.quickgit.shared.models.PrOpResult.Error -> state.copy(errorMessage = result.message)
+            is com.quickgit.shared.models.PrOpResult.AuthRequired -> state.copy(authRequiredHost = result.host)
         }
 }

@@ -34,9 +34,9 @@ class RemoteFileViewModel(
                 accountManager.getFileContent(owner, repo, path, ref)
             }
             _state.value = when (result) {
-                is PrOpResult.Success -> _state.value.copy(loading = false, content = content ?: "")
-                is PrOpResult.AuthRequired -> _state.value.copy(loading = false, authRequired = true)
-                is PrOpResult.Error -> _state.value.copy(loading = false, error = result.message)
+                is com.quickgit.shared.models.PrOpResult.Success -> _state.value.copy(loading = false, content = content ?: "")
+                is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value.copy(loading = false, authRequired = true)
+                is com.quickgit.shared.models.PrOpResult.Error -> _state.value.copy(loading = false, error = result.message)
             }
         }
     }

@@ -62,7 +62,7 @@ class BranchesViewModel(private val repoManager: RepoManager) : ViewModel() {
             _state.value = _state.value.copy(
                 busy = false,
                 lastResult = result,
-                checkoutGeneration = if (checkout && result is GitOpResult.Success) gen + 1 else gen
+                checkoutGeneration = if (checkout && result is com.quickgit.shared.models.GitOpResult.Success) gen + 1 else gen
             )
             loadBranches(showRefreshing = false)
         }
@@ -76,7 +76,7 @@ class BranchesViewModel(private val repoManager: RepoManager) : ViewModel() {
             _state.value = _state.value.copy(
                 busy = false,
                 lastResult = result,
-                checkoutGeneration = if (result is GitOpResult.Success) gen + 1 else gen
+                checkoutGeneration = if (result is com.quickgit.shared.models.GitOpResult.Success) gen + 1 else gen
             )
             loadBranches(showRefreshing = false)
         }
@@ -98,7 +98,7 @@ class BranchesViewModel(private val repoManager: RepoManager) : ViewModel() {
             _state.value = _state.value.copy(
                 busy = false,
                 lastResult = result,
-                statusMessage = if (result is GitOpResult.Success) "Remote '$name' saved" else null
+                statusMessage = if (result is com.quickgit.shared.models.GitOpResult.Success) "Remote '$name' saved" else null
             )
             loadBranches(showRefreshing = false)
         }
@@ -111,7 +111,7 @@ class BranchesViewModel(private val repoManager: RepoManager) : ViewModel() {
             _state.value = _state.value.copy(
                 busy = false,
                 lastResult = result,
-                statusMessage = if (result is GitOpResult.Success) "Remote '$name' removed" else null
+                statusMessage = if (result is com.quickgit.shared.models.GitOpResult.Success) "Remote '$name' removed" else null
             )
             loadBranches(showRefreshing = false)
         }
@@ -127,8 +127,8 @@ class BranchesViewModel(private val repoManager: RepoManager) : ViewModel() {
                 busy = false,
                 lastResult = result,
                 statusMessage = when (result) {
-                    is GitOpResult.Success -> "Fetched '$name' — remote branches updated"
-                    is GitOpResult.AuthRequired -> null
+                    is com.quickgit.shared.models.GitOpResult.Success -> "Fetched '$name' — remote branches updated"
+                    is com.quickgit.shared.models.GitOpResult.AuthRequired -> null
                     else -> null
                 }
             )

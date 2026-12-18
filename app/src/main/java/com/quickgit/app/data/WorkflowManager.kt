@@ -150,7 +150,7 @@ class WorkflowManager(
                     updatedAt = ""
                 )
             )
-            synthetic to PrOpResult.Success
+            synthetic to com.quickgit.shared.models.PrOpResult.Success
         } else {
             val result = githubApi().listWorkflows(ref.owner, ref.repo)
             (result.getOrNull() ?: emptyList()) to result.toPrOpResult(ref.host)
@@ -193,7 +193,7 @@ class WorkflowManager(
 
     /**
      * Full job log text + structured check-run annotations (GitHub Actions).
-     * GitLab returns [PrOpResult.Error] for logs for now.
+     * GitLab returns [com.quickgit.shared.models.PrOpResult.Error] for logs for now.
      *
      * GitHub returns HTTP 404 for `/actions/jobs/{id}/logs` until the runner has
      * produced log output (common while the job is still queued or just starting).
@@ -208,7 +208,7 @@ class WorkflowManager(
             return Triple(
                 null,
                 emptyList(),
-                PrOpResult.Error("Job log viewing is only available for GitHub Actions")
+                com.quickgit.shared.models.PrOpResult.Error("Job log viewing is only available for GitHub Actions")
             )
         }
         AppLog.i(TAG, "getJobLog: ${ref.owner}/${ref.repo} job=$jobId")
@@ -218,7 +218,7 @@ class WorkflowManager(
             val ex = logResult.exceptionOrNull()
             if (ex is com.quickgit.app.data.github.com.quickgit.shared.github.GitHubApi.HttpStatusException && ex.code == 404) {
                 AppLog.i(TAG, "getJobLog: logs not ready yet (HTTP 404) for job=$jobId — will retry while live")
-                return Triple(null, emptyList(), PrOpResult.Success)
+                return Triple(null, emptyList(), com.quickgit.shared.models.PrOpResult.Success)
             }
             val logOp = logResult.toPrOpResult(ref.host)
             return Triple(null, emptyList(), logOp)
@@ -226,7 +226,7 @@ class WorkflowManager(
         val annotations = githubApi().getJobAnnotations(ref.owner, ref.repo, jobId)
             .getOrNull()
             .orEmpty()
-        return Triple(log, annotations, PrOpResult.Success)
+        return Triple(log, annotations, com.quickgit.shared.models.PrOpResult.Success)
     }
 
     fun dispatch(
@@ -238,7 +238,7 @@ class WorkflowManager(
         AppLog.i(TAG, "dispatch: ${ref.projectPath} workflow=$workflowId ref=$refName inputs=${inputs.keys}")
         return if (ref.isGitLab) {
             // Triggering a new pipeline requires POST /projects/:id/pipeline — optional later
-            PrOpResult.Error("Manual pipeline trigger is not supported yet on GitLab from QuickGitNEXT")
+            com.quickgit.shared.models.PrOpResult.Error("Manual pipeline trigger is not supported yet on GitLab from QuickGitNEXT")
         } else {
             githubApi().dispatchWorkflow(ref.owner, ref.repo, workflowId, refName, inputs).toPrOpResult(ref.host)
         }
@@ -306,7 +306,7 @@ class WorkflowManager(
         logText: String
     ): Pair<String?, PrOpResult> {
         if (logText.isBlank()) {
-            return null to PrOpResult.Error("No log text to save")
+            return null to com.quickgit.shared.models.PrOpResult.Error("No log text to save")
         }
         val safeName = jobName.replace(Regex("[^A-Za-z0-9._-]+"), "_").take(40).ifBlank { "job" }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
@@ -324,10 +324,10 @@ class WorkflowManager(
                 }
                 val resolver = context.contentResolver
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: return null to PrOpResult.Error("Could not create file in Downloads/QuickGitNEXT")
+                    ?: return null to com.quickgit.shared.models.PrOpResult.Error("Could not create file in Downloads/QuickGitNEXT")
                 resolver.openOutputStream(uri)?.use { out ->
                     out.write(logText.toByteArray(Charsets.UTF_8))
-                } ?: return null to PrOpResult.Error("Could not write log file")
+                } ?: return null to com.quickgit.shared.models.PrOpResult.Error("Could not write log file")
                 values.clear()
                 values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -338,17 +338,17 @@ class WorkflowManager(
                     "QuickGitNEXT"
                 )
                 if (!dir.exists() && !dir.mkdirs()) {
-                    return null to PrOpResult.Error("Could not create Downloads/QuickGitNEXT")
+                    return null to com.quickgit.shared.models.PrOpResult.Error("Could not create Downloads/QuickGitNEXT")
                 }
                 val file = File(dir, fileName)
                 FileOutputStream(file).use { it.write(logText.toByteArray(Charsets.UTF_8)) }
                 file.absolutePath
             }
             AppLog.i(TAG, "saveJobLogToDownloads: $savedPath")
-            savedPath to PrOpResult.Success
+            savedPath to com.quickgit.shared.models.PrOpResult.Success
         } catch (e: Exception) {
             AppLog.e(TAG, "saveJobLogToDownloads failed", e)
-            null to PrOpResult.Error(e.message ?: "Failed to save log", e)
+            null to com.quickgit.shared.models.PrOpResult.Error(e.message ?: "Failed to save log", e)
         }
     }
 

@@ -244,7 +244,7 @@ class ProfileViewModel(
                         refreshAccountMetadataInBackground()
                     }
                 }
-                userResult is PrOpResult.AuthRequired -> {
+                userResult is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     reposDeferred.cancel()
                     _state.value = ProfileUiState(
                         loading = false,
@@ -264,7 +264,7 @@ class ProfileViewModel(
                         connectedProviders = providers,
                         availableProviders = available,
                         selectedProvider = ProfileProvider.GITHUB,
-                        errorMessage = (userResult as? PrOpResult.Error)?.message
+                        errorMessage = (userResult as? com.quickgit.shared.models.PrOpResult.Error)?.message
                             ?: "User not found"
                     )
                 }
@@ -307,8 +307,8 @@ class ProfileViewModel(
                 connectedProviders = providers,
                 availableProviders = available,
                 selectedProvider = ProfileProvider.GITLAB,
-                authRequired = accountResult is PrOpResult.AuthRequired,
-                errorMessage = (accountResult as? PrOpResult.Error)?.message
+                authRequired = accountResult is com.quickgit.shared.models.PrOpResult.AuthRequired,
+                errorMessage = (accountResult as? com.quickgit.shared.models.PrOpResult.Error)?.message
                     ?: "Could not load GitLab profile"
             )
             return
@@ -339,7 +339,7 @@ class ProfileViewModel(
     private fun mergeOrgReposInBackground() {
         viewModelScope.launch(Dispatchers.IO) {
             val (orgRepos, result) = accountManager.listOrganizationReposExtra()
-            if (result !is PrOpResult.Success || orgRepos.isEmpty()) return@launch
+            if (result !is com.quickgit.shared.models.PrOpResult.Success || orgRepos.isEmpty()) return@launch
             val current = _state.value.repos
             val seen = current.map { it.id }.toHashSet()
             val extra = orgRepos.filter { it.id !in seen }
@@ -365,7 +365,7 @@ class ProfileViewModel(
                         } else if (login != null) {
                             accountManager.listPublicReposPage(login, page = next, perPage = pageSize)
                         } else {
-                            Triple(emptyList(), false, PrOpResult.Success)
+                            Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.Success)
                         }
                     }
                     ProfileProvider.GITLAB -> {
@@ -375,7 +375,7 @@ class ProfileViewModel(
                             gitLabAccountManager.isConnected("gitlab.com") -> "gitlab.com"
                             else -> null
                         }
-                        if (glHost == null) Triple(emptyList(), false, PrOpResult.Error("Not connected"))
+                        if (glHost == null) Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.Error("Not connected"))
                         else {
                             val (projects, more, op) =
                                 gitLabAccountManager.listProjectsPage(page = next, perPage = pageSize, h = glHost)
@@ -384,7 +384,7 @@ class ProfileViewModel(
                     }
                 }
             }
-            if (result is PrOpResult.Error) {
+            if (result is com.quickgit.shared.models.PrOpResult.Error) {
                 _state.value = _state.value.copy(
                     loadingMoreRepos = false,
                     forkError = result.message
@@ -482,11 +482,11 @@ class ProfileViewModel(
                     forkedRepo = forked,
                     statusMessage = "Forked to ${forked.fullName}"
                 )
-                result is PrOpResult.Error -> _state.value = _state.value.copy(
+                result is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                     forkingRepoId = null,
                     forkError = result.message
                 )
-                result is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+                result is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                     forkingRepoId = null,
                     authRequired = true,
                     forkError = "Connect GitHub in Credentials to fork"
@@ -524,23 +524,23 @@ class ProfileViewModel(
                 }
             }
             when (result) {
-                is GitOpResult.Success, is GitOpResult.UpToDate ->
+                is com.quickgit.shared.models.GitOpResult.Success, is com.quickgit.shared.models.GitOpResult.UpToDate ->
                     notifier.finish(GitProgressNotifier.Kind.CLONE, "Cloned ${repo.name}")
                 else -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
             }
             _state.value = when (result) {
-                is GitOpResult.Success -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.Success -> _state.value.copy(
                     cloningRepoId = null,
                     cloneProgress = null,
                     statusMessage = "Cloned ${repo.name}"
                 )
-                is GitOpResult.AuthRequired -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.AuthRequired -> _state.value.copy(
                     cloningRepoId = null,
                     cloneProgress = null,
                     authRequired = true,
                     forkError = "Authentication required to clone"
                 )
-                is GitOpResult.Error -> _state.value.copy(
+                is com.quickgit.shared.models.GitOpResult.Error -> _state.value.copy(
                     cloningRepoId = null,
                     cloneProgress = null,
                     forkError = result.message
@@ -599,7 +599,7 @@ class ProfileViewModel(
                 }
             }
             when (result) {
-                is PrOpResult.Success -> {
+                is com.quickgit.shared.models.PrOpResult.Success -> {
                     _state.value = _state.value.copy(
                         peopleList = batch,
                         peopleListLoading = false,
@@ -607,7 +607,7 @@ class ProfileViewModel(
                         peopleListError = null
                     )
                 }
-                is PrOpResult.AuthRequired -> {
+                is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     _state.value = _state.value.copy(
                         peopleListLoading = false,
                         peopleListError = "Sign in to GitHub to view $title",
@@ -617,7 +617,7 @@ class ProfileViewModel(
                 else -> {
                     _state.value = _state.value.copy(
                         peopleListLoading = false,
-                        peopleListError = (result as? PrOpResult.Error)?.message ?: "Failed to load $title"
+                        peopleListError = (result as? com.quickgit.shared.models.PrOpResult.Error)?.message ?: "Failed to load $title"
                     )
                 }
             }
@@ -637,7 +637,7 @@ class ProfileViewModel(
                     else -> accountManager.listFollowing(login, page = next, perPage = 30)
                 }
             }
-            if (result is PrOpResult.Success) {
+            if (result is com.quickgit.shared.models.PrOpResult.Success) {
                 peoplePage = next
                 _state.value = _state.value.copy(
                     peopleList = _state.value.peopleList + batch,
@@ -647,7 +647,7 @@ class ProfileViewModel(
             } else {
                 _state.value = _state.value.copy(
                     peopleListLoadingMore = false,
-                    peopleListError = (result as? PrOpResult.Error)?.message
+                    peopleListError = (result as? com.quickgit.shared.models.PrOpResult.Error)?.message
                 )
             }
         }

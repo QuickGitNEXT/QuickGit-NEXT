@@ -289,7 +289,7 @@ class BrowseGitHubViewModel(
                 orgLogin != null && query.isNotBlank() -> {
                     val (pageBatch, more, op) =
                         accountManager.listOrgReposPage(orgLogin, page = nextPage, perPage = PAGE_SIZE)
-                    if (op !is PrOpResult.Success) Triple(emptyList(), false, op)
+                    if (op !is com.quickgit.shared.models.PrOpResult.Success) Triple(emptyList(), false, op)
                     else {
                         val q = query.lowercase()
                         val filtered = pageBatch.filter {
@@ -297,7 +297,7 @@ class BrowseGitHubViewModel(
                                 it.fullName.lowercase().contains(q) ||
                                 (it.description?.lowercase()?.contains(q) == true)
                         }
-                        Triple(filtered, more, PrOpResult.Success)
+                        Triple(filtered, more, com.quickgit.shared.models.PrOpResult.Success)
                     }
                 }
                 query.isBlank() ->
@@ -310,14 +310,14 @@ class BrowseGitHubViewModel(
             }
         }
         when (result) {
-            is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, githubConnected = false, githubLoaded = true
             )
-            is PrOpResult.Error -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, githubLoaded = true,
                 errorMessage = "GitHub: ${result.message}"
             )
-            is PrOpResult.Success -> {
+            is com.quickgit.shared.models.PrOpResult.Success -> {
                 val scoped = if (scope.isPersonal && query.isNotBlank()) {
                     val login = _state.value.githubLogin
                     if (login.isNullOrBlank()) batch
@@ -342,7 +342,7 @@ class BrowseGitHubViewModel(
     private fun mergeOrgReposInBackground() {
         viewModelScope.launch(Dispatchers.IO) {
             val (orgRepos, result) = accountManager.listOrganizationReposExtra()
-            if (result !is PrOpResult.Success || orgRepos.isEmpty()) return@launch
+            if (result !is com.quickgit.shared.models.PrOpResult.Success || orgRepos.isEmpty()) return@launch
             val current = _state.value.githubRepos
             val seen = current.map { it.id }.toHashSet()
             val extra = orgRepos.filter { it.id !in seen }
@@ -367,14 +367,14 @@ class BrowseGitHubViewModel(
             else gitLabAccountManager.searchProjectsPage(query, page = nextPage, perPage = PAGE_SIZE, h = host)
         }
         when (result) {
-            is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, gitlabConnected = false, gitlabLoaded = true
             )
-            is PrOpResult.Error -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, gitlabLoaded = true,
                 errorMessage = "GitLab: ${result.message}"
             )
-            is PrOpResult.Success -> {
+            is com.quickgit.shared.models.PrOpResult.Success -> {
                 val merged = if (reset) batch else _state.value.gitlabProjects + batch
                 _state.value = _state.value.copy(
                     loading = false,
@@ -415,14 +415,14 @@ class BrowseGitHubViewModel(
             gerritAccountManager.listProjects(h, gerritQuery, limit = PAGE_SIZE, start = start)
         }
         when (result) {
-            is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, gerritConnected = false, gerritLoaded = true
             )
-            is PrOpResult.Error -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                 loading = false, loadingMore = false, gerritLoaded = true,
                 errorMessage = "Gerrit: ${result.message}"
             )
-            is PrOpResult.Success -> {
+            is com.quickgit.shared.models.PrOpResult.Success -> {
                 val filtered = if (query.isBlank()) projects
                 else projects.filter {
                     it.name.contains(query, ignoreCase = true) ||
@@ -516,9 +516,9 @@ class BrowseGitHubViewModel(
                 }
             }
             when (result) {
-                is GitOpResult.Success ->
+                is com.quickgit.shared.models.GitOpResult.Success ->
                     notifier.finish(GitProgressNotifier.Kind.CLONE, "Cloned $folderName")
-                is GitOpResult.UpToDate ->
+                is com.quickgit.shared.models.GitOpResult.UpToDate ->
                     notifier.finish(GitProgressNotifier.Kind.CLONE, result.message)
                 else -> notifier.cancel(GitProgressNotifier.Kind.CLONE)
             }
@@ -526,8 +526,8 @@ class BrowseGitHubViewModel(
                 cloning = false,
                 cloningKey = null,
                 cloneResult = result,
-                statusMessage = if (result is GitOpResult.Success) "Cloned $folderName" else null,
-                errorMessage = (result as? GitOpResult.Error)?.message
+                statusMessage = if (result is com.quickgit.shared.models.GitOpResult.Success) "Cloned $folderName" else null,
+                errorMessage = (result as? com.quickgit.shared.models.GitOpResult.Error)?.message
             )
         }
     }
@@ -557,29 +557,29 @@ class BrowseGitHubViewModel(
                     gitLabAccountManager.createProject(name, description, isPrivate, h)
                 }
                 _state.value = when (result) {
-                    is PrOpResult.Success -> _state.value.copy(
+                    is com.quickgit.shared.models.PrOpResult.Success -> _state.value.copy(
                         creating = false,
                         statusMessage = "Created ${project?.pathWithNamespace ?: name.trim()} on GitLab"
                     )
-                    is PrOpResult.AuthRequired -> _state.value.copy(
+                    is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value.copy(
                         creating = false, authRequired = true, gitlabConnected = false
                     )
-                    is PrOpResult.Error -> _state.value.copy(creating = false, errorMessage = result.message)
+                    is com.quickgit.shared.models.PrOpResult.Error -> _state.value.copy(creating = false, errorMessage = result.message)
                 }
             } else {
                 val (repo, result) = withContext(Dispatchers.IO) {
                     accountManager.createRepo(name, description, isPrivate)
                 }
                 _state.value = when (result) {
-                    is PrOpResult.Success -> _state.value.copy(
+                    is com.quickgit.shared.models.PrOpResult.Success -> _state.value.copy(
                         creating = false,
                         githubRepos = if (repo != null) listOf(repo) + _state.value.githubRepos else _state.value.githubRepos,
                         statusMessage = "Created ${repo?.name ?: name.trim()} on GitHub"
                     )
-                    is PrOpResult.AuthRequired -> _state.value.copy(
+                    is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value.copy(
                         creating = false, authRequired = true, githubConnected = false
                     )
-                    is PrOpResult.Error -> _state.value.copy(creating = false, errorMessage = result.message)
+                    is com.quickgit.shared.models.PrOpResult.Error -> _state.value.copy(creating = false, errorMessage = result.message)
                 }
             }
         }

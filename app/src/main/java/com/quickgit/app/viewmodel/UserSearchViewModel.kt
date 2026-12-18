@@ -172,11 +172,11 @@ class UserSearchViewModel(
                     forkingRepoId = null,
                     statusMessage = "Forked to ${forked.fullName}"
                 )
-                result is PrOpResult.Error -> _state.value = _state.value.copy(
+                result is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                     forkingRepoId = null,
                     errorMessage = result.message
                 )
-                result is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+                result is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                     forkingRepoId = null,
                     authRequired = true,
                     errorMessage = "Connect GitHub in Credentials to fork"
@@ -232,7 +232,7 @@ class UserSearchViewModel(
             accountManager.searchOrganizations(q, page = requestPage, perPage = pageSize)
         }
         when (result) {
-            is PrOpResult.Success -> {
+            is com.quickgit.shared.models.PrOpResult.Success -> {
                 val merged = if (reset) list else _state.value.githubResults + list
                 page = requestPage
                 _state.value = _state.value.copy(
@@ -244,14 +244,14 @@ class UserSearchViewModel(
                     errorMessage = null
                 )
             }
-            is PrOpResult.AuthRequired -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.AuthRequired -> _state.value = _state.value.copy(
                 loading = false,
                 loadingMore = false,
                 authRequired = true,
                 searched = true,
                 errorMessage = "Connect GitHub in Credentials to search organizations"
             )
-            is PrOpResult.Error -> _state.value = _state.value.copy(
+            is com.quickgit.shared.models.PrOpResult.Error -> _state.value = _state.value.copy(
                 loading = false,
                 loadingMore = false,
                 searched = true,
@@ -293,7 +293,7 @@ private suspend fun searchRepos(q: String, requestPage: Int, reset: Boolean) {
                 loadingMore = false
             )
         }
-        if (result is PrOpResult.Success) page = requestPage
+        if (result is com.quickgit.shared.models.PrOpResult.Success) page = requestPage
     }
 
     private suspend fun searchGithubPeople(q: String, requestPage: Int, reset: Boolean) {
@@ -322,7 +322,7 @@ private suspend fun searchRepos(q: String, requestPage: Int, reset: Boolean) {
                 loadingMore = false
             )
         }
-        if (result is PrOpResult.Success) page = requestPage
+        if (result is com.quickgit.shared.models.PrOpResult.Success) page = requestPage
     }
 
     private suspend fun searchGitlabPeople(q: String, requestPage: Int, reset: Boolean) {
@@ -353,7 +353,7 @@ private suspend fun searchRepos(q: String, requestPage: Int, reset: Boolean) {
                 loadingMore = false
             )
         }
-        if (result is PrOpResult.Success) page = requestPage
+        if (result is com.quickgit.shared.models.PrOpResult.Success) page = requestPage
     }
 
     private fun applyResult(
@@ -362,15 +362,15 @@ private suspend fun searchRepos(q: String, requestPage: Int, reset: Boolean) {
         ok: UserSearchUiState.() -> UserSearchUiState
     ) {
         when (result) {
-            is PrOpResult.Success -> _state.value = _state.value.ok()
-            is PrOpResult.AuthRequired ->
+            is com.quickgit.shared.models.PrOpResult.Success -> _state.value = _state.value.ok()
+            is com.quickgit.shared.models.PrOpResult.AuthRequired ->
                 _state.value = _state.value.copy(
                     loading = false,
                     loadingMore = false,
                     authRequired = true,
                     searched = true
                 )
-            is PrOpResult.Error ->
+            is com.quickgit.shared.models.PrOpResult.Error ->
                 _state.value = _state.value.copy(
                     loading = false,
                     loadingMore = false,

@@ -117,7 +117,7 @@ class WorkflowsViewModel(
                     status = _state.value.filter.apiValue
                 )
             }
-            val result = if (wfResult !is PrOpResult.Success) wfResult else runsResult
+            val result = if (wfResult !is com.quickgit.shared.models.PrOpResult.Success) wfResult else runsResult
             _state.value = applyResult(
                 _state.value.copy(loading = false, workflows = workflows, runs = runs),
                 result
@@ -154,7 +154,7 @@ class WorkflowsViewModel(
             )
             val (run, runResult) = withContext(Dispatchers.IO) { workflowManager.getRun(ref, runId) }
             val (jobs, jobsResult) = withContext(Dispatchers.IO) { workflowManager.listJobs(ref, runId) }
-            val result = if (runResult !is PrOpResult.Success) runResult else jobsResult
+            val result = if (runResult !is com.quickgit.shared.models.PrOpResult.Success) runResult else jobsResult
             _state.value = applyResult(
                 _state.value.copy(detailLoading = false, selectedRun = run, jobs = jobs),
                 result
@@ -249,7 +249,7 @@ class WorkflowsViewModel(
                 result,
                 successMessage = if (ref.isGitLab) null else "Workflow dispatched"
             )
-            if (result is PrOpResult.Success) {
+            if (result is com.quickgit.shared.models.PrOpResult.Success) {
                 notifier.update(GitProgressNotifier.Kind.ACTIONS, "Dispatched — waiting for run…")
                 delay(1_500)
                 refreshRuns()
@@ -278,7 +278,7 @@ class WorkflowsViewModel(
                 result,
                 successMessage = "Cancel requested"
             )
-            if (result is PrOpResult.Success) openRun(runId)
+            if (result is com.quickgit.shared.models.PrOpResult.Success) openRun(runId)
             else notifier.cancel(GitProgressNotifier.Kind.ACTIONS)
         }
     }
@@ -294,7 +294,7 @@ class WorkflowsViewModel(
                 result,
                 successMessage = "Re-run requested"
             )
-            if (result is PrOpResult.Success) {
+            if (result is com.quickgit.shared.models.PrOpResult.Success) {
                 delay(1_500)
                 refreshRuns()
                 val newest = _state.value.runs.firstOrNull { isLive(it.status) }
@@ -411,7 +411,7 @@ class WorkflowsViewModel(
                 val job = updatedJobs.find { it.id == jobId } ?: jobFromList
                 val newStatus = job?.status
                 val newConclusion = job?.conclusion
-                if (result is PrOpResult.Success || log != null) {
+                if (result is com.quickgit.shared.models.PrOpResult.Success || log != null) {
                     _state.value = _state.value.copy(
                         logText = log ?: _state.value.logText,
                         logAnnotations = if (annotations.isNotEmpty()) annotations else _state.value.logAnnotations,
@@ -561,16 +561,16 @@ class WorkflowsViewModel(
         result: PrOpResult,
         successMessage: String? = null
     ): WorkflowsUiState = when (result) {
-        is PrOpResult.Success -> state.copy(
+        is com.quickgit.shared.models.PrOpResult.Success -> state.copy(
             statusMessage = successMessage,
             errorMessage = null,
             authRequiredHost = null
         )
-        is PrOpResult.Error -> state.copy(
+        is com.quickgit.shared.models.PrOpResult.Error -> state.copy(
             errorMessage = result.message,
             statusMessage = null
         )
-        is PrOpResult.AuthRequired -> state.copy(
+        is com.quickgit.shared.models.PrOpResult.AuthRequired -> state.copy(
             authRequiredHost = result.host,
             errorMessage = null,
             statusMessage = null

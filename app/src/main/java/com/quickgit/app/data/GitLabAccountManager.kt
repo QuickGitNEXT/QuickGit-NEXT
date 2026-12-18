@@ -57,13 +57,13 @@ class GitLabAccountManager(
             .removePrefix("https://").removePrefix("http://").trimEnd('/')
         host = h
         val trimmed = token.trim()
-        if (trimmed.isBlank()) return null to PrOpResult.Error("Token is required")
+        if (trimmed.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("Token is required")
         AppLog.i(TAG, "connect: verifying token with $h")
         val provisional = preferredUsername?.trim()?.ifBlank { null } ?: "oauth2"
         try {
             credentialStore.saveHttpsToken(h, provisional, trimmed)
         } catch (e: Exception) {
-            return null to PrOpResult.Error(e.message ?: "Failed to save token", e)
+            return null to com.quickgit.shared.models.PrOpResult.Error(e.message ?: "Failed to save token", e)
         }
         val result = api(h).getAuthenticatedUser()
         val user = result.getOrNull()
@@ -86,10 +86,10 @@ class GitLabAccountManager(
             AppLog.i(TAG, "connect succeeded: ${user.username}@$h")
             ConnectedAccount(
                 user.username, user.name, user.email, user.avatarUrl, user.webUrl, h
-            ) to PrOpResult.Success
+            ) to com.quickgit.shared.models.PrOpResult.Success
         } else {
             val op = result.toPrOpResult(h)
-            if (op is PrOpResult.AuthRequired) {
+            if (op is com.quickgit.shared.models.PrOpResult.AuthRequired) {
                 credentialStore.clearHttpsToken(h)
             }
             null to op
@@ -114,13 +114,13 @@ class GitLabAccountManager(
     }
 
     fun refreshAccount(h: String = host): Pair<ConnectedAccount?, PrOpResult> {
-        if (!isConnected(h)) return null to PrOpResult.Error("Not connected")
+        if (!isConnected(h)) return null to com.quickgit.shared.models.PrOpResult.Error("Not connected")
         val result = api(h).getAuthenticatedUser()
         val user = result.getOrNull()
         return if (user != null) {
             ConnectedAccount(
                 user.username, user.name, user.email, user.avatarUrl, user.webUrl, h
-            ) to PrOpResult.Success
+            ) to com.quickgit.shared.models.PrOpResult.Success
         } else {
             null to result.toPrOpResult(h)
         }
@@ -133,14 +133,14 @@ class GitLabAccountManager(
         isPrivate: Boolean,
         h: String = host
     ): Pair<GitLabProject?, PrOpResult> {
-        if (!isConnected(h)) return null to PrOpResult.AuthRequired(h)
+        if (!isConnected(h)) return null to com.quickgit.shared.models.PrOpResult.AuthRequired(h)
         AppLog.i(TAG, "createProject: $name on $h private=$isPrivate")
         val result = api(h).createProject(name, description, isPrivate)
         return result.getOrNull() to result.toPrOpResult(h)
     }
 
     fun listProjects(h: String = host): Pair<List<GitLabProject>, PrOpResult> {
-        if (!isConnected(h)) return emptyList<GitLabProject>() to PrOpResult.AuthRequired(h)
+        if (!isConnected(h)) return emptyList<GitLabProject>() to com.quickgit.shared.models.PrOpResult.AuthRequired(h)
         val perPage = 50
         val all = mutableListOf<GitLabProject>()
         var page = 1
@@ -149,13 +149,13 @@ class GitLabAccountManager(
             val batch = result.getOrNull()
             if (batch == null) {
                 return if (page == 1) emptyList<GitLabProject>() to result.toPrOpResult(h)
-                else all to PrOpResult.Success
+                else all to com.quickgit.shared.models.PrOpResult.Success
             }
             all += batch
             if (batch.size < perPage || page >= 10) break
             page++
         }
-        return all to PrOpResult.Success
+        return all to com.quickgit.shared.models.PrOpResult.Success
     }
 
     fun listProjectsPage(
@@ -163,13 +163,13 @@ class GitLabAccountManager(
         perPage: Int = 100,
         h: String = host
     ): Triple<List<GitLabProject>, Boolean, PrOpResult> {
-        if (!isConnected(h)) return Triple(emptyList(), false, PrOpResult.AuthRequired(h))
+        if (!isConnected(h)) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(h))
         val result = api(h).listProjects(membership = true, perPage = perPage, page = page)
         val batch = result.getOrNull()
         return if (batch == null) {
             Triple(emptyList(), false, result.toPrOpResult(h))
         } else {
-            Triple(batch, batch.size >= perPage, PrOpResult.Success)
+            Triple(batch, batch.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
         }
     }
 
@@ -179,18 +179,18 @@ class GitLabAccountManager(
         perPage: Int = 100,
         h: String = host
     ): Triple<List<GitLabProject>, Boolean, PrOpResult> {
-        if (!isConnected(h)) return Triple(emptyList(), false, PrOpResult.AuthRequired(h))
+        if (!isConnected(h)) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(h))
         val result = api(h).searchProjects(query, perPage = perPage, page = page)
         val batch = result.getOrNull()
         return if (batch == null) {
             Triple(emptyList(), false, result.toPrOpResult(h))
         } else {
-            Triple(batch, batch.size >= perPage, PrOpResult.Success)
+            Triple(batch, batch.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
         }
     }
 
     fun searchProjects(query: String, h: String = host): Pair<List<GitLabProject>, PrOpResult> {
-        if (!isConnected(h)) return emptyList<GitLabProject>() to PrOpResult.AuthRequired(h)
+        if (!isConnected(h)) return emptyList<GitLabProject>() to com.quickgit.shared.models.PrOpResult.AuthRequired(h)
         val result = api(h).searchProjects(query)
         return (result.getOrNull() ?: emptyList()) to result.toPrOpResult(h)
     }
@@ -209,7 +209,7 @@ class GitLabAccountManager(
         perPage: Int = 100
     ): Triple<List<com.quickgit.app.data.gitlab.com.quickgit.shared.gitlab.GitLabApi.GitLabUserSummary>, Boolean, PrOpResult> {
         if (!isConnected(h)) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(h))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(h))
         }
         val result = api(h).searchUsers(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()

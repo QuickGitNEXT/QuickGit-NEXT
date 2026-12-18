@@ -60,8 +60,8 @@ fun CloneScreen(
 
     LaunchedEffect(state.result) {
         when (val r = state.result) {
-            is GitOpResult.Success -> { vm.consumeResult(); onCloned() }
-            is GitOpResult.AuthRequired -> { vm.consumeResult(); onNeedsAuth(r.remoteUrl) }
+            is com.quickgit.shared.models.GitOpResult.Success -> { vm.consumeResult(); onCloned() }
+            is com.quickgit.shared.models.GitOpResult.AuthRequired -> { vm.consumeResult(); onNeedsAuth(r.remoteUrl) }
             else -> {}
         }
     }
@@ -220,7 +220,7 @@ fun CloneScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Clone") }
 
-            val error = state.result as? GitOpResult.Error
+            val error = state.result as? com.quickgit.shared.models.GitOpResult.Error
             if (error != null) {
                 Spacer(Modifier.height(16.dp))
                 Text(error.message, color = MaterialTheme.colorScheme.error)

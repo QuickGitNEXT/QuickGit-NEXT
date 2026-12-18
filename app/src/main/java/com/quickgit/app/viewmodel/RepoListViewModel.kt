@@ -159,11 +159,11 @@ class RepoListViewModel(
             }
             _creating.value = false
             when (result) {
-                is com.quickgit.app.data.models.GitOpResult.Success -> {
+                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Success -> {
                     _statusMessage.value = "Created local repository '${name.trim()}' (branch main)"
                     refresh()
                 }
-                is com.quickgit.app.data.models.GitOpResult.Error -> {
+                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
                 else -> {
@@ -187,14 +187,14 @@ class RepoListViewModel(
             }
             _creating.value = false
             when (result) {
-                is PrOpResult.Success -> {
+                is com.quickgit.shared.models.PrOpResult.Success -> {
                     _statusMessage.value = "Created ${repo?.fullName ?: name.trim()} on GitHub"
                 }
-                is PrOpResult.AuthRequired -> {
+                is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     _authRequired.value = true
                     _errorMessage.value = "GitHub authentication required"
                 }
-                is PrOpResult.Error -> {
+                is com.quickgit.shared.models.PrOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
             }
@@ -220,15 +220,15 @@ class RepoListViewModel(
             }
             _creating.value = false
             when (result) {
-                is PrOpResult.Success -> {
+                is com.quickgit.shared.models.PrOpResult.Success -> {
                     _statusMessage.value =
                         "Created ${project?.pathWithNamespace ?: name.trim()} on GitLab"
                 }
-                is PrOpResult.AuthRequired -> {
+                is com.quickgit.shared.models.PrOpResult.AuthRequired -> {
                     _authRequired.value = true
                     _errorMessage.value = "GitLab authentication required"
                 }
-                is PrOpResult.Error -> {
+                is com.quickgit.shared.models.PrOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
             }
@@ -275,7 +275,7 @@ class RepoListViewModel(
                 repoManager.removeFromList(java.io.File(repo.localPath))
             }
             when (result) {
-                is com.quickgit.app.data.models.GitOpResult.Success -> {
+                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Success -> {
                     _statusMessage.value = if (wasExternal) {
                         "Removed '${repo.name}' from the list (files left on disk)"
                     } else {
@@ -283,7 +283,7 @@ class RepoListViewModel(
                     }
                     refresh()
                 }
-                is com.quickgit.app.data.models.GitOpResult.Error -> {
+                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
                 else -> refresh()

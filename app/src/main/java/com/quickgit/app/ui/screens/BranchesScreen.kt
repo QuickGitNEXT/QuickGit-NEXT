@@ -54,19 +54,19 @@ fun BranchesScreen(
             vm.consumeResult()
         }
         when (val r = state.lastResult) {
-            is GitOpResult.Error -> {
+            is com.quickgit.shared.models.GitOpResult.Error -> {
                 snackbarHost.showSnackbar(r.message)
                 vm.consumeResult()
             }
-            is GitOpResult.AuthRequired -> {
+            is com.quickgit.shared.models.GitOpResult.AuthRequired -> {
                 snackbarHost.showSnackbar("Auth required for ${r.remoteUrl}")
                 vm.consumeResult()
             }
-            is GitOpResult.Conflict -> {
+            is com.quickgit.shared.models.GitOpResult.Conflict -> {
                 snackbarHost.showSnackbar("Conflict: ${r.paths.joinToString()}")
                 vm.consumeResult()
             }
-            is GitOpResult.Success, is GitOpResult.UpToDate -> vm.consumeResult()
+            is com.quickgit.shared.models.GitOpResult.Success, is com.quickgit.shared.models.GitOpResult.UpToDate -> vm.consumeResult()
             null -> {}
         }
     }

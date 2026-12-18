@@ -37,8 +37,8 @@ fun MergeScreen(repoPath: String, vm: MergeViewModel, onBack: () -> Unit, onFini
 
     LaunchedEffect(state.lastResult) {
         when (val r = state.lastResult) {
-            is GitOpResult.Success -> { vm.consumeResult(); onFinished() }
-            is GitOpResult.Error -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
+            is com.quickgit.shared.models.GitOpResult.Success -> { vm.consumeResult(); onFinished() }
+            is com.quickgit.shared.models.GitOpResult.Error -> { snackbarHost.showSnackbar(r.message); vm.consumeResult() }
             else -> {}
         }
     }

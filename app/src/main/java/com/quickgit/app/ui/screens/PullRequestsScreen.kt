@@ -295,8 +295,8 @@ private fun PullRequestDetailContent(
                             vm.checkoutLocally { result ->
                                 scope.launch {
                                     val msg = when (result) {
-                                        is GitOpResult.Success -> "Checked out pr-${pr.number} locally"
-                                        is GitOpResult.Error -> result.message
+                                        is com.quickgit.shared.models.GitOpResult.Success -> "Checked out pr-${pr.number} locally"
+                                        is com.quickgit.shared.models.GitOpResult.Error -> result.message
                                         else -> "Checkout did not complete"
                                     }
                                     snackbarHost.showSnackbar(msg)

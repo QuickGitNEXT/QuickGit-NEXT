@@ -77,14 +77,14 @@ class GitHubAccountManager(
      */
     fun connect(token: String, preferredUsername: String? = null): Pair<ConnectedAccount?, PrOpResult> {
         val trimmed = token.trim()
-        if (trimmed.isBlank()) return null to PrOpResult.Error("Token is required")
+        if (trimmed.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("Token is required")
         AppLog.i(TAG, "connect: verifying token with GitHub")
         val provisionalUser = preferredUsername?.trim()?.ifBlank { null } ?: "x-access-token"
         // Temporarily store so api can use it for verification
         try {
             credentialStore.saveHttpsToken(host, provisionalUser, trimmed)
         } catch (e: Exception) {
-            return null to PrOpResult.Error(e.message ?: "Failed to save token", e)
+            return null to com.quickgit.shared.models.PrOpResult.Error(e.message ?: "Failed to save token", e)
         }
         val result = GitHubApi(trimmed).getAuthenticatedUser()
         val user = result.getOrNull()
@@ -107,10 +107,10 @@ class GitHubAccountManager(
                 ?.find { it.username.equals(user.login, true) }
                 ?.let { accountManager.setActiveAccount(it.id) }
             AppLog.i(TAG, "connect succeeded: ${user.login}")
-            ConnectedAccount(user.login, user.name, user.email, user.avatarUrl, user.htmlUrl) to PrOpResult.Success
+            ConnectedAccount(user.login, user.name, user.email, user.avatarUrl, user.htmlUrl) to com.quickgit.shared.models.PrOpResult.Success
         } else {
             val op = result.toPrOpResult(host)
-            if (op is PrOpResult.AuthRequired) {
+            if (op is com.quickgit.shared.models.PrOpResult.AuthRequired) {
                 credentialStore.clearHttpsToken(host)
             }
             null to op
@@ -137,7 +137,7 @@ class GitHubAccountManager(
 
     /** Re-verify the stored token and return the current user, or null if not connected / invalid. */
     fun refreshAccount(): Pair<ConnectedAccount?, PrOpResult> {
-        if (!isConnected()) return null to PrOpResult.Error("Not connected")
+        if (!isConnected()) return null to com.quickgit.shared.models.PrOpResult.Error("Not connected")
         val result = api.getAuthenticatedUser()
         val user = result.getOrNull()
         return if (user != null) {
@@ -158,7 +158,7 @@ class GitHubAccountManager(
                     )
                 }
             }
-            ConnectedAccount(user.login, user.name, user.email, user.avatarUrl, user.htmlUrl) to PrOpResult.Success
+            ConnectedAccount(user.login, user.name, user.email, user.avatarUrl, user.htmlUrl) to com.quickgit.shared.models.PrOpResult.Success
         } else {
             null to result.toPrOpResult(host)
         }
@@ -168,7 +168,7 @@ class GitHubAccountManager(
     fun listRepos(
         affiliation: String = "owner,collaborator,organization_member"
     ): Pair<List<GitHubRemoteRepo>, PrOpResult> {
-        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val perPage = 100
         val byId = linkedMapOf<Long, GitHubRemoteRepo>()
         var page = 1
@@ -177,7 +177,7 @@ class GitHubAccountManager(
             val batch = result.getOrNull()
             if (batch == null) {
                 return if (page == 1 && byId.isEmpty()) emptyList<GitHubRemoteRepo>() to result.toPrOpResult(host)
-                else byId.values.toList() to PrOpResult.Success
+                else byId.values.toList() to com.quickgit.shared.models.PrOpResult.Success
             }
             batch.forEach { byId[it.id] = it }
             if (batch.size < perPage || page >= 10) break // 10-page safety cap (1000 repos)
@@ -188,7 +188,7 @@ class GitHubAccountManager(
         mergeOrganizationRepos(byId)
         return byId.values
             .sortedByDescending { it.updatedAt }
-            .toList() to PrOpResult.Success
+            .toList() to com.quickgit.shared.models.PrOpResult.Success
     }
 
     /**
@@ -202,11 +202,11 @@ class GitHubAccountManager(
         perPage: Int = 100,
         affiliation: String = "owner,collaborator,organization_member"
     ): Triple<List<GitHubRemoteRepo>, Boolean, PrOpResult> {
-        if (!isConnected()) return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+        if (!isConnected()) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         val cacheKey = "userRepos:$affiliation:$perPage:$page"
         cacheGet(cacheKey)?.let { cached ->
             AppLog.i(TAG, "listReposPage cache hit page=$page size=${cached.size}")
-            return Triple(cached, cached.size >= perPage, PrOpResult.Success)
+            return Triple(cached, cached.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
         }
         val result = api.listUserRepos(affiliation = affiliation, perPage = perPage, page = page)
         val batch = result.getOrNull()
@@ -214,7 +214,7 @@ class GitHubAccountManager(
             return Triple(emptyList(), false, result.toPrOpResult(host))
         }
         cachePut(cacheKey, batch)
-        return Triple(batch, batch.size >= perPage, PrOpResult.Success)
+        return Triple(batch, batch.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
     }
 
     /**
@@ -222,22 +222,22 @@ class GitHubAccountManager(
      * can show the first personal page immediately. Cached ~2 minutes.
      */
     fun listOrganizationReposExtra(): Pair<List<GitHubRemoteRepo>, PrOpResult> {
-        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val existing = orgReposCache
         if (existing != null && System.currentTimeMillis() <= existing.expiresAtMs) {
             AppLog.i(TAG, "listOrganizationReposExtra cache hit size=${existing.repos.size}")
-            return existing.repos to PrOpResult.Success
+            return existing.repos to com.quickgit.shared.models.PrOpResult.Success
         }
         val byId = linkedMapOf<Long, GitHubRemoteRepo>()
         mergeOrganizationRepos(byId)
         val list = byId.values.sortedByDescending { it.updatedAt }.toList()
         orgReposCache = RepoCacheEntry(list, System.currentTimeMillis() + cacheTtlMs)
-        return list to PrOpResult.Success
+        return list to com.quickgit.shared.models.PrOpResult.Success
     }
 
     /** Organization logins the authenticated user belongs to (may be empty without read:org). */
     fun listOrganizations(): Pair<List<String>, PrOpResult> {
-        if (!isConnected()) return emptyList<String>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<String>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val orgs = mutableListOf<String>()
         var orgPage = 1
         while (orgPage <= 5) {
@@ -245,13 +245,13 @@ class GitHubAccountManager(
             val batch = orgResult.getOrNull()
             if (batch == null) {
                 return if (orgs.isEmpty()) emptyList<String>() to orgResult.toPrOpResult(host)
-                else orgs to PrOpResult.Success
+                else orgs to com.quickgit.shared.models.PrOpResult.Success
             }
             orgs += batch
             if (batch.size < 100) break
             orgPage++
         }
-        return orgs to PrOpResult.Success
+        return orgs to com.quickgit.shared.models.PrOpResult.Success
     }
 
     /**
@@ -263,12 +263,12 @@ class GitHubAccountManager(
         page: Int = 1,
         perPage: Int = 100
     ): Triple<List<GitHubRemoteRepo>, Boolean, PrOpResult> {
-        if (!isConnected()) return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+        if (!isConnected()) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         val o = org.trim()
-        if (o.isBlank()) return Triple(emptyList(), false, PrOpResult.Error("Organization is required"))
+        if (o.isBlank()) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.Error("Organization is required"))
         val cacheKey = "orgRepos:$o:$perPage:$page"
         cacheGet(cacheKey)?.let { cached ->
-            return Triple(cached, cached.size >= perPage, PrOpResult.Success)
+            return Triple(cached, cached.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
         }
         val result = api.listOrgRepos(o, type = "all", perPage = perPage, page = page)
         val batch = result.getOrNull()
@@ -276,7 +276,7 @@ class GitHubAccountManager(
             return Triple(emptyList(), false, result.toPrOpResult(host))
         }
         cachePut(cacheKey, batch)
-        return Triple(batch, batch.size >= perPage, PrOpResult.Success)
+        return Triple(batch, batch.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
     }
 
     /**
@@ -324,18 +324,18 @@ class GitHubAccountManager(
         page: Int = 1,
         perPage: Int = 100
     ): Triple<List<GitHubRemoteRepo>, Boolean, PrOpResult> {
-        if (!isConnected()) return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+        if (!isConnected()) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         // GitHub search API is not paged the same way for user repos; filter client-side from one page
         val (all, op) = searchRepos(query)
-        if (op !is PrOpResult.Success) return Triple(emptyList(), false, op)
+        if (op !is com.quickgit.shared.models.PrOpResult.Success) return Triple(emptyList(), false, op)
         val from = ((page - 1) * perPage).coerceAtLeast(0)
-        if (from >= all.size) return Triple(emptyList(), false, PrOpResult.Success)
+        if (from >= all.size) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.Success)
         val slice = all.drop(from).take(perPage)
-        return Triple(slice, from + slice.size < all.size, PrOpResult.Success)
+        return Triple(slice, from + slice.size < all.size, com.quickgit.shared.models.PrOpResult.Success)
     }
 
     fun searchRepos(query: String): Pair<List<GitHubRemoteRepo>, PrOpResult> {
-        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val login = storedUsername()
         if (query.isBlank()) {
             val (page, _, op) = listReposPage(page = 1, perPage = 100)
@@ -346,7 +346,7 @@ class GitHubAccountManager(
         // Fast path: filter first 2 pages of /user/repos (cached) — no full org walk.
         for (page in 1..2) {
             val (batch, hasMore, op) = listReposPage(page = page, perPage = 100)
-            if (op !is PrOpResult.Success && page == 1) return emptyList<GitHubRemoteRepo>() to op
+            if (op !is com.quickgit.shared.models.PrOpResult.Success && page == 1) return emptyList<GitHubRemoteRepo>() to op
             batch.filter {
                 it.name.lowercase().contains(q) ||
                     it.fullName.lowercase().contains(q) ||
@@ -362,7 +362,7 @@ class GitHubAccountManager(
                 .getOrNull().orEmpty()
             searchHits.forEach { byId[it.id] = it }
         }
-        return byId.values.sortedByDescending { it.updatedAt }.toList() to PrOpResult.Success
+        return byId.values.sortedByDescending { it.updatedAt }.toList() to com.quickgit.shared.models.PrOpResult.Success
     }
 
 
@@ -372,7 +372,7 @@ class GitHubAccountManager(
         perPage: Int = 30
     ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         }
         val result = api.listFollowers(login, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -386,7 +386,7 @@ class GitHubAccountManager(
         perPage: Int = 30
     ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         }
         val result = api.listFollowing(login, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -395,7 +395,7 @@ class GitHubAccountManager(
     }
 
     fun getUserProfile(login: String? = null): Pair<com.quickgit.shared.github.GitHubApi.GitHubUser?, PrOpResult> {
-        if (!isConnected()) return null to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return null to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val result = if (login.isNullOrBlank()) {
             api.getAuthenticatedUser()
         } else {
@@ -410,7 +410,7 @@ class GitHubAccountManager(
         perPage: Int = 100
     ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         }
         val result = api.searchUsers(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -424,7 +424,7 @@ class GitHubAccountManager(
         perPage: Int = 30
     ): Pair<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, PrOpResult> {
         if (!isConnected()) {
-            return emptyList<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
+            return emptyList<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         }
         val result = api.searchOrganizations(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -438,7 +438,7 @@ class GitHubAccountManager(
         perPage: Int = 30
     ): Triple<List<GitHubRemoteRepo>, Boolean, PrOpResult> {
         if (!isConnected()) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         }
         val result = api.searchRepositories(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -448,7 +448,7 @@ class GitHubAccountManager(
 
     /** Fetches every page of the user's public repos (GitHub paginates at 100/page). */
     fun listPublicRepos(login: String): Pair<List<GitHubRemoteRepo>, PrOpResult> {
-        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<GitHubRemoteRepo>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val perPage = 100
         val all = mutableListOf<GitHubRemoteRepo>()
         var page = 1
@@ -458,13 +458,13 @@ class GitHubAccountManager(
             if (batch == null) {
                 // First page failing is a real error; a later page failing just stops pagination.
                 return if (page == 1) emptyList<GitHubRemoteRepo>() to result.toPrOpResult(host)
-                else all to PrOpResult.Success
+                else all to com.quickgit.shared.models.PrOpResult.Success
             }
             all += batch
             if (batch.size < perPage || page >= 10) break // 10-page safety cap (1000 repos)
             page++
         }
-        return all to PrOpResult.Success
+        return all to com.quickgit.shared.models.PrOpResult.Success
     }
 
     /** Single page of public repos for [login] (100 by default). [page] is 1-based. Cached ~2 min. */
@@ -473,10 +473,10 @@ class GitHubAccountManager(
         page: Int = 1,
         perPage: Int = 100
     ): Triple<List<GitHubRemoteRepo>, Boolean, PrOpResult> {
-        if (!isConnected()) return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+        if (!isConnected()) return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         val cacheKey = "publicRepos:${login.lowercase()}:$perPage:$page"
         cacheGet(cacheKey)?.let { cached ->
-            return Triple(cached, cached.size >= perPage, PrOpResult.Success)
+            return Triple(cached, cached.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
         }
         val result = api.listPublicRepos(login, perPage = perPage, page = page)
         val batch = result.getOrNull()
@@ -484,7 +484,7 @@ class GitHubAccountManager(
             return Triple(emptyList(), false, result.toPrOpResult(host))
         }
         cachePut(cacheKey, batch)
-        return Triple(batch, batch.size >= perPage, PrOpResult.Success)
+        return Triple(batch, batch.size >= perPage, com.quickgit.shared.models.PrOpResult.Success)
     }
 
     /** Lists files/folders at a path in someone else's (or your own) repo, without cloning it. */
@@ -494,14 +494,14 @@ class GitHubAccountManager(
         path: String,
         ref: String
     ): Pair<List<com.quickgit.shared.github.GitHubApi.RemoteEntry>, PrOpResult> {
-        if (!isConnected()) return emptyList<com.quickgit.shared.github.GitHubApi.RemoteEntry>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<com.quickgit.shared.github.GitHubApi.RemoteEntry>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val result = api.getRepoContents(owner, repo, path, ref)
         return (result.getOrNull() ?: emptyList()) to result.toPrOpResult(host)
     }
 
     /** Branch names of someone else's (or your own) repo, without cloning it. */
     fun listRepoBranches(owner: String, repo: String): Pair<List<String>, PrOpResult> {
-        if (!isConnected()) return emptyList<String>() to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return emptyList<String>() to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val result = api.listRepoBranches(owner, repo)
         return (result.getOrNull() ?: emptyList()) to result.toPrOpResult(host)
     }
@@ -515,7 +515,7 @@ class GitHubAccountManager(
         perPage: Int
     ): Triple<List<com.quickgit.shared.github.GitHubApi.RemoteCommit>, Boolean, PrOpResult> {
         if (!isConnected()) {
-            return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
+            return Triple(emptyList(), false, com.quickgit.shared.models.PrOpResult.AuthRequired(host))
         }
         val result = api.listRepoCommits(owner, repo, branch, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -529,22 +529,22 @@ class GitHubAccountManager(
         path: String,
         ref: String
     ): Pair<String?, PrOpResult> {
-        if (!isConnected()) return null to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return null to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val result = api.getFileContent(owner, repo, path, ref)
         return result.getOrNull() to result.toPrOpResult(host)
     }
 
     /** Forks someone else's repo into the authenticated user's own account. */
     fun forkRepo(owner: String, repo: String): Pair<GitHubRemoteRepo?, PrOpResult> {
-        if (!isConnected()) return null to PrOpResult.AuthRequired(host)
+        if (!isConnected()) return null to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
         val result = api.forkRepo(owner, repo)
         return result.getOrNull() to result.toPrOpResult(host)
     }
 
     /** Creates a new repo owned by the authenticated user. */
     fun createRepo(name: String, description: String?, isPrivate: Boolean): Pair<GitHubRemoteRepo?, PrOpResult> {
-        if (!isConnected()) return null to PrOpResult.AuthRequired(host)
-        if (name.isBlank()) return null to PrOpResult.Error("Repo name is required")
+        if (!isConnected()) return null to com.quickgit.shared.models.PrOpResult.AuthRequired(host)
+        if (name.isBlank()) return null to com.quickgit.shared.models.PrOpResult.Error("Repo name is required")
         val result = api.createRepo(name.trim(), description, isPrivate)
         return result.getOrNull() to result.toPrOpResult(host)
     }
