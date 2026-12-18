@@ -15,6 +15,9 @@ import com.quickgit.app.data.ReleaseManager
 import com.quickgit.app.data.RepoManager
 import com.quickgit.app.data.WorkflowManager
 import com.quickgit.app.wear.WearSyncManager
+import com.quickgit.app.data.AppLog
+import com.quickgit.shared.log.SharedLog
+import com.quickgit.shared.log.SharedLogHub
 
 class QuickGitApp : Application() {
     lateinit var credentialStore: CredentialStore
@@ -45,6 +48,12 @@ class QuickGitApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        SharedLogHub.impl = object : SharedLog {
+            override fun i(tag: String, message: String) = AppLog.i(tag, message)
+            override fun w(tag: String, message: String) = AppLog.w(tag, message)
+            override fun e(tag: String, message: String, throwable: Throwable?) =
+                AppLog.e(tag, message, throwable)
+        }
         // Progress notifications need the channel before any clone/push starts.
         GitProgressNotifier.ensureChannel(this)
         credentialStore = CredentialStore(this)

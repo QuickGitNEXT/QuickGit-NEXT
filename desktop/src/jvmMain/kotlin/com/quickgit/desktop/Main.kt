@@ -28,6 +28,8 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.quickgit.desktop.data.AppLog
+import com.quickgit.shared.log.SharedLog
+import com.quickgit.shared.log.SharedLogHub
 import com.quickgit.desktop.data.DesktopAppUpdateConfig
 import com.quickgit.desktop.data.DesktopAppUpdateManager
 import com.quickgit.desktop.data.DesktopCredentialStore
@@ -92,6 +94,12 @@ private fun toggleWindowsWorkAreaMaximize(
 }
 
 fun bootstrap(args: Array<String> = emptyArray()) {
+    SharedLogHub.impl = object : SharedLog {
+        override fun i(tag: String, message: String) = AppLog.i(tag, message)
+        override fun w(tag: String, message: String) = AppLog.w(tag, message)
+        override fun e(tag: String, message: String, throwable: Throwable?) =
+            AppLog.e(tag, message, throwable)
+    }
     System.setProperty("awt.application.name", "QuickGitNEXT")
     System.setProperty("compose.application.name", "QuickGitNEXT")
     System.setProperty("apple.awt.application.name", "QuickGitNEXT")
