@@ -75,7 +75,7 @@ private fun toggleWindowsWorkAreaMaximize(
         if (prev != null && prev.width > 100 && prev.height > 100) {
             window.bounds = prev
         } else {
-            window.setSize(1280, 840)
+            window.setSize(1024, 680)
             window.setLocationRelativeTo(null)
         }
         restored[0] = null
@@ -95,16 +95,11 @@ fun bootstrap(args: Array<String> = emptyArray()) {
     System.setProperty("awt.application.name", "QuickGitNEXT")
     System.setProperty("compose.application.name", "QuickGitNEXT")
     System.setProperty("apple.awt.application.name", "QuickGitNEXT")
-    // Windows: native GPU path for Compose/Skia (Chromebook shell redraws tabs/menus often).
+    // Let Skiko pick the backend. Forcing DIRECT3D caused flicker on some Windows GPUs.
     runCatching {
         val os = System.getProperty("os.name").orEmpty().lowercase()
-        if (os.contains("win")) {
-            if (System.getProperty("skiko.renderApi") == null) {
-                System.setProperty("skiko.renderApi", "DIRECT3D")
-            }
-            if (System.getProperty("skiko.vsyncEnabled") == null) {
-                System.setProperty("skiko.vsyncEnabled", "true")
-            }
+        if (os.contains("win") && System.getProperty("skiko.vsyncEnabled") == null) {
+            System.setProperty("skiko.vsyncEnabled", "true")
         }
     }
     applyLinuxAppClassName("QuickGitNEXT")
@@ -123,7 +118,11 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             )
         }
 
-        val windowState = rememberWindowState(width = 1280.dp, height = 840.dp)
+        val windowState = rememberWindowState(
+            width = 1024.dp,
+            height = 680.dp,
+            placement = WindowPlacement.Floating
+        )
         var menuScreen by remember { mutableStateOf<DesktopScreen?>(null) }
         val appIcon = painterResource("icon.png")
         val isLinux = remember {
@@ -144,18 +143,19 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             undecorated = useCustomChrome,
             transparent = false
         ) {
-            // Allow half-screen and smaller laptops; content layouts adapt below this
-            // Half-screen / Aero Snap / tile-friendly: low minimum, no maximum, always resizable.
-            window.minimumSize = Dimension(400, 300)
-            window.maximumSize = Dimension(10000, 10000)
+            // Resizable + Aero Snap friendly. Do not fight OS placement in a LaunchedEffect
+            // (that caused flicker and broke half-screen snap on Windows).
+            window.minimumSize = Dimension(480, 360)
             window.isResizable = true
-            // Never stay always-on-top — that also blocks the auto-hide taskbar.
             window.isAlwaysOnTop = false
+            // Clear any bogus max size so the OS can tile/snap freely
+            runCatching { window.maximumSize = Dimension(Short.MAX_VALUE.toInt(), Short.MAX_VALUE.toInt()) }
+
             val windowsRestoredBounds = remember { arrayOf<Rectangle?>(null) }
             val toggleWinMax: () -> Unit = {
+                // Only the maximize *button* uses work-area bounds (taskbar gap).
+                // Leave WindowPlacement alone so Win+Left/Right snap keeps working.
                 if (isWindows) {
-                    // Avoid Compose Maximized on undecorated Windows (covers taskbar edge).
-                    windowState.placement = WindowPlacement.Floating
                     toggleWindowsWorkAreaMaximize(window, windowsRestoredBounds)
                 } else {
                     windowState.placement =
@@ -164,23 +164,14 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                         else WindowPlacement.Maximized
                 }
             }
-            // If something requests true Maximized (snap / OS), convert to work-area bounds.
-            LaunchedEffect(windowState.placement) {
-                if (isWindows && windowState.placement == WindowPlacement.Maximized) {
-                    windowState.placement = WindowPlacement.Floating
-                    val work = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-                    if (windowsRestoredBounds[0] == null) {
-                        windowsRestoredBounds[0] = Rectangle(window.bounds)
-                    }
-                    window.bounds = Rectangle(
-                        work.x,
-                        work.y,
-                        work.width,
-                        (work.height - 2).coerceAtLeast(400)
-                    )
-                }
-            }
+            // Ensure we start floating at the remembered size, not maximized.
             LaunchedEffect(Unit) {
+                windowState.placement = WindowPlacement.Floating
+                runCatching {
+                    if (window.width > 0 && window.height > 0) {
+                        window.setLocationRelativeTo(null)
+                    }
+                }
                 runCatching {
                     val stream = object {}.javaClass.getResourceAsStream("/icon.png")
                         ?: Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png")
@@ -328,10 +319,11 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onClose = ::exitApplication,
                                     onDrag = { dx, dy ->
                                         runCatching {
-                                            window.setLocation(
-                                                (window.x + dx).toInt(),
-                                                (window.y + dy).toInt()
-                                            )
+                                            val nx = window.x + dx.toInt()
+                                            val ny = window.y + dy.toInt()
+                                            if (nx != window.x || ny != window.y) {
+                                                window.setLocation(nx, ny)
+                                            }
                                         }
                                     }
                                 )
@@ -351,12 +343,14 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onWindowMinimize = if (useCustomChrome) ({ windowState.isMinimized = true }) else null,
                                     onWindowMaximize = if (useCustomChrome) toggleWinMax else null,
                                     onWindowClose = if (useCustomChrome) ({ exitApplication() }) else null,
+                                    // Manual drag only for chromebook chrome; avoid sub-pixel jitter.
                                     onWindowDrag = if (useCustomChrome) ({ dx, dy ->
                                         runCatching {
-                                            window.setLocation(
-                                                (window.x + dx).toInt(),
-                                                (window.y + dy).toInt()
-                                            )
+                                            val nx = window.x + dx.toInt()
+                                            val ny = window.y + dy.toInt()
+                                            if (nx != window.x || ny != window.y) {
+                                                window.setLocation(nx, ny)
+                                            }
                                         }
                                     }) else null,
                                     onScreenChanged = { menuScreen = it }
