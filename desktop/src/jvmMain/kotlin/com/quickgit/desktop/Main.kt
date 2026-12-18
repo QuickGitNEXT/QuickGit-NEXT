@@ -97,73 +97,92 @@ private fun toggleWindowsWorkAreaMaximize(
 }
 
 
-/** Work area (excludes taskbar) for the monitor under the pointer. */
-private fun workAreaAtPointer(): java.awt.Rectangle {
-    val mouse = java.awt.MouseInfo.getPointerInfo().location
+
+/** Work area for the monitor containing [anchor] (mouse or window center). */
+private fun workAreaFor(anchor: java.awt.Point): java.awt.Rectangle {
     val ge = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
     val device = ge.screenDevices.firstOrNull { sd ->
-        sd.defaultConfiguration.bounds.contains(mouse)
+        sd.defaultConfiguration.bounds.contains(anchor)
     } ?: ge.defaultScreenDevice
     val gc = device.defaultConfiguration
     val b = gc.bounds
     val insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc)
-    return java.awt.Rectangle(
-        b.x + insets.left,
-        b.y + insets.top,
-        (b.width - insets.left - insets.right).coerceAtLeast(400),
-        (b.height - insets.top - insets.bottom).coerceAtLeast(300)
-    )
+    // Some Linux WMs report zero insets; fall back to maximumWindowBounds when needed.
+    var x = b.x + insets.left
+    var y = b.y + insets.top
+    var w = b.width - insets.left - insets.right
+    var h = b.height - insets.top - insets.bottom
+    if (w < 200 || h < 200) {
+        val max = ge.maximumWindowBounds
+        x = max.x
+        y = max.y
+        w = max.width
+        h = max.height
+    }
+    return java.awt.Rectangle(x, y, w.coerceAtLeast(400), h.coerceAtLeast(300))
+}
+
+private fun workAreaAtPointer(): java.awt.Rectangle =
+    workAreaFor(java.awt.MouseInfo.getPointerInfo().location)
+
+private fun workAreaForWindow(window: java.awt.Window): java.awt.Rectangle {
+    val cx = window.x + window.width / 2
+    val cy = window.y + window.height / 2
+    return workAreaFor(java.awt.Point(cx, cy))
 }
 
 /** True when the window already fills half/full of a work area (snapped or max). */
-private fun isWindowSnapped(window: java.awt.Window, work: Rectangle = workAreaAtPointer()): Boolean {
+private fun isWindowSnapped(window: java.awt.Window, work: java.awt.Rectangle = workAreaForWindow(window)): Boolean {
+    fun near(a: Int, b: Int, tol: Int) = kotlin.math.abs(a - b) <= tol
     val halfW = work.width / 2
     val halfH = work.height / 2
-    fun near(a: Int, b: Int, tol: Int) = kotlin.math.abs(a - b) <= tol
-    val fillsWidth = near(window.width, work.width, 16) || near(window.width, halfW, 16)
-    val fillsHeight = near(window.height, work.height, 16) || near(window.height, halfH, 16)
-    return fillsWidth && fillsHeight &&
-        window.x <= work.x + work.width &&
-        window.y <= work.y + work.height
+    val fillsWidth = near(window.width, work.width, 24) || near(window.width, halfW, 24)
+    val fillsHeight = near(window.height, work.height, 24) || near(window.height, halfH, 24)
+    return fillsWidth && fillsHeight
 }
 
 /**
- * Aero-style snap for undecorated windows (OS snap does not run during setLocation drag).
- * Edge threshold in screen pixels.
+ * Snap undecorated window using **window edges** vs work area (not only cursor).
+ * Title-bar drag leaves the cursor mid-window, so mouse-only edge tests never fire.
  */
-private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 24) {
-    val mouse = MouseInfo.getPointerInfo().location
-    val work = workAreaAtPointer()
-    val nearLeft = mouse.x <= work.x + edgePx
-    val nearRight = mouse.x >= work.x + work.width - edgePx
-    val nearTop = mouse.y <= work.y + edgePx
-    val nearBottom = mouse.y >= work.y + work.height - edgePx
-    val midY = work.y + work.height / 2
-    val topHalf = mouse.y < midY
+private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 48) {
+    val work = workAreaForWindow(window)
+    val mouse = java.awt.MouseInfo.getPointerInfo().location
+    val wx = window.x
+    val wy = window.y
+    val wr = wx + window.width
+    val wb = wy + window.height
 
-    val gap = 2 // leave bottom gap for auto-hide taskbar when full height
+    // Window pushed into an edge OR cursor on an edge
+    val left = wx <= work.x + edgePx || mouse.x <= work.x + edgePx
+    val right = wr >= work.x + work.width - edgePx || mouse.x >= work.x + work.width - edgePx
+    val top = wy <= work.y + edgePx || mouse.y <= work.y + edgePx
+    val bottom = wb >= work.y + work.height - edgePx || mouse.y >= work.y + work.height - edgePx
+
+    val gap = 2
     fun apply(x: Int, y: Int, w: Int, h: Int) {
-        window.bounds = Rectangle(x, y, w.coerceAtLeast(320), h.coerceAtLeast(240))
+        window.bounds = java.awt.Rectangle(
+            x, y,
+            w.coerceAtLeast(320),
+            h.coerceAtLeast(240)
+        )
     }
 
     when {
-        // Corners → quarters
-        nearTop && nearLeft ->
+        top && left ->
             apply(work.x, work.y, work.width / 2, work.height / 2)
-        nearTop && nearRight ->
+        top && right ->
             apply(work.x + work.width / 2, work.y, work.width / 2, work.height / 2)
-        nearBottom && nearLeft ->
-            apply(work.x, work.y + work.height / 2, work.width / 2, work.height / 2 - gap)
-        nearBottom && nearRight ->
-            apply(work.x + work.width / 2, work.y + work.height / 2, work.width / 2, work.height / 2 - gap)
-        // Top edge → maximize to work area
-        nearTop ->
-            apply(work.x, work.y, work.width, work.height - gap)
-        // Sides → halves
-        nearLeft ->
-            apply(work.x, work.y, work.width / 2, work.height - gap)
-        nearRight ->
-            apply(work.x + work.width / 2, work.y, work.width / 2, work.height - gap)
+        bottom && left ->
+            apply(work.x, work.y + work.height / 2, work.width / 2, (work.height / 2 - gap).coerceAtLeast(240))
+        bottom && right ->
+            apply(work.x + work.width / 2, work.y + work.height / 2, work.width / 2, (work.height / 2 - gap).coerceAtLeast(240))
+        top ->
+            apply(work.x, work.y, work.width, (work.height - gap).coerceAtLeast(300))
+        left ->
+            apply(work.x, work.y, work.width / 2, (work.height - gap).coerceAtLeast(300))
+        right ->
+            apply(work.x + work.width / 2, work.y, work.width / 2, (work.height - gap).coerceAtLeast(300))
         else -> Unit
     }
 }
