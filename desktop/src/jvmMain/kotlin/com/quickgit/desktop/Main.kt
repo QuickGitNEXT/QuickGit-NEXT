@@ -55,6 +55,18 @@ fun bootstrap(args: Array<String> = emptyArray()) {
     System.setProperty("awt.application.name", "QuickGitNEXT")
     System.setProperty("compose.application.name", "QuickGitNEXT")
     System.setProperty("apple.awt.application.name", "QuickGitNEXT")
+    // Windows: native GPU path for Compose/Skia (Chromebook shell redraws tabs/menus often).
+    runCatching {
+        val os = System.getProperty("os.name").orEmpty().lowercase()
+        if (os.contains("win")) {
+            if (System.getProperty("skiko.renderApi") == null) {
+                System.setProperty("skiko.renderApi", "DIRECT3D")
+            }
+            if (System.getProperty("skiko.vsyncEnabled") == null) {
+                System.setProperty("skiko.vsyncEnabled", "true")
+            }
+        }
+    }
     applyLinuxAppClassName("QuickGitNEXT")
     application {
         System.getProperty("quickgitnext.version")?.let {

@@ -227,26 +227,32 @@ fun QuickGitDesktopApp(
         }
     }
 
-    val chromeDestinations = listOf(
-        DesktopChromeDest(Icons.Default.FolderOpen, "Repos", !homeIsDetail && popupScreen == null, { openHomeList() }),
-        DesktopChromeDest(Icons.Default.CloudDownload, "Clone", popupScreen == DesktopScreen.Clone, { navigate(DesktopScreen.Clone) }),
-        DesktopChromeDest(Icons.Default.TravelExplore, "Browse", popupScreen == DesktopScreen.BrowseAccount, { navigate(DesktopScreen.BrowseAccount) }),
-        DesktopChromeDest(Icons.Default.Search, "Search", popupScreen == DesktopScreen.UserSearch, { navigate(DesktopScreen.UserSearch) }),
-        DesktopChromeDest(Icons.Default.Person, "Profiles", popupScreen == DesktopScreen.Profile, { navigate(DesktopScreen.Profile) }),
-        DesktopChromeDest(Icons.Default.Settings, "Settings", popupScreen == DesktopScreen.Settings, { navigate(DesktopScreen.Settings) }),
-        DesktopChromeDest(Icons.Default.Info, "Logs", popupScreen == DesktopScreen.Logs, { navigate(DesktopScreen.Logs) }),
-        DesktopChromeDest(Icons.Default.VpnKey, "Credentials", popupScreen == DesktopScreen.Credentials, { navigate(DesktopScreen.Credentials) }),
-    )
-    val chromeSectionItems = if (homeIsDetail) listOf(
-        DesktopSectionItem(Icons.Default.Edit, "Changes"),
-        DesktopSectionItem(Icons.Default.Folder, "Files"),
-        DesktopSectionItem(Icons.Default.AccountTree, "Branches"),
-        DesktopSectionItem(Icons.Default.BugReport, "Issues"),
-        DesktopSectionItem(Icons.Default.CallMerge, "PRs"),
-        DesktopSectionItem(Icons.Default.PlayCircle, "Actions"),
-        DesktopSectionItem(Icons.Default.NewReleases, "Releases"),
-        DesktopSectionItem(Icons.Default.Description, "Wiki"),
-    ) else emptyList()
+    // Stable lists — avoid reallocating on every recomposition (Windows Chromebook shell).
+    val chromeDestinations = remember(homeIsDetail, popupScreen) {
+        listOf(
+            DesktopChromeDest(Icons.Default.FolderOpen, "Repos", !homeIsDetail && popupScreen == null, { openHomeList() }),
+            DesktopChromeDest(Icons.Default.CloudDownload, "Clone", popupScreen == DesktopScreen.Clone, { navigate(DesktopScreen.Clone) }),
+            DesktopChromeDest(Icons.Default.TravelExplore, "Browse", popupScreen == DesktopScreen.BrowseAccount, { navigate(DesktopScreen.BrowseAccount) }),
+            DesktopChromeDest(Icons.Default.Search, "Search", popupScreen == DesktopScreen.UserSearch, { navigate(DesktopScreen.UserSearch) }),
+            DesktopChromeDest(Icons.Default.Person, "Profiles", popupScreen == DesktopScreen.Profile, { navigate(DesktopScreen.Profile) }),
+            DesktopChromeDest(Icons.Default.Settings, "Settings", popupScreen == DesktopScreen.Settings, { navigate(DesktopScreen.Settings) }),
+            DesktopChromeDest(Icons.Default.Info, "Logs", popupScreen == DesktopScreen.Logs, { navigate(DesktopScreen.Logs) }),
+            DesktopChromeDest(Icons.Default.VpnKey, "Credentials", popupScreen == DesktopScreen.Credentials, { navigate(DesktopScreen.Credentials) }),
+        )
+    }
+    val chromeSectionItems = remember(homeIsDetail) {
+        if (!homeIsDetail) emptyList()
+        else listOf(
+            DesktopSectionItem(Icons.Default.Edit, "Changes"),
+            DesktopSectionItem(Icons.Default.Folder, "Files"),
+            DesktopSectionItem(Icons.Default.AccountTree, "Branches"),
+            DesktopSectionItem(Icons.Default.BugReport, "Issues"),
+            DesktopSectionItem(Icons.Default.CallMerge, "PRs"),
+            DesktopSectionItem(Icons.Default.PlayCircle, "Actions"),
+            DesktopSectionItem(Icons.Default.NewReleases, "Releases"),
+            DesktopSectionItem(Icons.Default.Description, "Wiki"),
+        )
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -278,7 +284,7 @@ fun QuickGitDesktopApp(
             }
             if (chromebookMode) {
                 DesktopChromebookShell(
-                    tabs = chromeTabs.toList(),
+                    tabs = chromeTabs,
                     activeTabId = chromeActiveTabId,
                     onSelectTab = { selectChromeTab(it) },
                     onCloseTab = { closeChromeTab(it) },
@@ -1485,12 +1491,20 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
     var editConflictPath by remember { mutableStateOf<String?>(null) }
     var editConflictText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    fun reload() {
+    fun reload(showSpinner: Boolean = true) {
         scope.launch {
-            loading = true
-            changes = withContext(Dispatchers.IO) { repoManager.getStatus(repoPath) }
-            isMerging = withContext(Dispatchers.IO) { repoManager.isMerging(repoPath) }
-            stashes = withContext(Dispatchers.IO) { repoManager.listStashes(repoPath) }
+            if (showSpinner) loading = true
+            val triple = withContext(Dispatchers.IO) {
+                // Single IO hop: status + merge state + stashes together
+                Triple(
+                    repoManager.getStatus(repoPath),
+                    repoManager.isMerging(repoPath),
+                    repoManager.listStashes(repoPath)
+                )
+            }
+            changes = triple.first
+            isMerging = triple.second
+            stashes = triple.third
             loading = false
         }
     }

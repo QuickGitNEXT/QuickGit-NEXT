@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +73,7 @@ fun DesktopChromebookShell(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val inRepoMenus = sectionItems.isNotEmpty()
+    val watermarkPainter = painterResource("icon.png")
 
     Column(modifier.fillMaxSize()) {
         Surface(
@@ -151,8 +153,9 @@ fun DesktopChromebookShell(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        if (menuOpen) {
                         DropdownMenu(
-                            expanded = menuOpen,
+                            expanded = true,
                             onDismissRequest = { menuOpen = false }
                         ) {
                             if (inRepoMenus) {
@@ -236,6 +239,7 @@ fun DesktopChromebookShell(
                                 }
                             }
                         }
+                        } // if (menuOpen)
                     }
 
                     // Optional frameless window controls
@@ -266,16 +270,16 @@ fun DesktopChromebookShell(
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             content()
-            // Actual QuickGitNEXT app logo as soft watermark (not a generic branch icon)
+            // App logo watermark — graphicsLayer alpha is cheaper on Skia/Windows
             Image(
-                painter = painterResource("icon.png"),
+                painter = watermarkPainter,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 24.dp)
-                    .size(104.dp)
-                    .alpha(0.12f)
+                    .size(96.dp)
+                    .graphicsLayer { alpha = 0.10f }
             )
         }
     }
