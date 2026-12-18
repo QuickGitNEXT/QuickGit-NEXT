@@ -110,7 +110,7 @@ class WorkflowManager(
         )
     }
 
-    private fun com.quickgit.shared.gitlab.com.quickgit.shared.gitlab.GitLabApi.PipelineJob.toJob(): WorkflowJob {
+    private fun com.quickgit.shared.gitlab.GitLabApi.PipelineJob.toJob(): WorkflowJob {
         val conclusion = when (status) {
             "success" -> "success"
             "failed" -> "failure"

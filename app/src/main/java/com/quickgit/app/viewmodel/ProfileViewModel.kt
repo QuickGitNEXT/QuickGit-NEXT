@@ -73,7 +73,7 @@ data class ProfileUiState(
     val loadingMoreRepos: Boolean = false,
     /** Followers / following list sheet (GitHub). */
     val peopleListTitle: String? = null,
-    val peopleList: List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary> = emptyList(),
+    val peopleList: List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary> = emptyList(),
     val peopleListLoading: Boolean = false,
     val peopleListError: String? = null,
     val peopleListHasMore: Boolean = false,

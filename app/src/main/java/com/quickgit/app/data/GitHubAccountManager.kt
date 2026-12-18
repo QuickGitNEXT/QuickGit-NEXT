@@ -370,7 +370,7 @@ class GitHubAccountManager(
         login: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -384,7 +384,7 @@ class GitHubAccountManager(
         login: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -408,7 +408,7 @@ class GitHubAccountManager(
         query: String,
         page: Int = 1,
         perPage: Int = 100
-    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -422,9 +422,9 @@ class GitHubAccountManager(
         query: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Pair<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, PrOpResult> {
+    ): Pair<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, PrOpResult> {
         if (!isConnected()) {
-            return emptyList<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
+            return emptyList<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
         }
         val result = api.searchOrganizations(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()

@@ -865,6 +865,66 @@ class GitHubApi(private val token: String?) {
      * Upload a binary asset to a release. Uses the uploads.github.com host.
      * [fileName] is the asset name; [contentType] defaults to application/octet-stream.
      */
+    /**
+     * Download a release asset to [dest]. Follows redirects; authenticates when a token is set
+     * (required for private repos). Returns the destination file on success.
+     */
+    fun downloadReleaseAsset(
+        owner: String,
+        repo: String,
+        asset: ReleaseAsset,
+        dest: java.io.File
+    ): Result<java.io.File> = runCatching {
+        val apiUrl = "https://api.github.com/repos/$owner/$repo/releases/assets/${asset.id}"
+        val url = URL(apiUrl)
+        val conn = url.openConnection() as HttpURLConnection
+        try {
+            conn.instanceFollowRedirects = true
+            conn.connectTimeout = 30_000
+            conn.readTimeout = 120_000
+            conn.setRequestProperty("Accept", "application/octet-stream")
+            conn.setRequestProperty("User-Agent", "QuickGitNEXT")
+            if (!token.isNullOrBlank()) {
+                conn.setRequestProperty("Authorization", "Bearer $token")
+            }
+            // Manual redirect loop (API may 302 to another host)
+            var current: HttpURLConnection = conn
+            var hops = 0
+            while (hops < 8) {
+                val code = current.responseCode
+                if (code in 300..399) {
+                    val loc = current.getHeaderField("Location")
+                        ?: throw IOException("Redirect without Location ($code)")
+                    current.disconnect()
+                    current = (URL(loc).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 30_000
+                        readTimeout = 120_000
+                        setRequestProperty("Accept", "application/octet-stream")
+                        setRequestProperty("User-Agent", "QuickGitNEXT")
+                        if (!token.isNullOrBlank()) {
+                            setRequestProperty("Authorization", "Bearer $token")
+                        }
+                    }
+                    hops++
+                    continue
+                }
+                if (code !in 200..299) {
+                    val err = current.errorStream?.bufferedReader()?.readText().orEmpty()
+                    throw IOException("Download failed HTTP $code: $err")
+                }
+                dest.parentFile?.mkdirs()
+                current.inputStream.use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+                return@runCatching dest
+            }
+            throw IOException("Too many redirects downloading asset ${asset.name}")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     fun uploadReleaseAsset(
         owner: String,
         repo: String,

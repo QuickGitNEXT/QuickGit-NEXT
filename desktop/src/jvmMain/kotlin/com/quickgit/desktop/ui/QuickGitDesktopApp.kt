@@ -6734,7 +6734,7 @@ fun ProfileScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var browseRepo by remember { mutableStateOf<GitHubRemoteRepo?>(null) }
     var peopleTitle by remember { mutableStateOf<String?>(null) }
-    var peopleList by remember { mutableStateOf<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
+    var peopleList by remember { mutableStateOf<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
     var peopleLoading by remember { mutableStateOf(false) }
     var peopleError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -7123,7 +7123,7 @@ fun UserSearchScreen(
     var query by remember { mutableStateOf("") }
     /** 0 = users, 1 = repositories, 2 = organizations */
     var searchMode by remember { mutableStateOf(0) }
-    var results by remember { mutableStateOf<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
+    var results by remember { mutableStateOf<List<com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
     var repoResults by remember { mutableStateOf<List<GitHubRemoteRepo>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }

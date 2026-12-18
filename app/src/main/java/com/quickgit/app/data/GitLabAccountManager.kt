@@ -207,7 +207,7 @@ class GitLabAccountManager(
         h: String = host,
         page: Int = 1,
         perPage: Int = 100
-    ): Triple<List<com.quickgit.app.data.gitlab.com.quickgit.shared.gitlab.com.quickgit.shared.gitlab.GitLabApi.GitLabUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.app.data.gitlab.com.quickgit.shared.gitlab.GitLabApi.GitLabUserSummary>, Boolean, PrOpResult> {
         if (!isConnected(h)) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(h))
         }
