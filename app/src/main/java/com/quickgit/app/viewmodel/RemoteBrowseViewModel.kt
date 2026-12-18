@@ -20,15 +20,15 @@ data class RemoteBrowseUiState(
     /** Branch the user is on. Commit history is listed for this branch. */
     val branch: String = "",
     /** Older commit being viewed, or null when viewing the latest code on [branch]. */
-    val pinnedCommit: GitHubApi.RemoteCommit? = null,
+    val pinnedCommit: com.quickgit.shared.github.GitHubApi.RemoteCommit? = null,
     val currentPath: String = "",
-    val entries: List<GitHubApi.RemoteEntry> = emptyList(),
+    val entries: List<com.quickgit.shared.github.GitHubApi.RemoteEntry> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
     val authRequired: Boolean = false,
     val branches: List<String> = emptyList(),
     val branchesLoading: Boolean = false,
-    val commits: List<GitHubApi.RemoteCommit> = emptyList(),
+    val commits: List<com.quickgit.shared.github.GitHubApi.RemoteCommit> = emptyList(),
     val commitsLoading: Boolean = false,
     val commitsLoadingMore: Boolean = false,
     val hasMoreCommits: Boolean = false
@@ -120,7 +120,7 @@ class RemoteBrowseViewModel(
     }
 
     /** View the code as it was at [commit]; keeps the current folder when it existed back then. */
-    fun viewCommit(commit: GitHubApi.RemoteCommit) {
+    fun viewCommit(commit: com.quickgit.shared.github.GitHubApi.RemoteCommit) {
         val s = _state.value
         if (s.pinnedCommit?.sha == commit.sha) return
         _state.value = s.copy(ref = commit.sha, pinnedCommit = commit)

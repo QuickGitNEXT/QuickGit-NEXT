@@ -256,7 +256,7 @@ fun RemoteBrowseScreen(
 @Composable
 private fun BranchBar(
     branch: String,
-    pinnedCommit: GitHubApi.RemoteCommit?,
+    pinnedCommit: com.quickgit.shared.github.GitHubApi.RemoteCommit?,
     onPickBranch: () -> Unit,
     onReturnToLatest: () -> Unit
 ) {
@@ -367,13 +367,13 @@ private fun BranchPickerDialog(
 @Composable
 private fun CommitsSheet(
     branch: String,
-    commits: List<GitHubApi.RemoteCommit>,
+    commits: List<com.quickgit.shared.github.GitHubApi.RemoteCommit>,
     loading: Boolean,
     loadingMore: Boolean,
     hasMore: Boolean,
     pinnedSha: String?,
     onViewLatest: () -> Unit,
-    onViewCommit: (GitHubApi.RemoteCommit) -> Unit,
+    onViewCommit: (com.quickgit.shared.github.GitHubApi.RemoteCommit) -> Unit,
     onLoadMore: () -> Unit,
     onDismiss: () -> Unit
 ) {

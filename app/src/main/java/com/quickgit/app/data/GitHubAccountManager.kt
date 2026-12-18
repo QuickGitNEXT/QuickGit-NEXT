@@ -370,7 +370,7 @@ class GitHubAccountManager(
         login: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Triple<List<GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -384,7 +384,7 @@ class GitHubAccountManager(
         login: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Triple<List<GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -394,7 +394,7 @@ class GitHubAccountManager(
         return Triple(batch, hasMore, result.toPrOpResult(host))
     }
 
-    fun getUserProfile(login: String? = null): Pair<GitHubApi.GitHubUser?, PrOpResult> {
+    fun getUserProfile(login: String? = null): Pair<com.quickgit.shared.github.GitHubApi.GitHubUser?, PrOpResult> {
         if (!isConnected()) return null to PrOpResult.AuthRequired(host)
         val result = if (login.isNullOrBlank()) {
             api.getAuthenticatedUser()
@@ -408,7 +408,7 @@ class GitHubAccountManager(
         query: String,
         page: Int = 1,
         perPage: Int = 100
-    ): Triple<List<GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }
@@ -422,9 +422,9 @@ class GitHubAccountManager(
         query: String,
         page: Int = 1,
         perPage: Int = 30
-    ): Pair<List<GitHubApi.GitHubUserSummary>, PrOpResult> {
+    ): Pair<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>, PrOpResult> {
         if (!isConnected()) {
-            return emptyList<GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
+            return emptyList<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>() to PrOpResult.AuthRequired(host)
         }
         val result = api.searchOrganizations(query, perPage = perPage, page = page)
         val batch = result.getOrNull() ?: emptyList()
@@ -493,8 +493,8 @@ class GitHubAccountManager(
         repo: String,
         path: String,
         ref: String
-    ): Pair<List<GitHubApi.RemoteEntry>, PrOpResult> {
-        if (!isConnected()) return emptyList<GitHubApi.RemoteEntry>() to PrOpResult.AuthRequired(host)
+    ): Pair<List<com.quickgit.shared.github.GitHubApi.RemoteEntry>, PrOpResult> {
+        if (!isConnected()) return emptyList<com.quickgit.shared.github.GitHubApi.RemoteEntry>() to PrOpResult.AuthRequired(host)
         val result = api.getRepoContents(owner, repo, path, ref)
         return (result.getOrNull() ?: emptyList()) to result.toPrOpResult(host)
     }
@@ -513,7 +513,7 @@ class GitHubAccountManager(
         branch: String,
         page: Int,
         perPage: Int
-    ): Triple<List<GitHubApi.RemoteCommit>, Boolean, PrOpResult> {
+    ): Triple<List<com.quickgit.shared.github.GitHubApi.RemoteCommit>, Boolean, PrOpResult> {
         if (!isConnected()) {
             return Triple(emptyList(), false, PrOpResult.AuthRequired(host))
         }

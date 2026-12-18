@@ -43,9 +43,9 @@ class IssueManager(private val repoManager: RepoManager, private val credentialS
     }
 
     /** Compatibility for callers that only need owner/repo (GitHub-shaped). */
-    fun ownerRepoFor(path: String): GitHubApi.OwnerRepo? {
+    fun ownerRepoFor(path: String): com.quickgit.shared.github.GitHubApi.OwnerRepo? {
         val p = projectFor(path) ?: return null
-        return GitHubApi.OwnerRepo(p.owner, p.repo)
+        return com.quickgit.shared.github.GitHubApi.OwnerRepo(p.owner, p.repo)
     }
 
     private fun githubApi(): GitHubApi = GitHubApi(credentialStore.getHttpsToken("github.com"))

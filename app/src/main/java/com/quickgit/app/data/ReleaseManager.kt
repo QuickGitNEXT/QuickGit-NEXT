@@ -16,7 +16,7 @@ class ReleaseManager(
 
     private val api: GitHubApi get() = GitHubApi(credentialStore.getHttpsToken(host))
 
-    fun ownerRepoFor(path: String): GitHubApi.OwnerRepo? {
+    fun ownerRepoFor(path: String): com.quickgit.shared.github.GitHubApi.OwnerRepo? {
         val remoteUrl = repoManager.openGit(path).use {
             it.repository.config.getString("remote", "origin", "url")
         }

@@ -55,9 +55,9 @@ class WorkflowManager(
         return null
     }
 
-    fun ownerRepoFor(path: String): GitHubApi.OwnerRepo? {
+    fun ownerRepoFor(path: String): com.quickgit.shared.github.GitHubApi.OwnerRepo? {
         val p = projectFor(path) ?: return null
-        return GitHubApi.OwnerRepo(p.owner, p.repo)
+        return com.quickgit.shared.github.GitHubApi.OwnerRepo(p.owner, p.repo)
     }
 
     private fun githubApi(): GitHubApi = GitHubApi(credentialStore.getHttpsToken("github.com"))
@@ -76,7 +76,7 @@ class WorkflowManager(
         else -> status
     }
 
-    private fun GitLabApi.Pipeline.toRun(): WorkflowRun {
+    private fun com.quickgit.shared.gitlab.GitLabApi.Pipeline.toRun(): WorkflowRun {
         val conclusion = when (status) {
             "success" -> "success"
             "failed", "canceled", "cancelled" -> if (status.startsWith("cancel")) "cancelled" else "failure"
@@ -110,7 +110,7 @@ class WorkflowManager(
         )
     }
 
-    private fun GitLabApi.PipelineJob.toJob(): WorkflowJob {
+    private fun com.quickgit.shared.gitlab.com.quickgit.shared.gitlab.GitLabApi.PipelineJob.toJob(): WorkflowJob {
         val conclusion = when (status) {
             "success" -> "success"
             "failed" -> "failure"
@@ -216,7 +216,7 @@ class WorkflowManager(
         val log = logResult.getOrNull()
         if (log == null) {
             val ex = logResult.exceptionOrNull()
-            if (ex is com.quickgit.app.data.github.GitHubApi.HttpStatusException && ex.code == 404) {
+            if (ex is com.quickgit.app.data.github.com.quickgit.shared.github.GitHubApi.HttpStatusException && ex.code == 404) {
                 AppLog.i(TAG, "getJobLog: logs not ready yet (HTTP 404) for job=$jobId — will retry while live")
                 return Triple(null, emptyList(), PrOpResult.Success)
             }

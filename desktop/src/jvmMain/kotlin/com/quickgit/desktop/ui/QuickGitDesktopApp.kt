@@ -4234,7 +4234,7 @@ fun IssuesTab(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var stateFilter by remember { mutableStateOf(IssueStateFilter.OPEN) }
-    var ownerRepo by remember { mutableStateOf<GitHubApi.OwnerRepo?>(null) }
+    var ownerRepo by remember { mutableStateOf<com.quickgit.shared.github.GitHubApi.OwnerRepo?>(null) }
     var showCreate by remember { mutableStateOf(false) }
     var detailIssue by remember { mutableStateOf<Issue?>(null) }
     var comments by remember { mutableStateOf<List<PrComment>>(emptyList()) }
@@ -4535,7 +4535,7 @@ fun PullRequestsTab(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var stateFilter by remember { mutableStateOf(PrStateFilter.OPEN) }
-    var ownerRepo by remember { mutableStateOf<GitHubApi.OwnerRepo?>(null) }
+    var ownerRepo by remember { mutableStateOf<com.quickgit.shared.github.GitHubApi.OwnerRepo?>(null) }
     var showCreate by remember { mutableStateOf(false) }
     var detailPr by remember { mutableStateOf<PullRequest?>(null) }
     var comments by remember { mutableStateOf<List<PrComment>>(emptyList()) }
@@ -4937,7 +4937,7 @@ fun WorkflowsTab(
     var error by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf(WorkflowRunFilter.ALL) }
     var selectedWorkflowId by remember { mutableStateOf<Long?>(null) }
-    var ownerRepo by remember { mutableStateOf<GitHubApi.OwnerRepo?>(null) }
+    var ownerRepo by remember { mutableStateOf<com.quickgit.shared.github.GitHubApi.OwnerRepo?>(null) }
     var detailRun by remember { mutableStateOf<WorkflowRun?>(null) }
     var jobs by remember { mutableStateOf<List<WorkflowJob>>(emptyList()) }
     var detailLoading by remember { mutableStateOf(false) }
@@ -5444,7 +5444,7 @@ fun ReleasesTab(
     var releases by remember { mutableStateOf<List<Release>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var ownerRepo by remember { mutableStateOf<GitHubApi.OwnerRepo?>(null) }
+    var ownerRepo by remember { mutableStateOf<com.quickgit.shared.github.GitHubApi.OwnerRepo?>(null) }
     var detail by remember { mutableStateOf<Release?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -6504,7 +6504,7 @@ fun RemoteCodeReaderDialog(
 ) {
     var path by remember { mutableStateOf("") }
     var ref by remember { mutableStateOf(defaultBranch.ifBlank { "main" }) }
-    var entries by remember { mutableStateOf<List<GitHubApi.RemoteEntry>>(emptyList()) }
+    var entries by remember { mutableStateOf<List<com.quickgit.shared.github.GitHubApi.RemoteEntry>>(emptyList()) }
     var fileContent by remember { mutableStateOf<String?>(null) }
     var fileName by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -6518,7 +6518,7 @@ fun RemoteCodeReaderDialog(
             val r = withContext(Dispatchers.IO) { githubApi.getRepoContents(owner, repo, p, ref) }
             r.fold(
                 onSuccess = {
-                    entries = it.sortedWith(compareBy<GitHubApi.RemoteEntry> { e -> e.type != "dir" }.thenBy { e -> e.name.lowercase() })
+                    entries = it.sortedWith(compareBy<com.quickgit.shared.github.GitHubApi.RemoteEntry> { e -> e.type != "dir" }.thenBy { e -> e.name.lowercase() })
                 },
                 onFailure = {
                     entries = emptyList()
@@ -6529,7 +6529,7 @@ fun RemoteCodeReaderDialog(
         }
     }
 
-    fun openFile(entry: GitHubApi.RemoteEntry) {
+    fun openFile(entry: com.quickgit.shared.github.GitHubApi.RemoteEntry) {
         scope.launch {
             loading = true
             val r = withContext(Dispatchers.IO) {
@@ -6734,7 +6734,7 @@ fun ProfileScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var browseRepo by remember { mutableStateOf<GitHubRemoteRepo?>(null) }
     var peopleTitle by remember { mutableStateOf<String?>(null) }
-    var peopleList by remember { mutableStateOf<List<GitHubApi.GitHubUserSummary>>(emptyList()) }
+    var peopleList by remember { mutableStateOf<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
     var peopleLoading by remember { mutableStateOf(false) }
     var peopleError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -7123,12 +7123,12 @@ fun UserSearchScreen(
     var query by remember { mutableStateOf("") }
     /** 0 = users, 1 = repositories, 2 = organizations */
     var searchMode by remember { mutableStateOf(0) }
-    var results by remember { mutableStateOf<List<GitHubApi.GitHubUserSummary>>(emptyList()) }
+    var results by remember { mutableStateOf<List<com.quickgit.shared.github.com.quickgit.shared.github.GitHubApi.GitHubUserSummary>>(emptyList()) }
     var repoResults by remember { mutableStateOf<List<GitHubRemoteRepo>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     var selectedLogin by remember { mutableStateOf<String?>(null) }
-    var profile by remember { mutableStateOf<GitHubApi.GitHubUser?>(null) }
+    var profile by remember { mutableStateOf<com.quickgit.shared.github.GitHubApi.GitHubUser?>(null) }
     var repos by remember { mutableStateOf<List<GitHubRemoteRepo>>(emptyList()) }
     var profileLoading by remember { mutableStateOf(false) }
     var loadingMoreRepos by remember { mutableStateOf(false) }
