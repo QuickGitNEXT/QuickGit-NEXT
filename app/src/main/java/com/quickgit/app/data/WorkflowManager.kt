@@ -216,7 +216,7 @@ class WorkflowManager(
         val log = logResult.getOrNull()
         if (log == null) {
             val ex = logResult.exceptionOrNull()
-            if (ex is com.quickgit.app.data.github.com.quickgit.shared.github.GitHubApi.HttpStatusException && ex.code == 404) {
+            if (ex is com.quickgit.shared.github.GitHubApi.HttpStatusException && ex.code == 404) {
                 AppLog.i(TAG, "getJobLog: logs not ready yet (HTTP 404) for job=$jobId — will retry while live")
                 return Triple(null, emptyList(), com.quickgit.shared.models.PrOpResult.Success)
             }
