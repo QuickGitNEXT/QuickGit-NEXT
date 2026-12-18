@@ -3,13 +3,13 @@ package com.quickgit.app.data
 import com.quickgit.app.data.github.GitHubApi
 import com.quickgit.app.data.github.toPrOpResult
 import com.quickgit.app.data.gitlab.GitLabApi
-import com.quickgit.app.data.models.GitLabNote
-import com.quickgit.app.data.models.GitOpResult
-import com.quickgit.app.data.models.MergeMethod
-import com.quickgit.app.data.models.MergeRequest
-import com.quickgit.app.data.models.PrComment
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.PullRequest
+import com.quickgit.shared.models.GitLabNote
+import com.quickgit.shared.models.GitOpResult
+import com.quickgit.shared.models.MergeMethod
+import com.quickgit.shared.models.MergeRequest
+import com.quickgit.shared.models.PrComment
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.PullRequest
 
 /**
  * Pull requests (GitHub) and merge requests (GitLab) for remotes, using the same HTTPS token

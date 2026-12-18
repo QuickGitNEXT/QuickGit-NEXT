@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.data.models.Issue
-import com.quickgit.app.data.models.IssueStateFilter
-import com.quickgit.app.data.models.PrComment
+import com.quickgit.shared.models.Issue
+import com.quickgit.shared.models.IssueStateFilter
+import com.quickgit.shared.models.PrComment
 import com.quickgit.app.ui.theme.GitGreen
 import com.quickgit.app.ui.theme.GitRed
 import com.quickgit.app.viewmodel.IssuesViewModel

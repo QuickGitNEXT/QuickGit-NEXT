@@ -3,8 +3,8 @@ package com.quickgit.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.ReleaseManager
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.Release
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.Release
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

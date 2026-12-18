@@ -37,7 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.quickgit.app.BuildConfig
 import com.quickgit.app.data.AccountManager
-import com.quickgit.app.data.models.RepoInfo
+import com.quickgit.shared.models.RepoInfo
 import com.quickgit.app.ui.adaptive.AdaptiveContent
 import com.quickgit.app.ui.components.AppBrandLogo
 import com.quickgit.app.ui.components.FloatingCircleIconButton

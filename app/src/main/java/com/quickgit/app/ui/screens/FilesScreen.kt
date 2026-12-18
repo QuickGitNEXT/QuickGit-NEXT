@@ -84,10 +84,10 @@ fun FilesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var createMenuExpanded by remember { mutableStateOf(false) }
     var showCreateDialog by remember { mutableStateOf(false) }
-    var entryToDelete by remember { mutableStateOf<com.quickgit.app.data.models.RepoEntry?>(null) }
-    var entryToRename by remember { mutableStateOf<com.quickgit.app.data.models.RepoEntry?>(null) }
+    var entryToDelete by remember { mutableStateOf<com.quickgit.shared.models.RepoEntry?>(null) }
+    var entryToRename by remember { mutableStateOf<com.quickgit.shared.models.RepoEntry?>(null) }
     var renameName by remember { mutableStateOf("") }
-    var entryToMove by remember { mutableStateOf<com.quickgit.app.data.models.RepoEntry?>(null) }
+    var entryToMove by remember { mutableStateOf<com.quickgit.shared.models.RepoEntry?>(null) }
     var moveDestDir by remember { mutableStateOf("") }
     var createFolderMode by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }

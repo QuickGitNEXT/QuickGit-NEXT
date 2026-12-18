@@ -3,8 +3,8 @@ package com.quickgit.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.CommitInfo
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.CommitInfo
+import com.quickgit.shared.models.GitOpResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +30,7 @@ data class HistoryUiState(
     val lastResult: GitOpResult? = null,
     /** Currently expanded commit for viewing its changes / tree. */
     val selectedCommitId: String? = null,
-    val selectedChanges: List<com.quickgit.app.data.models.CommitChange> = emptyList(),
+    val selectedChanges: List<com.quickgit.shared.models.CommitChange> = emptyList(),
     val changesLoading: Boolean = false,
     val parentCommitId: String? = null,
     /** Commit ids marked for multi cherry-pick (from another branch/remote). */

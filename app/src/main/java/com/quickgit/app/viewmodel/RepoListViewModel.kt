@@ -7,8 +7,8 @@ import com.quickgit.app.data.AccountManager
 import com.quickgit.app.data.GitHubAccountManager
 import com.quickgit.app.data.GitLabAccountManager
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.RepoInfo
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.RepoInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -159,11 +159,11 @@ class RepoListViewModel(
             }
             _creating.value = false
             when (result) {
-                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     _statusMessage.value = "Created local repository '${name.trim()}' (branch main)"
                     refresh()
                 }
-                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Error -> {
+                is com.quickgit.shared.models.GitOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
                 else -> {
@@ -275,7 +275,7 @@ class RepoListViewModel(
                 repoManager.removeFromList(java.io.File(repo.localPath))
             }
             when (result) {
-                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Success -> {
+                is com.quickgit.shared.models.GitOpResult.Success -> {
                     _statusMessage.value = if (wasExternal) {
                         "Removed '${repo.name}' from the list (files left on disk)"
                     } else {
@@ -283,7 +283,7 @@ class RepoListViewModel(
                     }
                     refresh()
                 }
-                is com.quickgit.app.data.models.com.quickgit.shared.models.GitOpResult.Error -> {
+                is com.quickgit.shared.models.GitOpResult.Error -> {
                     _errorMessage.value = result.message
                 }
                 else -> refresh()

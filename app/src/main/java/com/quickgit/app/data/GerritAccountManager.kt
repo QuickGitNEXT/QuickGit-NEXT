@@ -2,8 +2,8 @@ package com.quickgit.app.data
 
 import com.quickgit.app.data.gerrit.GerritApi
 import com.quickgit.app.data.gerrit.toPrOpResult
-import com.quickgit.app.data.models.GerritProject
-import com.quickgit.app.data.models.PrOpResult
+import com.quickgit.shared.models.GerritProject
+import com.quickgit.shared.models.PrOpResult
 
 /**
  * Connects a Gerrit host via username + HTTP password (Gerrit Settings → HTTP Credentials).

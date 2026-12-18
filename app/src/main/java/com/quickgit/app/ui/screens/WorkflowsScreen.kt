@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
-import com.quickgit.app.data.models.Workflow
-import com.quickgit.app.data.models.WorkflowAnnotation
-import com.quickgit.app.data.models.WorkflowJob
-import com.quickgit.app.data.models.WorkflowRun
-import com.quickgit.app.data.models.WorkflowRunFilter
-import com.quickgit.app.data.models.WorkflowStep
+import com.quickgit.shared.models.Workflow
+import com.quickgit.shared.models.WorkflowAnnotation
+import com.quickgit.shared.models.WorkflowJob
+import com.quickgit.shared.models.WorkflowRun
+import com.quickgit.shared.models.WorkflowRunFilter
+import com.quickgit.shared.models.WorkflowStep
 import com.quickgit.app.ui.theme.GitAmber
 import com.quickgit.app.ui.theme.GitGreen
 import com.quickgit.app.ui.theme.GitRed
@@ -298,7 +298,7 @@ fun WorkflowsScreen(
 
     showDispatch?.let { wf ->
         var inputDefs by remember(wf.id) {
-            mutableStateOf<List<com.quickgit.app.data.models.WorkflowInput>>(emptyList())
+            mutableStateOf<List<com.quickgit.shared.models.WorkflowInput>>(emptyList())
         }
         var branches by remember(wf.id) { mutableStateOf<List<String>>(emptyList()) }
         var inputsLoading by remember(wf.id) { mutableStateOf(true) }
@@ -993,7 +993,7 @@ private fun DispatchDialog(
     busy: Boolean,
     defaultRef: String,
     branches: List<String> = emptyList(),
-    inputDefs: List<com.quickgit.app.data.models.WorkflowInput> = emptyList(),
+    inputDefs: List<com.quickgit.shared.models.WorkflowInput> = emptyList(),
     onDismiss: () -> Unit,
     onDispatch: (ref: String, inputs: Map<String, String>) -> Unit
 ) {
@@ -1131,7 +1131,7 @@ private fun DispatchDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DispatchInputField(
-    def: com.quickgit.app.data.models.WorkflowInput,
+    def: com.quickgit.shared.models.WorkflowInput,
     value: String,
     onValueChange: (String) -> Unit
 ) {

@@ -3,8 +3,8 @@ package com.quickgit.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.FileChange
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.FileChange
+import com.quickgit.shared.models.GitOpResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

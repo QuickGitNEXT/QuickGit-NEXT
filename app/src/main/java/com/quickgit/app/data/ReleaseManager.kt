@@ -2,8 +2,8 @@ package com.quickgit.app.data
 
 import com.quickgit.app.data.github.GitHubApi
 import com.quickgit.app.data.github.toPrOpResult
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.Release
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.Release
 
 /**
  * GitHub Releases for github.com remotes, using the same HTTPS token as other GitHub API flows.
@@ -73,7 +73,7 @@ class ReleaseManager(
         fileName: String,
         bytes: ByteArray,
         contentType: String = "application/octet-stream"
-    ): Pair<com.quickgit.app.data.models.ReleaseAsset?, PrOpResult> {
+    ): Pair<com.quickgit.shared.models.ReleaseAsset?, PrOpResult> {
         val result = api.uploadReleaseAsset(owner, repo, releaseId, fileName, bytes, contentType)
         return result.getOrNull() to result.toPrOpResult(host)
     }

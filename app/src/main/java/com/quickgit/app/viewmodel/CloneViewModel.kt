@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.GitProgressNotifier
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.GitOpResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +26,7 @@ data class CloneUiState(
     val depth: Int = 1,
     val gerritConnected: Boolean = false,
     val gerritHost: String = "",
-    val gerritProjects: List<com.quickgit.app.data.models.GerritProject> = emptyList(),
+    val gerritProjects: List<com.quickgit.shared.models.GerritProject> = emptyList(),
     val gerritLoading: Boolean = false,
     val gerritError: String? = null,
     val showGerritBrowser: Boolean = false
@@ -83,8 +83,8 @@ class CloneViewModel(
                 gerritLoading = false,
                 gerritProjects = projects,
                 gerritError = when (result) {
-                    is com.quickgit.app.data.models.com.quickgit.shared.models.PrOpResult.Error -> result.message
-                    is com.quickgit.app.data.models.com.quickgit.shared.models.PrOpResult.AuthRequired ->
+                    is com.quickgit.shared.models.PrOpResult.Error -> result.message
+                    is com.quickgit.shared.models.PrOpResult.AuthRequired ->
                         "Auth failed for ${result.host}"
                     else -> null
                 }

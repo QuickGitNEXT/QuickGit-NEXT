@@ -13,11 +13,11 @@ import java.util.Locale
 import com.quickgit.app.data.github.GitHubApi
 import com.quickgit.app.data.github.toPrOpResult
 import com.quickgit.app.data.gitlab.GitLabApi
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.Workflow
-import com.quickgit.app.data.models.WorkflowJob
-import com.quickgit.app.data.models.WorkflowRun
-import com.quickgit.app.data.models.WorkflowStep
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.Workflow
+import com.quickgit.shared.models.WorkflowJob
+import com.quickgit.shared.models.WorkflowRun
+import com.quickgit.shared.models.WorkflowStep
 
 /**
  * GitHub Actions and GitLab CI pipelines, using the same HTTPS token as other API surfaces.
@@ -203,7 +203,7 @@ class WorkflowManager(
     fun getJobLog(
         ref: ProjectRef,
         jobId: Long
-    ): Triple<String?, List<com.quickgit.app.data.models.WorkflowAnnotation>, PrOpResult> {
+    ): Triple<String?, List<com.quickgit.shared.models.WorkflowAnnotation>, PrOpResult> {
         if (ref.isGitLab) {
             return Triple(
                 null,
@@ -249,7 +249,7 @@ class WorkflowManager(
         ref: ProjectRef,
         workflow: Workflow,
         branch: String = "main"
-    ): List<com.quickgit.app.data.models.WorkflowInput> {
+    ): List<com.quickgit.shared.models.WorkflowInput> {
         if (ref.isGitLab) return emptyList()
         return githubApi()
             .listWorkflowDispatchInputs(ref.owner, ref.repo, workflow.path, ref = branch)

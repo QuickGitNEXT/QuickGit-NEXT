@@ -3,10 +3,10 @@ package com.quickgit.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.IssueManager
-import com.quickgit.app.data.models.Issue
-import com.quickgit.app.data.models.IssueStateFilter
-import com.quickgit.app.data.models.PrComment
-import com.quickgit.app.data.models.PrOpResult
+import com.quickgit.shared.models.Issue
+import com.quickgit.shared.models.IssueStateFilter
+import com.quickgit.shared.models.PrComment
+import com.quickgit.shared.models.PrOpResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

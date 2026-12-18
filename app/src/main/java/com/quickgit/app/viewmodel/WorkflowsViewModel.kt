@@ -6,11 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.GitProgressNotifier
 import com.quickgit.app.data.WorkflowManager
-import com.quickgit.app.data.models.PrOpResult
-import com.quickgit.app.data.models.Workflow
-import com.quickgit.app.data.models.WorkflowJob
-import com.quickgit.app.data.models.WorkflowRun
-import com.quickgit.app.data.models.WorkflowRunFilter
+import com.quickgit.shared.models.PrOpResult
+import com.quickgit.shared.models.Workflow
+import com.quickgit.shared.models.WorkflowJob
+import com.quickgit.shared.models.WorkflowRun
+import com.quickgit.shared.models.WorkflowRunFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -42,7 +42,7 @@ data class WorkflowsUiState(
     val logJobId: Long? = null,
     val logJobName: String? = null,
     val logText: String? = null,
-    val logAnnotations: List<com.quickgit.app.data.models.WorkflowAnnotation> = emptyList(),
+    val logAnnotations: List<com.quickgit.shared.models.WorkflowAnnotation> = emptyList(),
     val logLoading: Boolean = false,
     /** True while auto-refreshing the open job log (job still running). */
     val logWatching: Boolean = false,
@@ -217,7 +217,7 @@ class WorkflowsViewModel(
         }
     }
 
-    suspend fun loadDispatchInputs(workflow: Workflow): List<com.quickgit.app.data.models.WorkflowInput> {
+    suspend fun loadDispatchInputs(workflow: Workflow): List<com.quickgit.shared.models.WorkflowInput> {
         val ref = project ?: return emptyList()
         return withContext(Dispatchers.IO) {
             workflowManager.listDispatchInputs(ref, workflow, branch = _state.value.defaultBranch)

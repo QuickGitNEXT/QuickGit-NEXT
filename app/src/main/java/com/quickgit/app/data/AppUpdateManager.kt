@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.quickgit.app.data.github.GitHubApi
-import com.quickgit.app.data.models.Release
-import com.quickgit.app.data.models.ReleaseAsset
+import com.quickgit.shared.models.Release
+import com.quickgit.shared.models.ReleaseAsset
 
 /**
  * Checks GitHub Releases for a newer QuickGitNEXT version and exposes a download

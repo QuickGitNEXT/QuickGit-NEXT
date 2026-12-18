@@ -2,8 +2,8 @@ package com.quickgit.app.data
 
 import com.quickgit.app.data.gitlab.GitLabApi
 import com.quickgit.app.data.gitlab.toPrOpResult
-import com.quickgit.app.data.models.GitLabProject
-import com.quickgit.app.data.models.PrOpResult
+import com.quickgit.shared.models.GitLabProject
+import com.quickgit.shared.models.PrOpResult
 
 /**
  * Connects a GitLab account (gitlab.com or self-hosted) via personal access token.

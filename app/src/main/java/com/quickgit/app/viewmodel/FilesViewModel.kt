@@ -4,7 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.RepoEntry
+import com.quickgit.shared.models.RepoEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -112,7 +112,7 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
         }
     }
 
-    fun deleteEntry(entry: com.quickgit.app.data.models.RepoEntry) {
+    fun deleteEntry(entry: com.quickgit.shared.models.RepoEntry) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -129,7 +129,7 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
         }
     }
 
-    fun renameEntry(entry: com.quickgit.app.data.models.RepoEntry, newName: String) {
+    fun renameEntry(entry: com.quickgit.shared.models.RepoEntry, newName: String) {
         viewModelScope.launch {
             try {
                 val newRel = withContext(Dispatchers.IO) {
@@ -148,7 +148,7 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
     /**
      * Move [entry] into [destDirRelative] ("" = repo root). Basename is preserved.
      */
-    fun moveEntry(entry: com.quickgit.app.data.models.RepoEntry, destDirRelative: String) {
+    fun moveEntry(entry: com.quickgit.shared.models.RepoEntry, destDirRelative: String) {
         viewModelScope.launch {
             try {
                 val newRel = withContext(Dispatchers.IO) {

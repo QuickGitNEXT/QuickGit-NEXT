@@ -1,7 +1,7 @@
 package com.quickgit.desktop.data
 
 import com.quickgit.desktop.data.gerrit.GerritApi
-import com.quickgit.desktop.data.models.GerritProject
+import com.quickgit.shared.models.GerritProject
 
 /**
  * Desktop Gerrit connection: username + HTTP password stored per host.

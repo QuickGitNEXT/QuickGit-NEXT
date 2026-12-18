@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.data.models.GitHubRemoteRepo
+import com.quickgit.shared.models.GitHubRemoteRepo
 import com.quickgit.app.ui.components.UserAvatar
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder

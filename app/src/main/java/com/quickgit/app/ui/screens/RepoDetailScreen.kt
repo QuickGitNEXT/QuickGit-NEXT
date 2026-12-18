@@ -26,9 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.data.models.ChangeType
-import com.quickgit.app.data.models.FileChange
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.ChangeType
+import com.quickgit.shared.models.FileChange
+import com.quickgit.shared.models.GitOpResult
 import com.quickgit.app.ui.adaptive.AdaptiveContent
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav

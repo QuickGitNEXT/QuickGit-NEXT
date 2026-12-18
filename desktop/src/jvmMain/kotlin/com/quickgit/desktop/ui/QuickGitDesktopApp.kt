@@ -51,8 +51,8 @@ import kotlinx.coroutines.Job
 import com.quickgit.desktop.data.*
 import com.quickgit.desktop.data.github.GitHubApi
 import com.quickgit.desktop.data.gitlab.GitLabApi
-import com.quickgit.desktop.data.models.WorkflowInput
-import com.quickgit.desktop.data.models.*
+import com.quickgit.shared.models.WorkflowInput
+import com.quickgit.shared.models.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -5676,7 +5676,7 @@ fun CloneScreen(
     val scope = rememberCoroutineScope()
     val gerrit = remember { com.quickgit.desktop.data.GerritAccountManager(credentialStore) }
     var showGerrit by remember { mutableStateOf(false) }
-    var gerritProjects by remember { mutableStateOf<List<com.quickgit.desktop.data.models.GerritProject>>(emptyList()) }
+    var gerritProjects by remember { mutableStateOf<List<com.quickgit.shared.models.GerritProject>>(emptyList()) }
     var gerritLoading by remember { mutableStateOf(false) }
     var gerritError by remember { mutableStateOf<String?>(null) }
     val gerritHost = gerrit.host

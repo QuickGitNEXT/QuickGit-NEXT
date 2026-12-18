@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.GitProgressNotifier
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.GitOpResult
-import com.quickgit.app.data.models.RepoStatus
+import com.quickgit.shared.models.GitOpResult
+import com.quickgit.shared.models.RepoStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

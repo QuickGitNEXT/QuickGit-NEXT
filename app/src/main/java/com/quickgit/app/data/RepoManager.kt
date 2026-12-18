@@ -9,7 +9,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
-import com.quickgit.app.data.models.*
+import com.quickgit.shared.models.*
 import org.eclipse.jgit.api.CreateBranchCommand
 import org.eclipse.jgit.storage.file.WindowCacheConfig
 import org.eclipse.jgit.api.Git
@@ -40,7 +40,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 class RepoManager(private val context: Context, private val credentialStore: CredentialStore) {
-    private val statusCache = StatusSnapshotCache<com.quickgit.app.data.models.RepoStatus>()
+    private val statusCache = StatusSnapshotCache<com.quickgit.shared.models.RepoStatus>()
 
 
     private val TAG = "RepoManager"
@@ -3402,7 +3402,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
      * List files changed by [commitId] relative to its first parent (or empty tree for root).
      * Used by History to show the commit's diff summary and open per-file diffs.
      */
-    fun listCommitChanges(path: String, commitId: String): List<com.quickgit.app.data.models.CommitChange> {
+    fun listCommitChanges(path: String, commitId: String): List<com.quickgit.shared.models.CommitChange> {
         openGit(path).use { git ->
             val repo = git.repository
             RevWalk(repo).use { walk ->
@@ -3434,7 +3434,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                                 org.eclipse.jgit.diff.DiffEntry.ChangeType.DELETE -> d.oldPath
                                 else -> d.newPath
                             }
-                            com.quickgit.app.data.models.CommitChange(
+                            com.quickgit.shared.models.CommitChange(
                                 path = pathStr,
                                 changeType = type,
                                 oldPath = if (d.changeType == org.eclipse.jgit.diff.DiffEntry.ChangeType.RENAME ||

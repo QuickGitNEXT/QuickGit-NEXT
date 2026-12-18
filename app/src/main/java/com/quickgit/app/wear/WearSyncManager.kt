@@ -8,7 +8,7 @@ import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.quickgit.app.data.RepoManager
-import com.quickgit.app.data.models.RepoInfo
+import com.quickgit.shared.models.RepoInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

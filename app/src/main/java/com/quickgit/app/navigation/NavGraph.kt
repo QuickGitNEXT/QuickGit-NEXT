@@ -52,7 +52,7 @@ import com.quickgit.app.BuildConfig
 import com.quickgit.app.QuickGitApp
 import com.quickgit.app.data.PhoneNavMode
 import com.quickgit.app.data.WideUiMode
-import com.quickgit.app.data.models.RepoInfo
+import com.quickgit.shared.models.RepoInfo
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
 import androidx.compose.runtime.CompositionLocalProvider

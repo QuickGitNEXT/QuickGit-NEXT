@@ -3,11 +3,11 @@ package com.quickgit.app.data
 import com.quickgit.app.data.github.GitHubApi
 import com.quickgit.app.data.github.toPrOpResult
 import com.quickgit.app.data.gitlab.GitLabApi
-import com.quickgit.app.data.models.GitLabIssue
-import com.quickgit.app.data.models.GitLabNote
-import com.quickgit.app.data.models.Issue
-import com.quickgit.app.data.models.PrComment
-import com.quickgit.app.data.models.PrOpResult
+import com.quickgit.shared.models.GitLabIssue
+import com.quickgit.shared.models.GitLabNote
+import com.quickgit.shared.models.Issue
+import com.quickgit.shared.models.PrComment
+import com.quickgit.shared.models.PrOpResult
 
 /**
  * Issues for GitHub and GitLab remotes, using the same HTTPS token as git operations.

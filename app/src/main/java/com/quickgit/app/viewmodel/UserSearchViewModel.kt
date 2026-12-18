@@ -6,8 +6,8 @@ import com.quickgit.app.data.GitHubAccountManager
 import com.quickgit.app.data.GitLabAccountManager
 import com.quickgit.app.data.github.GitHubApi
 import com.quickgit.app.data.gitlab.GitLabApi
-import com.quickgit.app.data.models.GitHubRemoteRepo
-import com.quickgit.app.data.models.PrOpResult
+import com.quickgit.shared.models.GitHubRemoteRepo
+import com.quickgit.shared.models.PrOpResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

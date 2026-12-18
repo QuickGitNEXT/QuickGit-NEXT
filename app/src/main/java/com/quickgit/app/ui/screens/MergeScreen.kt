@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.quickgit.app.data.models.FileChange
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.FileChange
+import com.quickgit.shared.models.GitOpResult
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.FloatingCircleIconButton

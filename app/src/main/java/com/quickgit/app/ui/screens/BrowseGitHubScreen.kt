@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.data.models.GerritProject
-import com.quickgit.app.data.models.GitHubRemoteRepo
-import com.quickgit.app.data.models.GitLabProject
-import com.quickgit.app.data.models.GitOpResult
+import com.quickgit.shared.models.GerritProject
+import com.quickgit.shared.models.GitHubRemoteRepo
+import com.quickgit.shared.models.GitLabProject
+import com.quickgit.shared.models.GitOpResult
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.FloatingCircleIconButton
