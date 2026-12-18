@@ -141,23 +141,25 @@ private fun isWindowSnapped(window: java.awt.Window, work: java.awt.Rectangle = 
     return fillsWidth && fillsHeight
 }
 
+
 /**
- * Snap undecorated window using **window edges** vs work area (not only cursor).
- * Title-bar drag leaves the cursor mid-window, so mouse-only edge tests never fire.
+ * Snap undecorated window using window edges vs work area.
+ * Corners use a *tight* threshold; left/right halves use a wider one so a
+ * normal top-of-screen window dragged left becomes a half, not a quarter.
  */
-private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 48) {
+private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 56) {
     val work = workAreaForWindow(window)
     val mouse = java.awt.MouseInfo.getPointerInfo().location
     val wx = window.x
     val wy = window.y
     val wr = wx + window.width
     val wb = wy + window.height
+    val cornerPx = 28 // only true corners → quarters
 
-    // Window pushed into an edge OR cursor on an edge
-    val left = wx <= work.x + edgePx || mouse.x <= work.x + edgePx
-    val right = wr >= work.x + work.width - edgePx || mouse.x >= work.x + work.width - edgePx
-    val top = wy <= work.y + edgePx || mouse.y <= work.y + edgePx
-    val bottom = wb >= work.y + work.height - edgePx || mouse.y >= work.y + work.height - edgePx
+    fun nearLeft(tol: Int) = wx <= work.x + tol || mouse.x <= work.x + tol
+    fun nearRight(tol: Int) = wr >= work.x + work.width - tol || mouse.x >= work.x + work.width - tol
+    fun nearTop(tol: Int) = wy <= work.y + tol || mouse.y <= work.y + tol
+    fun nearBottom(tol: Int) = wb >= work.y + work.height - tol || mouse.y >= work.y + work.height - tol
 
     val gap = 2
     fun apply(x: Int, y: Int, w: Int, h: Int) {
@@ -168,21 +170,37 @@ private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 48) {
         )
     }
 
+    val leftEdge = nearLeft(edgePx)
+    val rightEdge = nearRight(edgePx)
+    val topEdge = nearTop(edgePx)
+    val bottomEdge = nearBottom(edgePx)
+    val leftCorner = nearLeft(cornerPx)
+    val rightCorner = nearRight(cornerPx)
+    val topCorner = nearTop(cornerPx)
+    val bottomCorner = nearBottom(cornerPx)
+
     when {
-        top && left ->
+        // Tight corners only
+        topCorner && leftCorner ->
             apply(work.x, work.y, work.width / 2, work.height / 2)
-        top && right ->
+        topCorner && rightCorner ->
             apply(work.x + work.width / 2, work.y, work.width / 2, work.height / 2)
-        bottom && left ->
+        bottomCorner && leftCorner ->
             apply(work.x, work.y + work.height / 2, work.width / 2, (work.height / 2 - gap).coerceAtLeast(240))
-        bottom && right ->
-            apply(work.x + work.width / 2, work.y + work.height / 2, work.width / 2, (work.height / 2 - gap).coerceAtLeast(240))
-        top ->
-            apply(work.x, work.y, work.width, (work.height - gap).coerceAtLeast(300))
-        left ->
+        bottomCorner && rightCorner ->
+            apply(
+                work.x + work.width / 2,
+                work.y + work.height / 2,
+                work.width / 2,
+                (work.height / 2 - gap).coerceAtLeast(240)
+            )
+        // Halves before top-maximize so "near top of screen + left" still snaps left
+        leftEdge && !rightEdge ->
             apply(work.x, work.y, work.width / 2, (work.height - gap).coerceAtLeast(300))
-        right ->
+        rightEdge && !leftEdge ->
             apply(work.x + work.width / 2, work.y, work.width / 2, (work.height - gap).coerceAtLeast(300))
+        topEdge && !bottomEdge ->
+            apply(work.x, work.y, work.width, (work.height - gap).coerceAtLeast(300))
         else -> Unit
     }
 }
