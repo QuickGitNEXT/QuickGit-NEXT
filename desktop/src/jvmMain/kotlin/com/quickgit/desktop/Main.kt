@@ -52,6 +52,9 @@ import java.awt.GraphicsEnvironment
 import java.awt.MouseInfo
 import java.awt.Rectangle
 import java.awt.Toolkit
+import java.awt.AWTEvent
+import java.awt.event.AWTEventListener
+import java.awt.event.MouseEvent
 import java.net.URI
 
 /**
@@ -273,21 +276,46 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             runCatching { window.maximumSize = Dimension(Short.MAX_VALUE.toInt(), Short.MAX_VALUE.toInt()) }
 
             val windowsRestoredBounds = remember { arrayOf<Rectangle?>(null) }
-            // Absolute screen-pointer drag + Aero-style edge snap on release (undecorated).
+            // Global AWT drag (works even when the cursor leaves the title bar / window).
             val winDragOrigin = remember { intArrayOf(0, 0, 0, 0) } // winX, winY, mouseX, mouseY
             val floatingBounds = remember { arrayOf<Rectangle?>(null) }
+            val winDragActive = remember { booleanArrayOf(false) }
+            // Keep a stable listener reference for remove
+            val activeDragListener = remember { arrayOf<AWTEventListener?>(null) }
+            val endWinDrag: () -> Unit = {
+                runCatching {
+                    if (winDragActive[0]) {
+                        winDragActive[0] = false
+                        activeDragListener[0]?.let { listener ->
+                            Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
+                        }
+                        activeDragListener[0] = null
+                        snapUndecoratedWindow(window)
+                    }
+                }
+            }
+            val moveWinDrag: () -> Unit = {
+                // Fallback while cursor is still over Compose chrome
+                if (!winDragActive[0]) return
+                runCatching {
+                    val m = MouseInfo.getPointerInfo().location
+                    window.setLocation(
+                        winDragOrigin[0] + (m.x - winDragOrigin[2]),
+                        winDragOrigin[1] + (m.y - winDragOrigin[3])
+                    )
+                }
+            }
             val beginWinDrag: () -> Unit = {
                 runCatching {
                     val m = MouseInfo.getPointerInfo().location
                     val work = workAreaAtPointer()
-                    // If currently snapped/maxed, restore last floating size under the cursor (OS-like).
                     if (isWindowSnapped(window, work)) {
                         val fb = floatingBounds[0] ?: windowsRestoredBounds[0]
                             ?: Rectangle(0, 0, 1024, 680)
                         val w = fb.width.coerceIn(480, work.width)
                         val h = fb.height.coerceIn(360, work.height)
-                        val x = (m.x - w / 2).coerceIn(work.x, work.x + work.width - w)
-                        val y = (m.y - 24).coerceIn(work.y, work.y + work.height - h)
+                        val x = (m.x - w / 2).coerceIn(work.x - w / 3, work.x + work.width - w / 2)
+                        val y = (m.y - 24).coerceIn(work.y - 40, work.y + work.height - h / 2)
                         window.bounds = Rectangle(x, y, w, h)
                     } else {
                         floatingBounds[0] = Rectangle(window.bounds)
@@ -299,20 +327,34 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                     winDragOrigin[1] = window.y
                     winDragOrigin[2] = m.x
                     winDragOrigin[3] = m.y
+                    if (!winDragActive[0]) {
+                        winDragActive[0] = true
+                        val listener = AWTEventListener { event ->
+                            if (!winDragActive[0]) return@AWTEventListener
+                            when (event.id) {
+                                MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_MOVED -> {
+                                    if (event is MouseEvent && event.modifiersEx and MouseEvent.BUTTON1_DOWN_MASK == 0) {
+                                        endWinDrag()
+                                        return@AWTEventListener
+                                    }
+                                    runCatching {
+                                        val pos = MouseInfo.getPointerInfo().location
+                                        window.setLocation(
+                                            winDragOrigin[0] + (pos.x - winDragOrigin[2]),
+                                            winDragOrigin[1] + (pos.y - winDragOrigin[3])
+                                        )
+                                    }
+                                }
+                                MouseEvent.MOUSE_RELEASED -> endWinDrag()
+                            }
+                        }
+                        activeDragListener[0] = listener
+                        Toolkit.getDefaultToolkit().addAWTEventListener(
+                            listener,
+                            AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK
+                        )
+                    }
                 }
-            }
-            val moveWinDrag: () -> Unit = {
-                runCatching {
-                    val m = MouseInfo.getPointerInfo().location
-                    window.setLocation(
-                        winDragOrigin[0] + (m.x - winDragOrigin[2]),
-                        winDragOrigin[1] + (m.y - winDragOrigin[3])
-                    )
-                }
-            }
-            val endWinDrag: () -> Unit = {
-                // Edge snap for any undecorated chrome (Windows + Linux Chromebook / Ubuntu Studio).
-                runCatching { snapUndecoratedWindow(window) }
             }
             val toggleWinMax: () -> Unit = {
                 // Undecorated chrome (Windows or Linux Chromebook): work-area bounds, not OS Maximized.
