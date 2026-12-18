@@ -44,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Desktop
+import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
 import java.awt.Dimension
 import java.net.URI
 
@@ -51,6 +53,44 @@ import java.net.URI
  * Real application bootstrap. Invoked from the top-level [QuickGitNEXT] entry
  * so the process / WM_CLASS name is QuickGitNEXT on Linux.
  */
+
+/**
+ * Windows auto-hide taskbar needs the screen edge free. Undecorated
+ * [WindowPlacement.Maximized] often covers the full display and blocks the taskbar.
+ * Fit the window to the monitor work area and leave a 2px bottom gap instead.
+ */
+private fun toggleWindowsWorkAreaMaximize(
+    window: java.awt.Window,
+    restored: Array<Rectangle?>
+) {
+    val work = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val gap = 2
+    val nearlyMax =
+        window.x <= work.x + 4 &&
+            window.y <= work.y + 4 &&
+            window.width >= work.width - 8 &&
+            window.height >= work.height - gap - 8
+    if (nearlyMax) {
+        val prev = restored[0]
+        if (prev != null && prev.width > 100 && prev.height > 100) {
+            window.bounds = prev
+        } else {
+            window.setSize(1280, 840)
+            window.setLocationRelativeTo(null)
+        }
+        restored[0] = null
+    } else {
+        restored[0] = Rectangle(window.bounds)
+        // Leave bottom pixels so the auto-hide taskbar can receive edge mouse events
+        window.bounds = Rectangle(
+            work.x,
+            work.y,
+            work.width,
+            (work.height - gap).coerceAtLeast(400)
+        )
+    }
+}
+
 fun bootstrap(args: Array<String> = emptyArray()) {
     System.setProperty("awt.application.name", "QuickGitNEXT")
     System.setProperty("compose.application.name", "QuickGitNEXT")
@@ -107,6 +147,37 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             // Allow half-screen and smaller laptops; content layouts adapt below this
             window.minimumSize = Dimension(480, 360)
             window.isResizable = true
+            // Never stay always-on-top — that also blocks the auto-hide taskbar.
+            window.isAlwaysOnTop = false
+            val windowsRestoredBounds = remember { arrayOf<Rectangle?>(null) }
+            val toggleWinMax: () -> Unit = {
+                if (isWindows) {
+                    // Avoid Compose Maximized on undecorated Windows (covers taskbar edge).
+                    windowState.placement = WindowPlacement.Floating
+                    toggleWindowsWorkAreaMaximize(window, windowsRestoredBounds)
+                } else {
+                    windowState.placement =
+                        if (windowState.placement == WindowPlacement.Maximized)
+                            WindowPlacement.Floating
+                        else WindowPlacement.Maximized
+                }
+            }
+            // If something requests true Maximized (snap / OS), convert to work-area bounds.
+            LaunchedEffect(windowState.placement) {
+                if (isWindows && windowState.placement == WindowPlacement.Maximized) {
+                    windowState.placement = WindowPlacement.Floating
+                    val work = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+                    if (windowsRestoredBounds[0] == null) {
+                        windowsRestoredBounds[0] = Rectangle(window.bounds)
+                    }
+                    window.bounds = Rectangle(
+                        work.x,
+                        work.y,
+                        work.width,
+                        (work.height - 2).coerceAtLeast(400)
+                    )
+                }
+            }
             LaunchedEffect(Unit) {
                 runCatching {
                     val stream = object {}.javaClass.getResourceAsStream("/icon.png")
@@ -251,12 +322,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                 WindowsFluentTitleBar(
                                     title = "QuickGitNEXT",
                                     onMinimize = { windowState.isMinimized = true },
-                                    onMaximize = {
-                                        windowState.placement =
-                                            if (windowState.placement == WindowPlacement.Maximized)
-                                                WindowPlacement.Floating
-                                            else WindowPlacement.Maximized
-                                    },
+                                    onMaximize = toggleWinMax,
                                     onClose = ::exitApplication,
                                     onDrag = { dx, dy ->
                                         runCatching {
@@ -281,12 +347,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     updateManager = updateManager,
                                     externalScreen = menuScreen,
                                     onWindowMinimize = if (useCustomChrome) ({ windowState.isMinimized = true }) else null,
-                                    onWindowMaximize = if (useCustomChrome) ({
-                                        windowState.placement =
-                                            if (windowState.placement == WindowPlacement.Maximized)
-                                                WindowPlacement.Floating
-                                            else WindowPlacement.Maximized
-                                    }) else null,
+                                    onWindowMaximize = if (useCustomChrome) toggleWinMax else null,
                                     onWindowClose = if (useCustomChrome) ({ exitApplication() }) else null,
                                     onWindowDrag = if (useCustomChrome) ({ dx, dy ->
                                         runCatching {
