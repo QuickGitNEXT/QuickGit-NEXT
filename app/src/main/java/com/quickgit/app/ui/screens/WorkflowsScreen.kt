@@ -513,11 +513,15 @@ private fun RunDetailContent(
 
             InfoRow("Workflow", run.workflowName.ifBlank { run.name })
             InfoRow("Event", run.event)
-            if (!run.headBranch.isNullOrBlank()) InfoRow("Branch", run.headBranch)
-            if (!run.headSha.isNullOrBlank()) InfoRow("SHA", run.headSha.take(7))
-            if (!run.actorLogin.isNullOrBlank()) InfoRow("Triggered by", run.actorLogin)
+            val headBranch = run.headBranch
+            val headSha = run.headSha
+            val actorLogin = run.actorLogin
+            val runStartedAt = run.runStartedAt
+            if (!headBranch.isNullOrBlank()) InfoRow("Branch", headBranch)
+            if (!headSha.isNullOrBlank()) InfoRow("SHA", headSha.take(7))
+            if (!actorLogin.isNullOrBlank()) InfoRow("Triggered by", actorLogin)
             InfoRow("Attempt", run.runAttempt.toString())
-            if (!run.runStartedAt.isNullOrBlank()) InfoRow("Started", formatIso(run.runStartedAt))
+            if (!runStartedAt.isNullOrBlank()) InfoRow("Started", formatIso(runStartedAt))
             InfoRow("Updated", formatIso(run.updatedAt))
 
             Spacer(Modifier.height(20.dp))
@@ -836,9 +840,10 @@ private fun AnnotationCard(ann: WorkflowAnnotation) {
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
-                if (!ann.title.isNullOrBlank()) {
+                val annTitle = ann.title
+                if (!annTitle.isNullOrBlank()) {
                     Spacer(Modifier.width(8.dp))
-                    Text(ann.title, style = MaterialTheme.typography.labelMedium)
+                    Text(annTitle, style = MaterialTheme.typography.labelMedium)
                 }
             }
             if (!ann.path.isNullOrBlank()) {

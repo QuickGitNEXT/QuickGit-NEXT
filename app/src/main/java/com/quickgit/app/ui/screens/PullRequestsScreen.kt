@@ -274,13 +274,14 @@ private fun PullRequestDetailContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (!pr.body.isNullOrBlank()) {
+                val prBody = pr.body
+                if (!prBody.isNullOrBlank()) {
                     Spacer(Modifier.height(12.dp))
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = MaterialTheme.shapes.medium
                     ) {
-                        Text(pr.body, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                        Text(prBody, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

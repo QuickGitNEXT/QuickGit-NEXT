@@ -274,13 +274,14 @@ private fun IssueDetailContent(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                if (!issue.body.isNullOrBlank()) {
+                val issueBody = issue.body
+                if (!issueBody.isNullOrBlank()) {
                     Spacer(Modifier.height(12.dp))
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = MaterialTheme.shapes.medium
                     ) {
-                        Text(issue.body, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                        Text(issueBody, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

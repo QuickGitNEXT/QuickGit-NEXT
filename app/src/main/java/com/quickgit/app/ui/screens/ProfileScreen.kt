@@ -459,10 +459,11 @@ private fun ProfileRepoRow(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(repo.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                if (!repo.description.isNullOrBlank()) {
+                val repoDesc = repo.description
+                if (!repoDesc.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        repo.description,
+                        repoDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2
