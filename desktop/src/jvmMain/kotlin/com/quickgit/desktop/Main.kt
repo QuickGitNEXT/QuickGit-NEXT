@@ -46,10 +46,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Desktop
-import java.awt.GraphicsEnvironment
-import java.awt.Rectangle
 import java.awt.Dimension
+import java.awt.GraphicsConfiguration
+import java.awt.GraphicsEnvironment
 import java.awt.MouseInfo
+import java.awt.Rectangle
+import java.awt.Toolkit
 import java.net.URI
 
 /**
@@ -96,16 +98,16 @@ private fun toggleWindowsWorkAreaMaximize(
 
 
 /** Work area (excludes taskbar) for the monitor under the pointer. */
-private fun workAreaAtPointer(): Rectangle {
-    val mouse = MouseInfo.getPointerInfo().location
-    val ge = GraphicsEnvironment.getLocalGraphicsEnvironment()
+private fun workAreaAtPointer(): java.awt.Rectangle {
+    val mouse = java.awt.MouseInfo.getPointerInfo().location
+    val ge = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
     val device = ge.screenDevices.firstOrNull { sd ->
         sd.defaultConfiguration.bounds.contains(mouse)
     } ?: ge.defaultScreenDevice
-    val gc: GraphicsConfiguration = device.defaultConfiguration
+    val gc = device.defaultConfiguration
     val b = gc.bounds
-    val insets = Toolkit.getDefaultToolkit().getScreenInsets(gc)
-    return Rectangle(
+    val insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc)
+    return java.awt.Rectangle(
         b.x + insets.left,
         b.y + insets.top,
         (b.width - insets.left - insets.right).coerceAtLeast(400),
@@ -117,7 +119,7 @@ private fun workAreaAtPointer(): Rectangle {
 private fun isWindowSnapped(window: java.awt.Window, work: Rectangle = workAreaAtPointer()): Boolean {
     val halfW = work.width / 2
     val halfH = work.height / 2
-    val near = { a: Int, b: Int, tol: Int -> kotlin.math.abs(a - b) <= tol }
+    fun near(a: Int, b: Int, tol: Int) = kotlin.math.abs(a - b) <= tol
     val fillsWidth = near(window.width, work.width, 16) || near(window.width, halfW, 16)
     val fillsHeight = near(window.height, work.height, 16) || near(window.height, halfH, 16)
     return fillsWidth && fillsHeight &&
