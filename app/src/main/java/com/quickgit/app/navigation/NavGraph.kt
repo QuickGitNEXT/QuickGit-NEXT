@@ -199,8 +199,9 @@ fun QuickGitNavGraph() {
         chromeActiveTabId = tabId
         chromeRepoSection.deactivate()
         chromePageHeader.clear()
-        if (tab.path != null) {
-            navController.navigate(Dest.repoDetail(tab.path)) {
+        val tabPath = tab.path
+        if (tabPath != null) {
+            navController.navigate(Dest.repoDetail(tabPath)) {
                 launchSingleTop = true
                 popUpTo(Dest.REPO_LIST) { inclusive = false }
             }
