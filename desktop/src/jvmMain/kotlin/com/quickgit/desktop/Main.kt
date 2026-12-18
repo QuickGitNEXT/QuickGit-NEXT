@@ -94,6 +94,78 @@ private fun toggleWindowsWorkAreaMaximize(
     }
 }
 
+
+/** Work area (excludes taskbar) for the monitor under the pointer. */
+private fun workAreaAtPointer(): Rectangle {
+    val mouse = MouseInfo.getPointerInfo().location
+    val ge = GraphicsEnvironment.getLocalGraphicsEnvironment()
+    val device = ge.screenDevices.firstOrNull { sd ->
+        sd.defaultConfiguration.bounds.contains(mouse)
+    } ?: ge.defaultScreenDevice
+    val gc: GraphicsConfiguration = device.defaultConfiguration
+    val b = gc.bounds
+    val insets = Toolkit.getDefaultToolkit().getScreenInsets(gc)
+    return Rectangle(
+        b.x + insets.left,
+        b.y + insets.top,
+        (b.width - insets.left - insets.right).coerceAtLeast(400),
+        (b.height - insets.top - insets.bottom).coerceAtLeast(300)
+    )
+}
+
+/** True when the window already fills half/full of a work area (snapped or max). */
+private fun isWindowSnapped(window: java.awt.Window, work: Rectangle = workAreaAtPointer()): Boolean {
+    val halfW = work.width / 2
+    val halfH = work.height / 2
+    val near = { a: Int, b: Int, tol: Int -> kotlin.math.abs(a - b) <= tol }
+    val fillsWidth = near(window.width, work.width, 16) || near(window.width, halfW, 16)
+    val fillsHeight = near(window.height, work.height, 16) || near(window.height, halfH, 16)
+    return fillsWidth && fillsHeight &&
+        window.x <= work.x + work.width &&
+        window.y <= work.y + work.height
+}
+
+/**
+ * Aero-style snap for undecorated windows (OS snap does not run during setLocation drag).
+ * Edge threshold in screen pixels.
+ */
+private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 16) {
+    val mouse = MouseInfo.getPointerInfo().location
+    val work = workAreaAtPointer()
+    val nearLeft = mouse.x <= work.x + edgePx
+    val nearRight = mouse.x >= work.x + work.width - edgePx
+    val nearTop = mouse.y <= work.y + edgePx
+    val nearBottom = mouse.y >= work.y + work.height - edgePx
+    val midY = work.y + work.height / 2
+    val topHalf = mouse.y < midY
+
+    val gap = 2 // leave bottom gap for auto-hide taskbar when full height
+    fun apply(x: Int, y: Int, w: Int, h: Int) {
+        window.bounds = Rectangle(x, y, w.coerceAtLeast(320), h.coerceAtLeast(240))
+    }
+
+    when {
+        // Corners → quarters
+        nearTop && nearLeft ->
+            apply(work.x, work.y, work.width / 2, work.height / 2)
+        nearTop && nearRight ->
+            apply(work.x + work.width / 2, work.y, work.width / 2, work.height / 2)
+        nearBottom && nearLeft ->
+            apply(work.x, work.y + work.height / 2, work.width / 2, work.height / 2 - gap)
+        nearBottom && nearRight ->
+            apply(work.x + work.width / 2, work.y + work.height / 2, work.width / 2, work.height / 2 - gap)
+        // Top edge → maximize to work area
+        nearTop ->
+            apply(work.x, work.y, work.width, work.height - gap)
+        // Sides → halves
+        nearLeft ->
+            apply(work.x, work.y, work.width / 2, work.height - gap)
+        nearRight ->
+            apply(work.x + work.width / 2, work.y, work.width / 2, work.height - gap)
+        else -> Unit
+    }
+}
+
 fun bootstrap(args: Array<String> = emptyArray()) {
     SharedLogHub.impl = object : SharedLog {
         override fun d(tag: String, message: String) = AppLog.i(tag, message)
@@ -162,11 +234,28 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             runCatching { window.maximumSize = Dimension(Short.MAX_VALUE.toInt(), Short.MAX_VALUE.toInt()) }
 
             val windowsRestoredBounds = remember { arrayOf<Rectangle?>(null) }
-            // Absolute screen-pointer drag — avoids delta feedback when the window moves under the cursor
+            // Absolute screen-pointer drag + Aero-style edge snap on release (undecorated).
             val winDragOrigin = remember { intArrayOf(0, 0, 0, 0) } // winX, winY, mouseX, mouseY
+            val floatingBounds = remember { arrayOf<Rectangle?>(null) }
             val beginWinDrag: () -> Unit = {
                 runCatching {
                     val m = MouseInfo.getPointerInfo().location
+                    val work = workAreaAtPointer()
+                    // If currently snapped/maxed, restore last floating size under the cursor (OS-like).
+                    if (isWindowSnapped(window, work)) {
+                        val fb = floatingBounds[0] ?: windowsRestoredBounds[0]
+                            ?: Rectangle(0, 0, 1024, 680)
+                        val w = fb.width.coerceIn(480, work.width)
+                        val h = fb.height.coerceIn(360, work.height)
+                        val x = (m.x - w / 2).coerceIn(work.x, work.x + work.width - w)
+                        val y = (m.y - 24).coerceIn(work.y, work.y + work.height - h)
+                        window.bounds = Rectangle(x, y, w, h)
+                    } else {
+                        floatingBounds[0] = Rectangle(window.bounds)
+                        if (windowsRestoredBounds[0] == null) {
+                            windowsRestoredBounds[0] = Rectangle(window.bounds)
+                        }
+                    }
                     winDragOrigin[0] = window.x
                     winDragOrigin[1] = window.y
                     winDragOrigin[2] = m.x
@@ -180,6 +269,11 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                         winDragOrigin[0] + (m.x - winDragOrigin[2]),
                         winDragOrigin[1] + (m.y - winDragOrigin[3])
                     )
+                }
+            }
+            val endWinDrag: () -> Unit = {
+                runCatching {
+                    if (isWindows) snapUndecoratedWindow(window)
                 }
             }
             val toggleWinMax: () -> Unit = {
@@ -349,6 +443,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onClose = ::exitApplication,
                                     onDragStart = beginWinDrag,
                                     onDrag = { _, _ -> moveWinDrag() },
+                                    onDragEnd = endWinDrag,
                                 )
                             }
                             if ((isLinux || isWindows) && !chromebookMode) {
@@ -368,7 +463,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onWindowClose = if (useCustomChrome) ({ exitApplication() }) else null,
                                     onWindowDragStart = if (useCustomChrome) beginWinDrag else null,
                                     onWindowDragMove = if (useCustomChrome) moveWinDrag else null,
-                                    onWindowDragEnd = null,
+                                    onWindowDragEnd = if (useCustomChrome) endWinDrag else null,
                                     onScreenChanged = { menuScreen = it }
                                 )
                                 updatePrompt?.let { available ->
@@ -535,7 +630,8 @@ private fun WindowsFluentTitleBar(
     onMaximize: () -> Unit,
     onClose: () -> Unit,
     onDragStart: () -> Unit,
-    onDrag: (dx: Float, dy: Float) -> Unit
+    onDrag: (dx: Float, dy: Float) -> Unit,
+    onDragEnd: () -> Unit = {}
 ) {
     // Bind strictly to MaterialTheme so dark mode + accent apply immediately
     val scheme = MaterialTheme.colorScheme
@@ -548,6 +644,8 @@ private fun WindowsFluentTitleBar(
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragStart = { onDragStart() },
+                        onDragEnd = { onDragEnd() },
+                        onDragCancel = { onDragEnd() },
                         onDrag = { change, dragAmount ->
                             change.consume()
                             onDrag(dragAmount.x, dragAmount.y)
