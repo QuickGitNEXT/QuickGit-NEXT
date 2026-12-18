@@ -131,7 +131,7 @@ private fun isWindowSnapped(window: java.awt.Window, work: Rectangle = workAreaA
  * Aero-style snap for undecorated windows (OS snap does not run during setLocation drag).
  * Edge threshold in screen pixels.
  */
-private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 16) {
+private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 24) {
     val mouse = MouseInfo.getPointerInfo().location
     val work = workAreaAtPointer()
     val nearLeft = mouse.x <= work.x + edgePx
@@ -274,14 +274,12 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                 }
             }
             val endWinDrag: () -> Unit = {
-                runCatching {
-                    if (isWindows) snapUndecoratedWindow(window)
-                }
+                // Edge snap for any undecorated chrome (Windows + Linux Chromebook / Ubuntu Studio).
+                runCatching { snapUndecoratedWindow(window) }
             }
             val toggleWinMax: () -> Unit = {
-                // Only the maximize *button* uses work-area bounds (taskbar gap).
-                // Leave WindowPlacement alone so Win+Left/Right snap keeps working.
-                if (isWindows) {
+                // Undecorated chrome (Windows or Linux Chromebook): work-area bounds, not OS Maximized.
+                if (isWindows || chromebookMode) {
                     toggleWindowsWorkAreaMaximize(window, windowsRestoredBounds)
                 } else {
                     windowState.placement =
