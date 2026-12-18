@@ -22,6 +22,7 @@ kotlin {
         val jvmMain by getting {
             dependencies {
                 implementation(project(":git-core"))
+                implementation(project(":chrome-shell"))
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
                 implementation(compose.materialIconsExtended)

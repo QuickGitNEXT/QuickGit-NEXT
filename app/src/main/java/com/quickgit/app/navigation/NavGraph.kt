@@ -823,7 +823,7 @@ fun QuickGitNavGraph() {
                         Modifier
                     }
                 )
-                Column(chromeRootMod) {
+                Box(chromeRootMod) {
                     ChromeOsAppChrome(
                         destinations = chromeOsDefaultDestinations(
                             selectedRoute = currentRoute,
@@ -880,12 +880,8 @@ fun QuickGitNavGraph() {
                                 launchSingleTop = true
                                 popUpTo(Dest.REPO_LIST) { inclusive = false }
                             }
-                        }
-                    )
-                    ChromeOsContentWithWatermark(
-                        showWatermark = true,
-                        compactForTablet = compactChromeForTablet,
-                        modifier = Modifier.weight(1f).fillMaxSize()
+                        },
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         NavContent()
                     }
