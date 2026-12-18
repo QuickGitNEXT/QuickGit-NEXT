@@ -1,6 +1,7 @@
 package com.quickgit.desktop.data.models
 
-/** Re-export shared models (source of truth: com.quickgit.shared.models). */
+/** Bridge to shared models. */
+
 typealias AuthType = com.quickgit.shared.models.AuthType
 typealias BranchInfo = com.quickgit.shared.models.BranchInfo
 typealias ChangeType = com.quickgit.shared.models.ChangeType
