@@ -177,10 +177,13 @@ private fun snapUndecoratedWindow(window: java.awt.Window, edgePx: Int = 56) {
     val rightEdge = nearRight(edgePx)
     val topEdge = nearTop(edgePx)
     val bottomEdge = nearBottom(edgePx)
-    val leftCorner = nearLeft(cornerPx)
-    val rightCorner = nearRight(cornerPx)
-    val topCorner = nearTop(cornerPx)
-    val bottomCorner = nearBottom(cornerPx)
+    // Corners are decided by the pointer alone. Using the window edge here made any
+    // title-bar drag near the top of the screen count as a top corner, which turned a
+    // left/right half snap into a quarter snap.
+    val leftCorner = mouse.x <= work.x + cornerPx
+    val rightCorner = mouse.x >= work.x + work.width - cornerPx
+    val topCorner = mouse.y <= work.y + cornerPx
+    val bottomCorner = mouse.y >= work.y + work.height - cornerPx
 
     when {
         // Tight corners only
@@ -256,8 +259,15 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             System.getProperty("os.name").orEmpty().lowercase().contains("win")
         }
         val chromebookMode = remember { DesktopUiPrefs.isChromebookMode() }
-        // Custom Fluent title + menu on Windows; Chromebook shell is also undecorated
-        val useCustomChrome = chromebookMode || isWindows
+        // Custom (undecorated) chrome is only used where the app has to draw its own frame:
+        //  - Windows (Fluent title bar)
+        //  - a real ChromeOS/Crostini host
+        // On a normal Linux desktop (Ubuntu/GNOME, KDE, ...) the Chromebook *layout* stays
+        // on, but the window keeps its native frame. An undecorated X11 window has no WM
+        // frame, so Mutter/KWin edge-tiling (drag to left/right edge, Super+Left/Right)
+        // never engages and the app has to fake it with setLocation(), which is unreliable.
+        val useCustomChrome = isWindows ||
+            (chromebookMode && (!isLinux || DesktopUiPrefs.detectChromeOsHost()))
 
         Window(
             onCloseRequest = ::exitApplication,
@@ -359,7 +369,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             }
             val toggleWinMax: () -> Unit = {
                 // Undecorated chrome (Windows or Linux Chromebook): work-area bounds, not OS Maximized.
-                if (isWindows || chromebookMode) {
+                if (useCustomChrome) {
                     toggleWindowsWorkAreaMaximize(window, windowsRestoredBounds)
                 } else {
                     windowState.placement =
