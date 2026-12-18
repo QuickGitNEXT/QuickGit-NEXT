@@ -7644,7 +7644,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(8.dp))
         Text("Chromebook mode", style = MaterialTheme.typography.titleSmall)
         Text(
-            "Matches Android tablet Chromebook mode: browser tabs, Home + ☰ (repo sections in-repo, app destinations on list), no top nav chips, watermark. Auto enables on ChromeOS hosts.",
+            "Matches Android tablet Chromebook mode: browser tabs, Home + ☰, watermark. Default is On for all desktop platforms; set Never to use classic chrome.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -7675,7 +7675,7 @@ fun SettingsScreen(
             }
         }
         Text(
-            "Detected host Chromebook-like: ${com.quickgit.desktop.data.DesktopUiPrefs.detectChromeOsHost()} · active now: ${com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()}",
+            "Active now: ${com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()} (default On; restart after changing)",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -145,7 +145,9 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             transparent = false
         ) {
             // Allow half-screen and smaller laptops; content layouts adapt below this
-            window.minimumSize = Dimension(480, 360)
+            // Half-screen / Aero Snap / tile-friendly: low minimum, no maximum, always resizable.
+            window.minimumSize = Dimension(400, 300)
+            window.maximumSize = Dimension(10000, 10000)
             window.isResizable = true
             // Never stay always-on-top — that also blocks the auto-hide taskbar.
             window.isAlwaysOnTop = false

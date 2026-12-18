@@ -21,14 +21,18 @@ object DesktopUiPrefs {
         file.outputStream().use { props.store(it, "QuickGitNEXT UI prefs") }
     }
 
-    /** True when the user forced Chromebook chrome, or Auto + ChromeOS-like host. */
+    /**
+     * Chromebook shell active.
+     * Default is **on** for all desktop platforms (Windows / Linux / macOS).
+     * User can force off via Settings; Auto still prefers on unless never was chosen.
+     */
     fun isChromebookMode(): Boolean {
         when (props.getProperty("chromebook_mode")?.trim()?.lowercase()) {
             "1", "true", "yes", "on", "always" -> return true
             "0", "false", "no", "off", "never" -> return false
         }
-        // Auto (default): detect ChromeOS / Crostini / Borealis-style environments
-        return detectChromeOsHost()
+        // Auto / unset: Chromebook mode is the default desktop chrome
+        return true
     }
 
     fun setChromebookMode(enabled: Boolean?) {
@@ -40,7 +44,7 @@ object DesktopUiPrefs {
         save()
     }
 
-    /** null = Auto, true = always, false = never */
+    /** null = Auto (defaults on), true = always, false = never */
     fun chromebookModeSetting(): Boolean? {
         return when (props.getProperty("chromebook_mode")?.trim()?.lowercase()) {
             "1", "true", "yes", "on", "always" -> true
