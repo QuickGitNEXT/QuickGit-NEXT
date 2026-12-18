@@ -296,13 +296,14 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             }
             val moveWinDrag: () -> Unit = {
                 // Fallback while cursor is still over Compose chrome
-                if (!winDragActive[0]) return
-                runCatching {
-                    val m = MouseInfo.getPointerInfo().location
-                    window.setLocation(
-                        winDragOrigin[0] + (m.x - winDragOrigin[2]),
-                        winDragOrigin[1] + (m.y - winDragOrigin[3])
-                    )
+                if (winDragActive[0]) {
+                    runCatching {
+                        val m = MouseInfo.getPointerInfo().location
+                        window.setLocation(
+                            winDragOrigin[0] + (m.x - winDragOrigin[2]),
+                            winDragOrigin[1] + (m.y - winDragOrigin[3])
+                        )
+                    }
                 }
             }
             val beginWinDrag: () -> Unit = {
