@@ -95,6 +95,7 @@ private fun toggleWindowsWorkAreaMaximize(
 
 fun bootstrap(args: Array<String> = emptyArray()) {
     SharedLogHub.impl = object : SharedLog {
+        override fun d(tag: String, message: String) = AppLog.i(tag, message)
         override fun i(tag: String, message: String) = AppLog.i(tag, message)
         override fun w(tag: String, message: String) = AppLog.w(tag, message)
         override fun e(tag: String, message: String, throwable: Throwable?) =
