@@ -65,6 +65,7 @@ fun DesktopChromebookShell(
         onWindowMinimize = onWindowMinimize,
         onWindowMaximize = onWindowMaximize,
         onWindowClose = onWindowClose,
+        onWindowDrag = onWindowDrag,
         watermark = {
             Image(
                 painter = watermarkPainter,

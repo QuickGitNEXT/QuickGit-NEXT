@@ -1,6 +1,7 @@
 package com.quickgit.chrome
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -143,6 +145,8 @@ fun ChromebookShell(
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
     onWindowClose: (() -> Unit)? = null,
+    /** Drag undecorated window (desktop). Applied on empty chrome chrome area. */
+    onWindowDrag: ((dx: Float, dy: Float) -> Unit)? = null,
     /** Optional soft watermark drawn above [content]. */
     watermark: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -155,7 +159,18 @@ fun ChromebookShell(
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onWindowDrag != null) {
+                        Modifier.pointerInput(onWindowDrag) {
+                            detectDragGestures { change, dragAmount ->
+                                change.consume()
+                                onWindowDrag.invoke(dragAmount.x, dragAmount.y)
+                            }
+                        }
+                    } else Modifier
+                )
         ) {
             Column(Modifier.fillMaxWidth()) {
                 // Hardware Chromebook only: destination chips when not inside a repo workspace
