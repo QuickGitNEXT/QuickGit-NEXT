@@ -13,6 +13,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
@@ -263,16 +266,16 @@ fun DesktopChromebookShell(
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             content()
-            // Watermark on top of content (Android tablet Chromebook)
-            Icon(
-                Icons.Default.AccountTree,
+            // Actual QuickGitNEXT app logo as soft watermark (not a generic branch icon)
+            Image(
+                painter = painterResource("icon.png"),
                 contentDescription = null,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 24.dp)
                     .size(104.dp)
-                    .alpha(0.12f),
-                tint = MaterialTheme.colorScheme.onSurface
+                    .alpha(0.12f)
             )
         }
     }
