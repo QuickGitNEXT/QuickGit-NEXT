@@ -49,6 +49,7 @@ import java.awt.Desktop
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Dimension
+import java.awt.MouseInfo
 import java.net.URI
 
 /**
@@ -161,6 +162,26 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             runCatching { window.maximumSize = Dimension(Short.MAX_VALUE.toInt(), Short.MAX_VALUE.toInt()) }
 
             val windowsRestoredBounds = remember { arrayOf<Rectangle?>(null) }
+            // Absolute screen-pointer drag — avoids delta feedback when the window moves under the cursor
+            val winDragOrigin = remember { intArrayOf(0, 0, 0, 0) } // winX, winY, mouseX, mouseY
+            val beginWinDrag: () -> Unit = {
+                runCatching {
+                    val m = MouseInfo.getPointerInfo().location
+                    winDragOrigin[0] = window.x
+                    winDragOrigin[1] = window.y
+                    winDragOrigin[2] = m.x
+                    winDragOrigin[3] = m.y
+                }
+            }
+            val moveWinDrag: () -> Unit = {
+                runCatching {
+                    val m = MouseInfo.getPointerInfo().location
+                    window.setLocation(
+                        winDragOrigin[0] + (m.x - winDragOrigin[2]),
+                        winDragOrigin[1] + (m.y - winDragOrigin[3])
+                    )
+                }
+            }
             val toggleWinMax: () -> Unit = {
                 // Only the maximize *button* uses work-area bounds (taskbar gap).
                 // Leave WindowPlacement alone so Win+Left/Right snap keeps working.
@@ -326,15 +347,8 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onMinimize = { windowState.isMinimized = true },
                                     onMaximize = toggleWinMax,
                                     onClose = ::exitApplication,
-                                    onDrag = { dx, dy ->
-                                        runCatching {
-                                            val nx = window.x + dx.toInt()
-                                            val ny = window.y + dy.toInt()
-                                            if (nx != window.x || ny != window.y) {
-                                                window.setLocation(nx, ny)
-                                            }
-                                        }
-                                    }
+                                    onDragStart = beginWinDrag,
+                                    onDrag = { _, _ -> moveWinDrag() },
                                 )
                             }
                             if ((isLinux || isWindows) && !chromebookMode) {
@@ -352,16 +366,9 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onWindowMinimize = if (useCustomChrome) ({ windowState.isMinimized = true }) else null,
                                     onWindowMaximize = if (useCustomChrome) toggleWinMax else null,
                                     onWindowClose = if (useCustomChrome) ({ exitApplication() }) else null,
-                                    // Manual drag only for chromebook chrome; avoid sub-pixel jitter.
-                                    onWindowDrag = if (useCustomChrome) ({ dx, dy ->
-                                        runCatching {
-                                            val nx = window.x + dx.toInt()
-                                            val ny = window.y + dy.toInt()
-                                            if (nx != window.x || ny != window.y) {
-                                                window.setLocation(nx, ny)
-                                            }
-                                        }
-                                    }) else null,
+                                    onWindowDragStart = if (useCustomChrome) beginWinDrag else null,
+                                    onWindowDragMove = if (useCustomChrome) moveWinDrag else null,
+                                    onWindowDragEnd = null,
                                     onScreenChanged = { menuScreen = it }
                                 )
                                 updatePrompt?.let { available ->
@@ -527,6 +534,7 @@ private fun WindowsFluentTitleBar(
     onMinimize: () -> Unit,
     onMaximize: () -> Unit,
     onClose: () -> Unit,
+    onDragStart: () -> Unit,
     onDrag: (dx: Float, dy: Float) -> Unit
 ) {
     // Bind strictly to MaterialTheme so dark mode + accent apply immediately
@@ -538,10 +546,13 @@ private fun WindowsFluentTitleBar(
                 .height(40.dp)
                 .background(scheme.surfaceContainer)
                 .pointerInput(Unit) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        onDrag(dragAmount.x, dragAmount.y)
-                    }
+                    detectDragGestures(
+                        onDragStart = { onDragStart() },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onDrag(dragAmount.x, dragAmount.y)
+                        }
+                    )
                 }
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically

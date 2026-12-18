@@ -145,8 +145,13 @@ fun ChromebookShell(
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
     onWindowClose: (() -> Unit)? = null,
-    /** Drag undecorated window (desktop). Applied on empty chrome chrome area. */
-    onWindowDrag: ((dx: Float, dy: Float) -> Unit)? = null,
+    /**
+     * Undecorated window drag (desktop). Prefer start/move over delta-based drag:
+     * moving the window under the cursor makes Compose deltas oscillate ("seizure").
+     */
+    onWindowDragStart: (() -> Unit)? = null,
+    onWindowDragMove: (() -> Unit)? = null,
+    onWindowDragEnd: (() -> Unit)? = null,
     /** Optional soft watermark drawn above [content]. */
     watermark: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -162,12 +167,17 @@ fun ChromebookShell(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (onWindowDrag != null) {
-                        Modifier.pointerInput(onWindowDrag) {
-                            detectDragGestures { change, dragAmount ->
-                                change.consume()
-                                onWindowDrag.invoke(dragAmount.x, dragAmount.y)
-                            }
+                    if (onWindowDragStart != null && onWindowDragMove != null) {
+                        Modifier.pointerInput(onWindowDragStart, onWindowDragMove, onWindowDragEnd) {
+                            detectDragGestures(
+                                onDragStart = { onWindowDragStart.invoke() },
+                                onDragEnd = { onWindowDragEnd?.invoke() },
+                                onDragCancel = { onWindowDragEnd?.invoke() },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    onWindowDragMove.invoke()
+                                }
+                            )
                         }
                     } else Modifier
                 )

@@ -92,7 +92,9 @@ fun QuickGitDesktopApp(
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
     onWindowClose: (() -> Unit)? = null,
-    onWindowDrag: ((Float, Float) -> Unit)? = null
+    onWindowDragStart: (() -> Unit)? = null,
+    onWindowDragMove: (() -> Unit)? = null,
+    onWindowDragEnd: (() -> Unit)? = null
 ) {
     // Home is always the repository workspace (list or open repo detail).
     // Every other destination opens as an in-app popup window with a Close button.
@@ -298,7 +300,9 @@ fun QuickGitDesktopApp(
                     onWindowMinimize = onWindowMinimize,
                     onWindowMaximize = onWindowMaximize,
                     onWindowClose = onWindowClose,
-                    onWindowDrag = onWindowDrag
+                    onWindowDragStart = onWindowDragStart,
+                    onWindowDragMove = onWindowDragMove,
+                    onWindowDragEnd = onWindowDragEnd
                 ) {
                     homeContent()
                 }

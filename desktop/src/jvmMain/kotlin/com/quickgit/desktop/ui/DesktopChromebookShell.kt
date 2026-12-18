@@ -45,7 +45,9 @@ fun DesktopChromebookShell(
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
     onWindowClose: (() -> Unit)? = null,
-    onWindowDrag: ((dx: Float, dy: Float) -> Unit)? = null,
+    onWindowDragStart: (() -> Unit)? = null,
+    onWindowDragMove: (() -> Unit)? = null,
+    onWindowDragEnd: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val watermarkPainter = painterResource("icon.png")
@@ -65,7 +67,9 @@ fun DesktopChromebookShell(
         onWindowMinimize = onWindowMinimize,
         onWindowMaximize = onWindowMaximize,
         onWindowClose = onWindowClose,
-        onWindowDrag = onWindowDrag,
+        onWindowDragStart = onWindowDragStart,
+        onWindowDragMove = onWindowDragMove,
+        onWindowDragEnd = onWindowDragEnd,
         watermark = {
             Image(
                 painter = watermarkPainter,
