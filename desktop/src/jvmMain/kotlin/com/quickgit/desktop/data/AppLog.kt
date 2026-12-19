@@ -91,9 +91,29 @@ object AppLog {
         _entries.value.joinToString("\n") { it.formattedLine }
     }
 
-    fun saveToFile(target: File): Result<File> = runCatching {
+    /**
+     * Prefer the on-disk session log (~/.config/quickgitnext/app.log) so "download full
+     * logs" matches Android's export of everything recorded, not only the ring buffer.
+     * Falls back to the in-memory buffer when the file is missing or unreadable.
+     */
+    fun fullLogText(): String {
+        return try {
+            if (logFile.isFile && logFile.length() > 0L) {
+                logFile.readText()
+            } else {
+                dumpText()
+            }
+        } catch (_: Exception) {
+            dumpText()
+        }
+    }
+
+    fun logFilePath(): File = logFile
+
+    fun saveToFile(target: File, fullDiskLog: Boolean = true): Result<File> = runCatching {
         target.parentFile?.mkdirs()
-        target.writeText(dumpText())
+        val text = if (fullDiskLog) fullLogText() else dumpText()
+        target.writeText(text)
         target
     }
 

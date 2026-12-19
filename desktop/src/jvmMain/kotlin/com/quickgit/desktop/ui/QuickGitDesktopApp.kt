@@ -8123,6 +8123,7 @@ fun LogsScreen(onMessage: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf("") }
     var autoScroll by remember { mutableStateOf(true) }
+    var saveMenu by remember { mutableStateOf(false) }
 
     val filtered = remember(entries, filter) {
         if (filter.isBlank()) entries
@@ -8139,55 +8140,141 @@ fun LogsScreen(onMessage: (String) -> Unit) {
         }
     }
 
-    fun copyToClipboard() {
+    fun copyLogs(fullFile: Boolean) {
         try {
-            val text = if (filter.isBlank()) AppLog.dumpText()
-            else filtered.joinToString("\n") { it.formattedLine }
+            val text = when {
+                fullFile -> AppLog.fullLogText()
+                filter.isBlank() -> AppLog.dumpText()
+                else -> filtered.joinToString("\n") { it.formattedLine }
+            }
             val clip = java.awt.Toolkit.getDefaultToolkit().systemClipboard
             clip.setContents(java.awt.datatransfer.StringSelection(text), null)
-            onMessage("Copied ${filtered.size} log lines")
+            val lines = text.lines().size
+            onMessage(
+                if (fullFile) "Copied full log ($lines lines)"
+                else "Copied $lines log lines"
+            )
         } catch (e: Exception) {
             onMessage("Copy failed: ${e.message}")
         }
     }
 
-    fun saveToFile() {
+    fun downloadLogs() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                val chooser = javax.swing.JFileChooser().apply {
-                    dialogTitle = "Save QuickGitNEXT logs"
-                    selectedFile = java.io.File(
-                        System.getProperty("user.home"),
-                        "quickgitnext-logs-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(java.util.Date())}.txt"
-                    )
+                var chosen: java.io.File? = null
+                var cancelled = false
+                try {
+                    javax.swing.SwingUtilities.invokeAndWait {
+                        val chooser = javax.swing.JFileChooser().apply {
+                            dialogTitle = "Download QuickGitNEXT logs"
+                            selectedFile = java.io.File(
+                                System.getProperty("user.home"),
+                                "quickgitnext-logs-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(java.util.Date())}.txt"
+                            )
+                            fileFilter = javax.swing.filechooser.FileNameExtensionFilter(
+                                "Text files (*.txt)", "txt"
+                            )
+                        }
+                        val res = chooser.showSaveDialog(null)
+                        if (res != javax.swing.JFileChooser.APPROVE_OPTION) {
+                            cancelled = true
+                        } else {
+                            chosen = chooser.selectedFile?.let { f ->
+                                if (f.name.contains('.')) f
+                                else java.io.File(f.parentFile, f.name + ".txt")
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    return@withContext Result.failure<java.io.File>(e)
                 }
-                val res = chooser.showSaveDialog(null)
-                if (res != javax.swing.JFileChooser.APPROVE_OPTION) {
-                    return@withContext null
-                }
-                val file = chooser.selectedFile
-                AppLog.saveToFile(file)
+                if (cancelled || chosen == null) return@withContext null
+                AppLog.saveToFile(chosen!!, fullDiskLog = true)
             }
             when {
-                result == null -> { /* cancelled */ }
-                result.isSuccess -> onMessage("Saved to ${result.getOrNull()?.absolutePath}")
-                else -> onMessage("Save failed: ${result.exceptionOrNull()?.message}")
+                result == null -> { /* user cancelled */ }
+                result.isSuccess -> onMessage("Downloaded to ${result.getOrNull()?.absolutePath}")
+                else -> onMessage("Download failed: ${result.exceptionOrNull()?.message}")
             }
         }
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
+        // Header row — mirrors Android Logs actions (copy + download + clear)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Logs", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "${entries.size} entries · kept until cleared",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(Modifier.weight(1f)) {
+                Text("Logs", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "${entries.size} in memory · full file: ${AppLog.logFilePath().absolutePath}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { copyLogs(fullFile = false) },
+                    enabled = entries.isNotEmpty()
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy visible logs")
+                }
+                Box {
+                    IconButton(
+                        onClick = { saveMenu = true },
+                        enabled = entries.isNotEmpty() || AppLog.logFilePath().isFile
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = "Download logs")
+                    }
+                    DropdownMenu(
+                        expanded = saveMenu,
+                        onDismissRequest = { saveMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Download full logs…") },
+                            onClick = {
+                                saveMenu = false
+                                downloadLogs()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copy full log file") },
+                            onClick = {
+                                saveMenu = false
+                                copyLogs(fullFile = true)
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.ContentCopy, contentDescription = null)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copy filtered / buffer") },
+                            onClick = {
+                                saveMenu = false
+                                copyLogs(fullFile = false)
+                            }
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = {
+                        AppLog.clear()
+                        onMessage("Logs cleared")
+                    }
+                ) {
+                    Icon(Icons.Default.DeleteSweep, contentDescription = "Clear logs")
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         Row(
@@ -8208,28 +8295,27 @@ fun LogsScreen(onMessage: (String) -> Unit) {
                 onClick = { autoScroll = !autoScroll },
                 label = { Text("Auto-scroll") }
             )
-            OutlinedButton(onClick = { copyToClipboard() }) {
+            // Explicit labeled actions (same as Android affordances, always visible)
+            OutlinedButton(
+                onClick = { copyLogs(fullFile = true) },
+                enabled = entries.isNotEmpty() || AppLog.logFilePath().isFile
+            ) {
                 Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Copy")
+                Text("Copy all")
             }
-            OutlinedButton(onClick = { saveToFile() }) {
-                Icon(Icons.Default.Save, null, Modifier.size(18.dp))
+            OutlinedButton(
+                onClick = { downloadLogs() },
+                enabled = entries.isNotEmpty() || AppLog.logFilePath().isFile
+            ) {
+                Icon(Icons.Default.Download, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Save")
-            }
-            OutlinedButton(onClick = {
-                AppLog.clear()
-                onMessage("Logs cleared")
-            }) {
-                Icon(Icons.Default.DeleteSweep, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Clear")
+                Text("Download")
             }
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Also written to ~/.config/quickgitnext/app.log",
+            "Copy all / Download use the full session log on disk when available.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -8242,8 +8328,8 @@ fun LogsScreen(onMessage: (String) -> Unit) {
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        if (entries.isEmpty()) "No log entries yet — git and network actions will appear here"
-                        else "No entries match filter",
+                        if (entries.isEmpty()) "No log entries yet"
+                        else "No matches for “$filter”",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -8255,15 +8341,16 @@ fun LogsScreen(onMessage: (String) -> Unit) {
                 ) {
                     items(filtered, key = { it.id }) { entry ->
                         val color = when (entry.level) {
-                            LogLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant
-                            LogLevel.INFO -> MaterialTheme.colorScheme.onSurface
-                            LogLevel.WARN -> Color(0xFFFFB74D)
-                            LogLevel.ERROR -> MaterialTheme.colorScheme.error
+                            com.quickgit.desktop.data.LogLevel.ERROR -> MaterialTheme.colorScheme.error
+                            com.quickgit.desktop.data.LogLevel.WARN -> com.quickgit.desktop.ui.theme.GitAmber
+                            com.quickgit.desktop.data.LogLevel.INFO -> MaterialTheme.colorScheme.onSurface
+                            com.quickgit.desktop.data.LogLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         Text(
                             entry.formattedLine,
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = color
+                            color = color,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
                         )
                     }
                 }
