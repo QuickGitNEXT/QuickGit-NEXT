@@ -1,5 +1,7 @@
 package com.quickgit.app.ui.screens
 
+import com.quickgit.chrome.NextFloatingNavMetrics
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -597,11 +599,14 @@ fun RepoDetailScreenDesktop(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 28.dp, vertical = 6.dp),
+                        .padding(
+                            horizontal = NextFloatingNavMetrics.OuterHorizontalPadding,
+                            vertical = NextFloatingNavMetrics.OuterVerticalPadding
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(NextFloatingNavMetrics.CornerRadius),
                         tonalElevation = 4.dp,
                         shadowElevation = 12.dp,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
@@ -610,8 +615,8 @@ fun RepoDetailScreenDesktop(
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier
-                            .widthIn(max = 560.dp)
-                            .fillMaxWidth(0.94f)
+                            .widthIn(max = NextFloatingNavMetrics.MaxBarWidth)
+                            .fillMaxWidth()
                     ) {
                         Row(
                             Modifier

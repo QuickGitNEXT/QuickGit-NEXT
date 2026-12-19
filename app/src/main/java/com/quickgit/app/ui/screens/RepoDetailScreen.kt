@@ -1,5 +1,7 @@
 package com.quickgit.app.ui.screens
 
+import com.quickgit.chrome.NextFloatingNavMetrics
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -694,18 +696,18 @@ fun RepoDetailScreen(
                         ) {
                             ChangesLazy(bottomPad = 8.dp)
                         }
-                        // Same outer chrome as RepoDetailBottomBar: 28.dp side pad + max 560 + 0.94 width
+                        // Same outer chrome as NextFloatingNavBar / RepoDetailBottomBar
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 28.dp)
+                                .padding(horizontal = NextFloatingNavMetrics.OuterHorizontalPadding)
                                 .padding(bottom = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 Modifier
-                                    .widthIn(max = 560.dp)
-                                    .fillMaxWidth(0.94f)
+                                    .widthIn(max = NextFloatingNavMetrics.MaxBarWidth)
+                                    .fillMaxWidth()
                                     .padding(bottom = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
@@ -1233,15 +1235,15 @@ private data class SubNavItem(
     val onClick: () -> Unit
 )
 
-/** Labeled floating bar of repo sub-pages for large phones (above the commit bar). */
+/** Labeled floating bar matching [NextFloatingNavMetrics] (same length/size as NEXT bottom bars). */
 @Composable
 private fun RepoSubNavFloatingBar(items: List<SubNavItem>, flat: Boolean = false) {
     val row = @Composable {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (flat) 2.dp else 4.dp, vertical = if (flat) 6.dp else 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 2.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
@@ -1249,14 +1251,16 @@ private fun RepoSubNavFloatingBar(items: List<SubNavItem>, flat: Boolean = false
                     modifier = Modifier
                         .weight(1f)
                         .clickable(onClick = item.onClick)
-                        .padding(vertical = 3.dp, horizontal = 1.dp),
+                        .padding(
+                            vertical = NextFloatingNavMetrics.ItemVerticalPadding,
+                            horizontal = NextFloatingNavMetrics.ItemHorizontalPadding
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         item.icon,
                         contentDescription = item.label,
-                        // Match bottom nav icon size when flat (above RepoDetailBottomBar)
-                        modifier = Modifier.size(if (flat) 20.dp else 22.dp),
+                        modifier = Modifier.size(NextFloatingNavMetrics.IconSize),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -1270,22 +1274,24 @@ private fun RepoSubNavFloatingBar(items: List<SubNavItem>, flat: Boolean = false
         }
     }
     if (flat) {
-        // Parent already constrains width to match the bottom nav pill
+        // Parent already constrains width to NextFloatingNavMetrics.MaxBarWidth
         row()
     } else {
         Box(
-            Modifier.fillMaxWidth(),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NextFloatingNavMetrics.OuterHorizontalPadding),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                shape = RoundedCornerShape(NextFloatingNavMetrics.CornerRadius),
+                tonalElevation = 4.dp,
+                shadowElevation = 12.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                 modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth(0.94f)
-                    .padding(vertical = 6.dp)
+                    .widthIn(max = NextFloatingNavMetrics.MaxBarWidth)
+                    .fillMaxWidth()
+                    .padding(vertical = NextFloatingNavMetrics.OuterVerticalPadding)
             ) {
                 row()
             }

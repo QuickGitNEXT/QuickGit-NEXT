@@ -6,12 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -79,7 +81,9 @@ fun NextFloatingNavBar(
     // Single fixed max width so app nav and repo-section bars always match end-to-end.
     val barMax = NextFloatingNavMetrics.MaxBarWidth
 
-    Box(
+    // Fixed bar width on every host: min(560dp, available after outer padding).
+    // Avoid fillMaxWidth(fraction) so app nav and repo-section pills always match.
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(insets)
@@ -89,10 +93,10 @@ fun NextFloatingNavBar(
             ),
         contentAlignment = Alignment.Center
     ) {
+        val barWidth = barMax.coerceAtMost(maxWidth)
         Box(
             Modifier
-                .widthIn(max = barMax)
-                .fillMaxWidth()
+                .width(barWidth)
                 .clip(shape)
         ) {
             if (useBlur) {
