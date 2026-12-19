@@ -5186,6 +5186,88 @@ fun WorkflowsTab(
                                             }
                                         )
                                     }
+                                    // Android parity: copy full job log + download to a file
+                                    IconButton(
+                                        onClick = {
+                                            val text = logText
+                                            if (text.isNullOrBlank()) {
+                                                onMessage("Load the log first")
+                                                return@IconButton
+                                            }
+                                            try {
+                                                val clip = java.awt.Toolkit.getDefaultToolkit().systemClipboard
+                                                clip.setContents(
+                                                    java.awt.datatransfer.StringSelection(text),
+                                                    null
+                                                )
+                                                onMessage("Full job log copied")
+                                            } catch (e: Exception) {
+                                                onMessage("Copy failed: ${e.message}")
+                                            }
+                                        },
+                                        enabled = !logText.isNullOrBlank()
+                                    ) {
+                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy full log")
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val text = logText
+                                            if (text.isNullOrBlank()) {
+                                                onMessage("Load the log first")
+                                                return@IconButton
+                                            }
+                                            scope.launch {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    var chosen: java.io.File? = null
+                                                    var cancelled = false
+                                                    try {
+                                                        javax.swing.SwingUtilities.invokeAndWait {
+                                                            val safeName = job.name
+                                                                .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                                                                .take(40)
+                                                            val chooser = javax.swing.JFileChooser().apply {
+                                                                dialogTitle = "Download job log"
+                                                                selectedFile = java.io.File(
+                                                                    System.getProperty("user.home"),
+                                                                    "quickgitnext-job-${job.id}-$safeName.txt"
+                                                                )
+                                                                fileFilter = javax.swing.filechooser.FileNameExtensionFilter(
+                                                                    "Text files (*.txt)", "txt"
+                                                                )
+                                                            }
+                                                            val res = chooser.showSaveDialog(null)
+                                                            if (res != javax.swing.JFileChooser.APPROVE_OPTION) {
+                                                                cancelled = true
+                                                            } else {
+                                                                chosen = chooser.selectedFile?.let { f ->
+                                                                    if (f.name.contains('.')) f
+                                                                    else java.io.File(f.parentFile, f.name + ".txt")
+                                                                }
+                                                            }
+                                                        }
+                                                    } catch (e: Exception) {
+                                                        return@withContext Result.failure<java.io.File>(e)
+                                                    }
+                                                    if (cancelled || chosen == null) return@withContext null
+                                                    runCatching {
+                                                        chosen!!.parentFile?.mkdirs()
+                                                        chosen!!.writeText(text)
+                                                        chosen!!
+                                                    }
+                                                }
+                                                when {
+                                                    result == null -> { /* cancelled */ }
+                                                    result.isSuccess ->
+                                                        onMessage("Downloaded to ${result.getOrNull()?.absolutePath}")
+                                                    else ->
+                                                        onMessage("Download failed: ${result.exceptionOrNull()?.message}")
+                                                }
+                                            }
+                                        },
+                                        enabled = !logText.isNullOrBlank()
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = "Download full log")
+                                    }
                                 }
                                 if (job.steps.isNotEmpty()) {
                                     Spacer(Modifier.height(8.dp))
@@ -5220,6 +5302,90 @@ fun WorkflowsTab(
                                 }
                                 if (showLog) {
                                     Spacer(Modifier.height(8.dp))
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Full job log",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                val text = logText
+                                                if (text.isNullOrBlank()) return@TextButton
+                                                try {
+                                                    val clip = java.awt.Toolkit.getDefaultToolkit().systemClipboard
+                                                    clip.setContents(
+                                                        java.awt.datatransfer.StringSelection(text),
+                                                        null
+                                                    )
+                                                    onMessage("Full job log copied")
+                                                } catch (e: Exception) {
+                                                    onMessage("Copy failed: ${e.message}")
+                                                }
+                                            },
+                                            enabled = !logText.isNullOrBlank()
+                                        ) {
+                                            Icon(Icons.Default.ContentCopy, null, Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Copy")
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                val text = logText
+                                                if (text.isNullOrBlank()) return@TextButton
+                                                scope.launch {
+                                                    val result = withContext(Dispatchers.IO) {
+                                                        var chosen: java.io.File? = null
+                                                        var cancelled = false
+                                                        try {
+                                                            javax.swing.SwingUtilities.invokeAndWait {
+                                                                val safeName = job.name
+                                                                    .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                                                                    .take(40)
+                                                                val chooser = javax.swing.JFileChooser().apply {
+                                                                    dialogTitle = "Download job log"
+                                                                    selectedFile = java.io.File(
+                                                                        System.getProperty("user.home"),
+                                                                        "quickgitnext-job-${job.id}-$safeName.txt"
+                                                                    )
+                                                                }
+                                                                val res = chooser.showSaveDialog(null)
+                                                                if (res != javax.swing.JFileChooser.APPROVE_OPTION) {
+                                                                    cancelled = true
+                                                                } else {
+                                                                    chosen = chooser.selectedFile
+                                                                }
+                                                            }
+                                                        } catch (e: Exception) {
+                                                            return@withContext Result.failure<java.io.File>(e)
+                                                        }
+                                                        if (cancelled || chosen == null) return@withContext null
+                                                        runCatching {
+                                                            chosen!!.writeText(text)
+                                                            chosen!!
+                                                        }
+                                                    }
+                                                    when {
+                                                        result == null -> {}
+                                                        result.isSuccess ->
+                                                            onMessage("Downloaded to ${result.getOrNull()?.absolutePath}")
+                                                        else ->
+                                                            onMessage("Download failed: ${result.exceptionOrNull()?.message}")
+                                                    }
+                                                }
+                                            },
+                                            enabled = !logText.isNullOrBlank()
+                                        ) {
+                                            Icon(Icons.Default.Download, null, Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Download")
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
                                     if (logLoading) {
                                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                                     } else {
