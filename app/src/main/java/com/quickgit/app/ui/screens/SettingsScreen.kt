@@ -118,15 +118,15 @@ fun SettingsScreen(
             if (isChromebook || (isWide && !isPhoneClass)) {
                 Text(
                     "Choose chrome for tablets and Chromebooks. " +
-                        "Tablet mode uses touch-friendly floating navigation; " +
+                        "NEXT mode uses the floating bottom navigation (same as phones and desktop); " +
                         "Chromebook mode uses the top ChromeOS-style toolbar and repo tabs.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 val wideOptions = listOf(
-                    WideUiMode.AUTO to "Auto (Chromebook or 12″+ tablet → Chromebook UI, else tablet)",
-                    WideUiMode.TABLET to "Tablet mode (touch / floating nav)",
+                    WideUiMode.AUTO to "Auto (Chromebook or 12″+ tablet → Chromebook UI, else NEXT)",
+                    WideUiMode.NEXT to "NEXT mode (floating nav)",
                     WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome)"
                 )
                 wideOptions.forEach { (mode, label) ->

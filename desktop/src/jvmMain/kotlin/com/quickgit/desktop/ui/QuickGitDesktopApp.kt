@@ -105,6 +105,8 @@ fun QuickGitDesktopApp(
     val scope = rememberCoroutineScope()
     // Chromebook shell (matches Android ChromeOS mode)
     var chromebookMode by remember { mutableStateOf(com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()) }
+    // NEXT mode: the floating bottom nav shared with Android (Settings → Appearance).
+    val nextMode = remember { com.quickgit.desktop.data.DesktopUiPrefs.isNextMode() }
     var chromeNextTabId by remember { mutableStateOf(2L) }
     val chromeTabs = remember {
         mutableStateListOf(DesktopBrowserTab(id = 1L, title = "Repos", path = null))
@@ -305,6 +307,29 @@ fun QuickGitDesktopApp(
                     onWindowDragEnd = onWindowDragEnd
                 ) {
                     homeContent()
+                }
+            } else if (nextMode) {
+                // NEXT mode. Same destinations as the Chromebook shell, in the shared floating
+                // bar. Shown on the repo list only: an open repo has its own section switcher
+                // along the bottom, and Android's NEXT/tablet layout hides the app nav there too.
+                val showNextNav = !homeIsDetail
+                val nextItems = chromeDestinations.map {
+                    com.quickgit.chrome.NextNavItem(it.icon, it.label, it.selected, it.onClick)
+                }
+                Box(Modifier.fillMaxSize()) {
+                    // Reserve room so the last list rows can scroll clear of the floating bar.
+                    Box(Modifier.fillMaxSize().padding(bottom = if (showNextNav) 68.dp else 0.dp)) {
+                        homeContent()
+                    }
+                    if (showNextNav) {
+                        com.quickgit.chrome.NextFloatingNavBar(
+                            items = nextItems,
+                            accent = com.quickgit.desktop.ui.theme.GitGreen,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            // 8 destinations (Android has 5–6), so let the pill grow.
+                            maxBarWidth = 760.dp
+                        )
+                    }
                 }
             } else {
                 homeContent()
@@ -7646,40 +7671,36 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(8.dp))
-        Text("Chromebook mode", style = MaterialTheme.typography.titleSmall)
+        Text("Layout", style = MaterialTheme.typography.titleSmall)
         Text(
-            "Matches Android tablet Chromebook mode: browser tabs, Home + ☰, watermark. Default is On for all desktop platforms; set Never to use classic chrome.",
+            "NEXT: the floating bottom navigation used on Android phones and tablets. " +
+                "Chromebook: browser tabs, Home + ☰, watermark (Android Chromebook mode). " +
+                "Classic: menu bar only. Auto uses Chromebook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val chromeSetting = remember {
-            mutableStateOf(
-                when (com.quickgit.desktop.data.DesktopUiPrefs.chromebookModeSetting()) {
-                    true -> "Always"
-                    false -> "Never"
-                    null -> "Auto"
-                }
-            )
-        }
+        val uiPrefs = com.quickgit.desktop.data.DesktopUiPrefs
+        val layoutSetting = remember { mutableStateOf(uiPrefs.modeSetting()) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Auto", "Always", "Never").forEach { label ->
+            listOf(
+                null to "Auto",
+                com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT to "NEXT",
+                com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME to "Chromebook",
+                com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC to "Classic"
+            ).forEach { (mode, label) ->
                 FilterChip(
-                    selected = chromeSetting.value == label,
+                    selected = layoutSetting.value == mode,
                     onClick = {
-                        chromeSetting.value = label
-                        when (label) {
-                            "Always" -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(true)
-                            "Never" -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(false)
-                            else -> com.quickgit.desktop.data.DesktopUiPrefs.setChromebookMode(null)
-                        }
-                        onMessage("Chromebook mode: $label — reopen the home window to apply")
+                        layoutSetting.value = mode
+                        uiPrefs.setMode(mode)
+                        onMessage("Layout: $label — reopen the home window to apply")
                     },
                     label = { Text(label) }
                 )
             }
         }
         Text(
-            "Active now: ${com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()} (default On; restart after changing)",
+            "Active now: ${uiPrefs.mode().name.lowercase()} (restart after changing)",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

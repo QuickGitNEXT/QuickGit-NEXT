@@ -13,7 +13,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 | Platform | Notes |
 |----------|--------|
 | **Android phones** | Full client; **Classic** vs **NEXT** navigation modes (Settings → Layout), or **Auto** by ~6.3″ screen size; optional **Chrome mode** (top chrome + repo tabs) |
-| **Android tablets** | Wide repo-detail chrome, floating bottom nav, optional **Chromebook mode** (Settings → Layout), system-bar fit for multi-window |
+| **Android tablets** | Wide repo-detail chrome, **NEXT mode** floating bottom nav, optional **Chromebook mode** (Settings → Layout), system-bar fit for multi-window |
 | **Chromebook / Googlebook OS** | Dedicated **ChromeOS-style top chrome** (destinations + icon-only section strip + repo tabs); no floating bottom bars |
 | **Wear OS** | Companion Wear module in the same project |
 | **Linux desktop** | Native Compose Multiplatform app (`.deb` / `.rpm` / AppImage) |
@@ -76,7 +76,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 - Floating bottom navigation for primary destinations
 - Repo detail: wide layout with section tabs (Changes, Files, Branches, Issues, PRs, Actions, Releases); Stage / Unstage / Discard / **Git Actions**; **History** from Changes
 - Pull-to-refresh on list-style screens
-- **Settings → Layout**: **Auto**, **Tablet mode**, or **Chromebook mode**
+- **Settings → Layout**: **Auto**, **NEXT mode** (floating nav, same as phones and desktop), or **Chromebook mode**
 - Multi-window / status region: tablet windows **fit system bars** so content is not drawn under the system pill
 
 #### Chromebook & tablet Chromebook mode
@@ -101,6 +101,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 ### Desktop (native)
 - Full standalone client (not Android-in-a-window): repo list, clone, staging, commit, push/pull/fetch, history, branches, encrypted credentials, settings
 - Left **NavigationRail** for primary destinations
+- **Settings → Appearance → Layout**: **Auto** (Chromebook shell), **NEXT** (the same floating bottom navigation as Android, shown on the repo list), **Chromebook** (tabs + ☰), or **Classic** (menu bar only). The nav bar itself is one shared component in `chrome-shell`
 - Auto-update check against GitHub Releases (prefers `.deb` or AppImage as appropriate)
 - Data under `~/QuickGitNEXT` and `~/.config/quickgitnext/` (independent from the Android app)
 

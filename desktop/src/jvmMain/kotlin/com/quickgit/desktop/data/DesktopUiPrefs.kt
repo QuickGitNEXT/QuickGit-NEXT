@@ -4,7 +4,7 @@ import java.io.File
 import java.util.Properties
 
 /**
- * Desktop UI preferences (Chromebook shell, etc.).
+ * Desktop UI preferences (chrome mode: Chromebook shell / NEXT / classic).
  * Stored under ~/.config/quickgitnext/ui.properties
  */
 object DesktopUiPrefs {
@@ -22,35 +22,49 @@ object DesktopUiPrefs {
     }
 
     /**
-     * Chromebook shell active.
-     * Default is **on** for all desktop platforms (Windows / Linux / macOS).
-     * User can force off via Settings; Auto still prefers on unless never was chosen.
+     * Desktop chrome:
+     * - [CHROME]  — Chromebook shell: browser tabs, Home + ☰ menu, watermark (default)
+     * - [NEXT]    — NEXT mode: the floating bottom navigation shared with Android,
+     *               shown on the repo list (repo detail keeps its own section switcher)
+     * - [CLASSIC] — classic desktop chrome, menu bar only
      */
-    fun isChromebookMode(): Boolean {
-        when (props.getProperty("chromebook_mode")?.trim()?.lowercase()) {
-            "1", "true", "yes", "on", "always" -> return true
-            "0", "false", "no", "off", "never" -> return false
-        }
-        // Auto / unset: Chromebook mode is the default desktop chrome
-        return true
+    enum class Mode { CHROME, NEXT, CLASSIC }
+
+    private fun parseMode(raw: String?): Mode? = when (raw?.trim()?.lowercase()) {
+        "next" -> Mode.NEXT
+        "chrome", "chromebook" -> Mode.CHROME
+        "classic" -> Mode.CLASSIC
+        else -> null // "auto", blank, unknown
     }
 
-    fun setChromebookMode(enabled: Boolean?) {
-        if (enabled == null) {
-            props.remove("chromebook_mode")
-        } else {
-            props.setProperty("chromebook_mode", if (enabled) "true" else "false")
-        }
-        save()
-    }
-
-    /** null = Auto (defaults on), true = always, false = never */
-    fun chromebookModeSetting(): Boolean? {
+    /**
+     * What the user explicitly chose, or null for Auto.
+     * Reads `ui_mode`; falls back to the legacy `chromebook_mode` flag so existing
+     * installs keep their choice (true → Chrome, false → Classic).
+     */
+    fun modeSetting(): Mode? {
+        parseMode(props.getProperty("ui_mode"))?.let { return it }
         return when (props.getProperty("chromebook_mode")?.trim()?.lowercase()) {
-            "1", "true", "yes", "on", "always" -> true
-            "0", "false", "no", "off", "never" -> false
+            "1", "true", "yes", "on", "always" -> Mode.CHROME
+            "0", "false", "no", "off", "never" -> Mode.CLASSIC
             else -> null
         }
+    }
+
+    /** Effective mode. Auto resolves to Chrome — the long-standing desktop default. */
+    fun mode(): Mode = modeSetting() ?: Mode.CHROME
+
+    /** Chromebook shell active (window decorations and the tab shell key off this). */
+    fun isChromebookMode(): Boolean = mode() == Mode.CHROME
+
+    fun isNextMode(): Boolean = mode() == Mode.NEXT
+
+    /** null = Auto. Clears the legacy `chromebook_mode` key so the two can't disagree. */
+    fun setMode(mode: Mode?) {
+        props.remove("chromebook_mode")
+        if (mode == null) props.remove("ui_mode")
+        else props.setProperty("ui_mode", mode.name.lowercase())
+        save()
     }
 
     fun detectChromeOsHost(): Boolean {

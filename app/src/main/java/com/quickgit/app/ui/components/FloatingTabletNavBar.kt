@@ -4,6 +4,8 @@ import com.quickgit.app.data.WideUiMode
 import com.quickgit.app.ui.security.isChromebookDevice
 
 import com.quickgit.app.ui.theme.GitGreen
+import com.quickgit.chrome.NextFloatingNavBar
+import com.quickgit.chrome.NextNavItem
 
 import android.content.Context
 import android.os.Build
@@ -44,12 +46,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.max
 import kotlin.math.sqrt
 
-data class FloatingNavItem(
-    val icon: ImageVector,
-    val label: String,
-    val selected: Boolean,
-    val onClick: () -> Unit
-)
+/** Kept for existing call sites; the item type now lives in `chrome-shell` (shared with desktop). */
+typealias FloatingNavItem = NextNavItem
 
 /** Physical screen diagonal in inches (best-effort). */
 fun Context.screenDiagonalInches(): Float {
@@ -86,7 +84,7 @@ fun Context.shouldUseChromebookShell(
     return when (wideUiMode) {
         // Forced Chromebook mode always uses the top shell (never the floating bottom bar).
         WideUiMode.CHROMEBOOK -> true
-        WideUiMode.TABLET -> false
+        WideUiMode.NEXT -> false
         WideUiMode.AUTO -> preferWideChrome && (isCb || isLargeTabletForChromebookUi())
     }
 }
@@ -126,8 +124,9 @@ fun Context.usesLargeMobileNextUi(): Boolean =
     isTabletInLargeMobileRange() || isLargePhoneForFloatingNav()
 
 /**
- * Material 3 floating bottom navigation for large phones and tablets.
- * Equal-weight items so every destination stays on-screen without scrolling.
+ * NEXT mode floating bottom navigation on Android (large phones and tablets).
+ * The bar itself is the shared [NextFloatingNavBar]; this wrapper only supplies the
+ * Android-specific bits: navigation-bar inset, theme accent, and Android 12+ blur.
  */
 @Composable
 fun FloatingTabletNavBar(
@@ -136,114 +135,11 @@ fun FloatingTabletNavBar(
     /** Always match [RepoDetailBottomBar] chrome (icons 20.dp, labelSmall). */
     compact: Boolean = true
 ) {
-    val navPad = WindowInsets.navigationBars.asPaddingValues()
-    // Shared chrome with RepoDetailBottomBar so both bars match in length and density.
-    val shape = RoundedCornerShape(22.dp)
-    val hPad = 28.dp
-    val vPad = 6.dp
-    val maxBarWidth = 560.dp
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(navPad)
-            .padding(horizontal = hPad, vertical = vPad),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier
-                .widthIn(max = maxBarWidth)
-                .fillMaxWidth(0.94f)
-                .clip(shape)
-        ) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
-                        .blur(20.dp)
-                )
-            }
-            Surface(
-                shape = shape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                    alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.78f else 0.96f
-                ),
-                tonalElevation = 4.dp,
-                shadowElevation = 12.dp,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items.forEach { item ->
-                        FloatingNavBarItem(
-                            item = item,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FloatingNavBarItem(
-    item: FloatingNavItem,
-    modifier: Modifier = Modifier
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val selectedBg = if (item.selected) GitGreen.copy(alpha = 0.2f) else Color.Transparent
-    val contentColor = if (item.selected) GitGreen else MaterialTheme.colorScheme.onSurfaceVariant
-    val shortLabel = when (item.label) {
-        "Repos" -> "Repos"
-        "Clone" -> "Clone"
-        "Browse" -> "Browse"
-        "Profiles" -> "Profiles"
-        "Users" -> "Users"
-        "Search" -> "Search"
-        "Logs" -> "Logs"
-        "Creds" -> "Creds"
-        "Settings" -> "Settings"
-        else -> item.label.take(6)
-    }
-
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(selectedBg)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = item.onClick
-            )
-            // Match RepoDetailBottomBar item padding exactly
-            .padding(vertical = 3.dp, horizontal = 1.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            item.icon,
-            contentDescription = item.label,
-            tint = contentColor,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            shortLabel,
-            color = contentColor,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            textAlign = TextAlign.Center,
-            fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Medium
-        )
-    }
+    NextFloatingNavBar(
+        items = items,
+        accent = GitGreen,
+        modifier = modifier,
+        useBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+        insets = WindowInsets.navigationBars.asPaddingValues()
+    )
 }

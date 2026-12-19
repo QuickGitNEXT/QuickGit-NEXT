@@ -1,0 +1,167 @@
+package com.quickgit.chrome
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** One destination in the NEXT floating navigation bar. */
+data class NextNavItem(
+    val icon: ImageVector,
+    val label: String,
+    val selected: Boolean,
+    val onClick: () -> Unit
+)
+
+/**
+ * NEXT mode floating bottom navigation — the single implementation shared by Android
+ * (phones and tablets) and the desktop app.
+ *
+ * Material 3 pill with equal-weight items so every destination stays on-screen without
+ * scrolling. Platform differences are parameters rather than forks:
+ *
+ * @param accent colour for the selected item (each host passes its theme's green).
+ * @param useBlur Android 12+ only. Blur here only softens the bar's own tint layer, so
+ *   hosts that can't blur just get a slightly more opaque surface.
+ * @param maxBarWidth 560dp suits 5–6 phone/tablet items; desktop passes more for 8.
+ * @param insets system-bar padding applied outside the bar (Android navigation bar).
+ */
+@Composable
+fun NextFloatingNavBar(
+    items: List<NextNavItem>,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    useBlur: Boolean = false,
+    maxBarWidth: Dp = 560.dp,
+    insets: PaddingValues = PaddingValues(0.dp)
+) {
+    val shape = RoundedCornerShape(22.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(insets)
+            .padding(horizontal = 28.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .widthIn(max = maxBarWidth)
+                .fillMaxWidth(0.94f)
+                .clip(shape)
+        ) {
+            if (useBlur) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
+                        .blur(20.dp)
+                )
+            }
+            Surface(
+                shape = shape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                    alpha = if (useBlur) 0.78f else 0.96f
+                ),
+                tonalElevation = 4.dp,
+                shadowElevation = 12.dp,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEach { item ->
+                        NextNavBarItem(
+                            item = item,
+                            accent = accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextNavBarItem(
+    item: NextNavItem,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val selectedBg = if (item.selected) accent.copy(alpha = 0.2f) else Color.Transparent
+    val contentColor = if (item.selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+    // Labels are single-line under a 20dp icon, so long names are shortened.
+    val shortLabel = when (item.label) {
+        "Credentials" -> "Creds"
+        "Profiles", "Settings", "Browse", "Search", "Repos", "Clone", "Users", "Logs", "Creds" -> item.label
+        else -> item.label.take(6)
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(selectedBg)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = item.onClick
+            )
+            // Matches RepoDetailBottomBar item padding exactly.
+            .padding(vertical = 3.dp, horizontal = 1.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            item.icon,
+            contentDescription = item.label,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            shortLabel,
+            color = contentColor,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            textAlign = TextAlign.Center,
+            fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Medium
+        )
+    }
+}

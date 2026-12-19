@@ -29,17 +29,20 @@ enum class PhoneNavMode {
 /**
  * Wide-device chrome (tablets & Chromebooks):
  * - [AUTO] — Chromebook hardware or tablets ≈12″+ → ChromeOS shell; other wide → tablet floating nav
- * - [TABLET] — force tablet touch UI (floating bars)
+ * - [NEXT] — force NEXT mode: the floating bottom nav, same as phones and desktop.
+ *   (Formerly "Tablet mode"; stored value "TABLET" is still read as NEXT.)
  * - [CHROMEBOOK] — force ChromeOS top-chrome shell
  */
 enum class WideUiMode {
     AUTO,
-    TABLET,
+    NEXT,
     CHROMEBOOK;
 
     companion object {
         fun fromStorage(value: String?): WideUiMode =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: AUTO
+            // Pre-rename installs saved the floating-nav mode as "TABLET".
+            if (value.equals("TABLET", ignoreCase = true)) NEXT
+            else entries.find { it.name.equals(value, ignoreCase = true) } ?: AUTO
     }
 }
 
@@ -82,7 +85,7 @@ class AppPreferences(context: Context) {
                 if (prefs.contains(KEY_WIDE_UI)) stored
                 else when (DesktopLayoutMode.fromStorage(prefs.getString(KEY_DESKTOP_LAYOUT, null))) {
                     DesktopLayoutMode.ALWAYS -> WideUiMode.CHROMEBOOK
-                    DesktopLayoutMode.NEVER -> WideUiMode.TABLET
+                    DesktopLayoutMode.NEVER -> WideUiMode.NEXT
                     DesktopLayoutMode.AUTO -> WideUiMode.AUTO
                 }
             }
@@ -119,7 +122,7 @@ class AppPreferences(context: Context) {
             }
             DesktopLayoutMode.NEVER -> {
                 setPhoneNavMode(PhoneNavMode.COMPACT)
-                setWideUiMode(WideUiMode.TABLET)
+                setWideUiMode(WideUiMode.NEXT)
             }
         }
         _desktopLayoutMode.value = mode
