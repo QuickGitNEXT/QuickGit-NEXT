@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -79,9 +79,11 @@ fun NextFloatingNavBar(
                 .clip(shape)
         ) {
             if (useBlur) {
+                // fillMaxSize is available on all targets; matchParentSize is BoxScope-only
+                // and does not resolve as a top-level import on desktop/commonMain.
                 Box(
                     Modifier
-                        .matchParentSize()
+                        .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
                         .blur(20.dp)
                 )
