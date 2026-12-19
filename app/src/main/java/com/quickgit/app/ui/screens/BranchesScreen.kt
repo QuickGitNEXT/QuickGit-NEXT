@@ -46,7 +46,7 @@ fun BranchesScreen(
         com.quickgit.app.data.PhoneNavMode.COMPACT -> true
         com.quickgit.app.data.PhoneNavMode.LARGE -> false
         // Chromebook shell: same as a tablet in Chromebook mode (in-screen header, no NEXT bar).
-        com.quickgit.app.data.PhoneNavMode.CHROMEBOOK -> true
+        com.quickgit.app.data.PhoneNavMode.CHROME -> true
         com.quickgit.app.data.PhoneNavMode.AUTO ->
             !context.isLargePhoneForFloatingNav()
     }
@@ -121,7 +121,7 @@ fun BranchesScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 if (LocalChromeOsPhoneLayout.current) {
-                    // Phone Chromebook mode: icon-only so it fits beside the list.
+                    // Phone Chrome mode: icon-only so it fits beside the list.
                     IconButton(onClick = { showAddRemote = true }) {
                         Icon(Icons.Default.AddLink, contentDescription = "Add remote")
                     }

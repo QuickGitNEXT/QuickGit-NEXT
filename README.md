@@ -12,7 +12,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 
 | Platform | Notes |
 |----------|--------|
-| **Android phones** | Full client; **Classic** vs **NEXT** navigation modes (Settings → Layout), or **Auto** by ~6.3″ screen size; optional **Chromebook mode** (top chrome + repo tabs) |
+| **Android phones** | Full client; **Classic** vs **NEXT** navigation modes (Settings → Layout), or **Auto** by ~6.3″ screen size; optional **Chrome mode** (top chrome + repo tabs) |
 | **Android tablets** | Wide repo-detail chrome, floating bottom nav, optional **Chromebook mode** (Settings → Layout), system-bar fit for multi-window |
 | **Chromebook / Googlebook OS** | Dedicated **ChromeOS-style top chrome** (destinations + icon-only section strip + repo tabs); no floating bottom bars |
 | **Wear OS** | Companion Wear module in the same project |
@@ -90,7 +90,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 - **Workflow run detail**: name + run # centered on the repo/branch line; pause / restart / cancel / refresh on the right; no secondary back/title row
 - **Release detail**: name + tag centered on the repo/branch line; **Edit** on the right; no secondary back/title row
 - Tablet Chromebook mode uses slightly **denser** chrome than hardware Chromebooks so controls fit mid-size windows
-- **Phone Chromebook mode** (Settings → Layout → *Chromebook mode*): the same shell on phones — tabs + Home + ☰ menu — with narrower tab chips and system-bar insets (status, gesture bar, keyboard). It keys off the *device* size, so rotating a phone to landscape does not switch chrome
+- **Phone Chrome mode** (Settings → Layout → *Chrome mode*): the same shell on phones — tabs + Home + ☰ menu — with narrower tab chips, **icon-only buttons** where labels don't fit (Changes title line, repo list header, Branches), a **list-first Files tab** (tap a file to open the editor full-screen; Back returns to the list), and system-bar insets (status, gesture bar, keyboard). It keys off the *device* size, so rotating a phone to landscape does not switch chrome
 
 #### Shared polish
 - **Material 3** expressive surfaces, floating bars, and circular icon chips

@@ -47,7 +47,7 @@ fun CloneScreen(
     val wsc = LocalWindowSizeClass.current
     val tabletLargeMobile = remember(context) { context.isTabletInLargeMobileRange() }
     // Tablet desktop chrome, real Chromebook, or forced Chromebook mode
-    // LocalChromeOsShellActive covers phone Chromebook mode, where the window is Compact.
+    // LocalChromeOsShellActive covers phone Chrome mode, where the window is Compact.
     val useChromeShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome = wsc.isTabletOrWider) ||
         LocalChromeOsShellActive.current
     val isTabletChrome = (wsc.isTabletOrWider && !tabletLargeMobile) || useChromeShell || isChromebook

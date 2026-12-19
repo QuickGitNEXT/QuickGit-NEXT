@@ -90,7 +90,7 @@ fun WorkflowsScreen(
         com.quickgit.app.data.PhoneNavMode.COMPACT -> true
         com.quickgit.app.data.PhoneNavMode.LARGE -> false
         // Chromebook shell: same as a tablet in Chromebook mode (in-screen header, no NEXT bar).
-        com.quickgit.app.data.PhoneNavMode.CHROMEBOOK -> true
+        com.quickgit.app.data.PhoneNavMode.CHROME -> true
         com.quickgit.app.data.PhoneNavMode.AUTO ->
             !context.isLargePhoneForFloatingNav()
     }
@@ -380,7 +380,7 @@ private fun RunDetailContent(
     val wideUiMode by (context.applicationContext as com.quickgit.app.QuickGitApp)
         .appPreferences.wideUiMode.collectAsState()
     val wsc = LocalWindowSizeClass.current
-    // LocalChromeOsShellActive covers phone Chromebook mode, where the window is Compact.
+    // LocalChromeOsShellActive covers phone Chrome mode, where the window is Compact.
     val chromeShell = context.shouldUseChromebookShell(
         wideUiMode,
         preferWideChrome = wsc.isTabletOrWider || hardwareChromebook

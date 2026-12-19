@@ -425,7 +425,7 @@ fun RepoListScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             if (LocalChromeOsPhoneLayout.current) {
-                                                // Phone Chromebook mode: icon-only so the three
+                                                // Phone Chrome mode: icon-only so the three
                                                 // actions fit next to the "Local repositories" title.
                                                 FilledIconButton(
                                                     onClick = {

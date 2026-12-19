@@ -68,7 +68,7 @@ fun RepoDetailScreen(
     // Tablet / Chromebook / desktop-window sized: use the same single-screen,
     // tabbed layout as the Linux/Mac desktop app instead of navigating to
     // separate screens.
-    // Also when the Chromebook shell is active on a phone (phone Chromebook mode): the
+    // Also when the Chromebook shell is active on a phone (phone Chrome mode): the
     // shell's ☰ menu drives the repo sections, so the tabbed layout must be used.
     if (LocalWindowSizeClass.current.isTabletOrWider || LocalChromeOsShellActive.current) {
         RepoDetailScreenDesktop(
@@ -118,7 +118,7 @@ fun RepoDetailScreen(
                 com.quickgit.app.data.PhoneNavMode.LARGE -> true
                 com.quickgit.app.data.PhoneNavMode.COMPACT -> false
                 // Chromebook shell: same as a tablet in Chromebook mode (not the NEXT header).
-                com.quickgit.app.data.PhoneNavMode.CHROMEBOOK -> false
+                com.quickgit.app.data.PhoneNavMode.CHROME -> false
                 com.quickgit.app.data.PhoneNavMode.AUTO ->
                     LocalContext.current.isLargePhoneForFloatingNav()
             }

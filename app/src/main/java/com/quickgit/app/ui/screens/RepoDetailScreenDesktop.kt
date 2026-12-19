@@ -175,16 +175,18 @@ fun RepoDetailScreenDesktop(
     val wideUiMode by appPrefs.wideUiMode.collectAsState()
     val wsc = LocalWindowSizeClass.current
     // Match NavGraph: hardware Chromebook, forced CHROMEBOOK mode, or Auto on ~12″+ tablets.
-    // LocalChromeOsShellActive covers phone Chromebook mode, where the window is Compact.
+    // LocalChromeOsShellActive covers phone Chrome mode, where the window is Compact.
     val useChromeShell = LocalContext.current.shouldUseChromebookShell(
         wideUiMode,
         preferWideChrome = wsc.isTabletOrWider || hardwareChromebook
     ) || LocalChromeOsShellActive.current
     // Tablet-only denser chrome — never applied on real Chromebook hardware.
     val tabletChromeCompact = useChromeShell && !hardwareChromebook
-    // Phone Chromebook mode: the title line can't fit four labelled buttons next to the
+    // Phone Chrome mode: the title line can't fit four labelled buttons next to the
     // repo name, so show icons (with contentDescription) instead.
     val phoneIconButtons = LocalChromeOsPhoneLayout.current
+    // Phone title line: 40dp icon buttons instead of 48dp so the repo name still gets room.
+    val titleBtn = if (phoneIconButtons) Modifier.size(40.dp) else Modifier
     val chromeSection = LocalChromeOsRepoSection.current
     val chromePageHeader = LocalChromeOsPageHeader.current
     // Section selection lives in the top chrome under main destinations when shell is on.
@@ -257,24 +259,41 @@ fun RepoDetailScreenDesktop(
                         // Actions tab: no back arrow, logo, or repo/branch (list header hidden;
                         // run detail only shows centered page title + actions).
                         if (tabIndex != 5) {
-                            IconButton(onClick = onBack) {
+                            IconButton(onClick = onBack, modifier = titleBtn) {
                                 Icon(
                                     Icons.Default.ArrowBack,
                                     contentDescription = "Back",
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            Column(Modifier.padding(start = 2.dp)) {
+                            Column(
+                                Modifier
+                                    .padding(start = 2.dp)
+                                    // Phone: cap the name so it can't run under the right-hand
+                                    // icons (Changes has five of them, Files only History).
+                                    .then(
+                                        if (phoneIconButtons) {
+                                            Modifier.widthIn(max = if (tabIndex == 0) 88.dp else 170.dp)
+                                        } else Modifier
+                                    )
+                            ) {
                                 Text(
                                     repoName,
                                     style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    state.branch,
+                                    // Phone Files tab: there is no room for the centered
+                                    // directory label, so it rides on the branch line.
+                                    if (phoneIconButtons && tabIndex == 1) {
+                                        state.branch + " · " +
+                                            (if (filesState.currentDir.isBlank()) "/" else filesState.currentDir)
+                                    } else state.branch,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -313,7 +332,7 @@ fun RepoDetailScreenDesktop(
                             )
                         }
                     }
-                } else if (useChromeShell && tabIndex == 1) {
+                } else if (useChromeShell && tabIndex == 1 && !phoneIconButtons) {
                     Text(
                         if (filesState.currentDir.isBlank()) "/" else filesState.currentDir,
                         style = MaterialTheme.typography.titleSmall,
@@ -342,19 +361,23 @@ fun RepoDetailScreenDesktop(
                             // Same four actions, icon-only (order and behaviour unchanged).
                             IconButton(
                                 onClick = { vm.stageAll() },
-                                enabled = !state.busy
+                                enabled = !state.busy,
+                                modifier = titleBtn
                             ) { Icon(Icons.Default.AddCircleOutline, contentDescription = "Stage all") }
                             IconButton(
                                 onClick = { vm.unstageAll() },
-                                enabled = !state.busy
+                                enabled = !state.busy,
+                                modifier = titleBtn
                             ) { Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Unstage all") }
                             IconButton(
                                 onClick = { vm.discardAll() },
-                                enabled = !state.busy
+                                enabled = !state.busy,
+                                modifier = titleBtn
                             ) { Icon(Icons.Default.DeleteSweep, contentDescription = "Discard all") }
                             IconButton(
                                 onClick = { gitActionsStep = "root" },
-                                enabled = !state.busy
+                                enabled = !state.busy,
+                                modifier = titleBtn
                             ) { Icon(Icons.Default.MoreVert, contentDescription = "Git Actions") }
                         } else {
                         TextButton(
@@ -374,7 +397,7 @@ fun RepoDetailScreenDesktop(
                             enabled = !state.busy
                         ) { Text("Git Actions") }
                         }
-                        IconButton(onClick = { showHistory = true }) {
+                        IconButton(onClick = { showHistory = true }, modifier = titleBtn) {
                             Icon(
                                 Icons.Default.History,
                                 contentDescription = "History",
@@ -472,6 +495,31 @@ fun RepoDetailScreenDesktop(
                             // Chromebook / tablet Chromebook mode: file tree left, editor right
                             var selectedFile by remember { mutableStateOf<String?>(null) }
                             val editorVm: EditorViewModel = viewModel(factory = factory)
+                            if (phoneIconButtons) {
+                                // Phone Chrome mode: no room for two panes. Show the file list
+                                // full-screen; opening a file replaces it with the editor, and
+                                // Back (system or the editor's arrow) returns to the list.
+                                // FilesScreen keeps its own BackHandler for "up one folder",
+                                // and is only composed while no file is open.
+                                val path = selectedFile
+                                if (path != null) {
+                                    BackHandler { selectedFile = null }
+                                    EditorScreen(
+                                        repoPath = repoPath,
+                                        relativePath = path,
+                                        vm = editorVm,
+                                        onBack = { selectedFile = null },
+                                        embedded = true
+                                    )
+                                } else {
+                                    FilesScreen(
+                                        repoPath = repoPath,
+                                        vm = filesVm,
+                                        onBack = null,
+                                        onOpenFile = { p -> selectedFile = p }
+                                    )
+                                }
+                            } else
                             Row(Modifier.fillMaxSize()) {
                                 Box(
                                     Modifier

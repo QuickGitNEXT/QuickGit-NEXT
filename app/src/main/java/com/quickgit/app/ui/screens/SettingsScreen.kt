@@ -149,7 +149,7 @@ fun SettingsScreen(
                 Text(
                     "Phone navigation style. Auto picks by screen size. " +
                         "NEXT uses the floating bottom bar; Classic uses the original phone chrome; " +
-                        "Chromebook uses the top toolbar with repo tabs and a menu, like tablets.",
+                        "Chrome uses the top toolbar with repo tabs and a menu, like tablets.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -158,7 +158,7 @@ fun SettingsScreen(
                     PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
                     PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
                     PhoneNavMode.COMPACT to "Classic",
-                    PhoneNavMode.CHROMEBOOK to "Chromebook mode (top chrome, repo tabs)"
+                    PhoneNavMode.CHROME to "Chrome mode (top chrome, repo tabs)"
                 )
                 phoneOptions.forEach { (mode, label) ->
                     Row(

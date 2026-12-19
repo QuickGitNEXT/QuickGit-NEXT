@@ -110,10 +110,10 @@ fun QuickGitNavGraph() {
     val tabletLargeMobile = remember(context, forceChromeShellOnTablet) {
         !forceChromeShellOnTablet && context.isTabletInLargeMobileRange()
     }
-    // Phone Chromebook mode: phone-class *device* (smallest width < 600dp), not window size.
+    // Phone Chrome mode: phone-class *device* (smallest width < 600dp), not window size.
     // A large phone in landscape reports Medium width, and must not flip back to NEXT /
     // wide chrome just because it was rotated.
-    val phoneChromeMode = phoneNavMode == PhoneNavMode.CHROMEBOOK &&
+    val phoneChromeMode = phoneNavMode == PhoneNavMode.CHROME &&
         context.resources.configuration.smallestScreenWidthDp < 600
     val isLargePhone = when {
         forceChromeShellOnTablet -> false
@@ -123,7 +123,7 @@ fun QuickGitNavGraph() {
             PhoneNavMode.COMPACT -> false
             // Only reaches here on a tablet-class device (phone case handled above):
             // tablets pick their chrome through WideUiMode, so this is a no-op.
-            PhoneNavMode.CHROMEBOOK -> false
+            PhoneNavMode.CHROME -> false
             PhoneNavMode.AUTO -> tabletLargeMobile || context.usesLargeMobileNextUi()
         }
     }
@@ -135,7 +135,7 @@ fun QuickGitNavGraph() {
     // tablet floating bottom bar — even if preferWideChrome is false in a narrow window.
     val useChromeOsShell = when {
         wideUiMode == WideUiMode.CHROMEBOOK -> true
-        // Phone Chromebook mode: same top shell, regardless of window size class.
+        // Phone Chrome mode: same top shell, regardless of window size class.
         phoneChromeMode -> true
         else -> context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
     }
