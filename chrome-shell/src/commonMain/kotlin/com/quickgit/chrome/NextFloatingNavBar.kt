@@ -134,8 +134,10 @@ private fun NextNavBarItem(
     // Labels are single-line under a 20dp icon, so long names are shortened.
     val shortLabel = when (item.label) {
         "Credentials" -> "Creds"
-        "Profiles", "Settings", "Browse", "Search", "Repos", "Clone", "Users", "Logs", "Creds" -> item.label
-        else -> item.label.take(6)
+        // Keep full common labels; take(6) was clipping "Releases" → "Releas"
+        "Profiles", "Settings", "Browse", "Search", "Repos", "Clone", "Users", "Logs",
+        "Creds", "Changes", "Files", "Branches", "Issues", "PRs", "Actions", "Releases", "Wiki" -> item.label
+        else -> item.label.take(8)
     }
 
     Column(
