@@ -272,6 +272,7 @@ fun QuickGitDesktopApp(
                         onBack = { openHomeList() },
                         onMessage = ::showMessage,
                         chromebookMode = chromebookMode,
+                        nextMode = nextMode,
                         chromeTabIndex = chromeSectionIndex,
                         onChromeTabIndexChange = { chromeSectionIndex = it }
                     )
@@ -309,27 +310,33 @@ fun QuickGitDesktopApp(
                     homeContent()
                 }
             } else if (nextMode) {
-                // NEXT mode. Same destinations as the Chromebook shell, in the shared floating
-                // bar. Shown on the repo list only: an open repo has its own section switcher
-                // along the bottom, and Android's NEXT/tablet layout hides the app nav there too.
-                val showNextNav = !homeIsDetail
-                val nextItems = chromeDestinations.map {
-                    com.quickgit.chrome.NextNavItem(it.icon, it.label, it.selected, it.onClick)
-                }
-                Box(Modifier.fillMaxSize()) {
-                    // Reserve room so the last list rows can scroll clear of the floating bar.
-                    Box(Modifier.fillMaxSize().padding(bottom = if (showNextNav) 68.dp else 0.dp)) {
-                        homeContent()
-                    }
-                    if (showNextNav) {
-                        com.quickgit.chrome.NextFloatingNavBar(
-                            items = nextItems,
-                            accent = com.quickgit.desktop.ui.theme.GitGreen,
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                            // 8 destinations (Android has 5–6), so let the pill grow.
-                            maxBarWidth = 760.dp
+                // NEXT mode: same shared NextFloatingNavBar as Android tablets.
+                // App destinations on the repo list; repo sections when a repo is open.
+                val nextItems = if (homeIsDetail) {
+                    chromeSectionItems.mapIndexed { i, item ->
+                        com.quickgit.chrome.NextNavItem(
+                            icon = item.icon,
+                            label = item.label,
+                            selected = chromeSectionIndex == i,
+                            onClick = { chromeSectionIndex = i }
                         )
                     }
+                } else {
+                    chromeDestinations.map {
+                        com.quickgit.chrome.NextNavItem(it.icon, it.label, it.selected, it.onClick)
+                    }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().padding(bottom = 68.dp)) {
+                        homeContent()
+                    }
+                    com.quickgit.chrome.NextFloatingNavBar(
+                        items = nextItems,
+                        accent = com.quickgit.desktop.ui.theme.GitGreen,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        // App bar has more destinations; section bar is tighter like Android.
+                        maxBarWidth = if (homeIsDetail) 560.dp else 760.dp
+                    )
                 }
             } else {
                 homeContent()
@@ -1102,13 +1109,17 @@ fun RepoDetailScreen(
     onBack: () -> Unit,
     onMessage: (String) -> Unit,
     chromebookMode: Boolean = false,
+    /** NEXT mode: section selection lives in the shared floating bottom bar. */
+    nextMode: Boolean = false,
     chromeTabIndex: Int = 0,
     onChromeTabIndexChange: (Int) -> Unit = {}
 ) {
     var localTabIndex by remember { mutableStateOf(0) }
-    val tabIndex = if (chromebookMode) chromeTabIndex else localTabIndex
+    // Chromebook top strip and NEXT bottom bar both own section index externally.
+    val externalSectionChrome = chromebookMode || nextMode
+    val tabIndex = if (externalSectionChrome) chromeTabIndex else localTabIndex
     fun setTabIndex(i: Int) {
-        if (chromebookMode) onChromeTabIndexChange(i) else localTabIndex = i
+        if (externalSectionChrome) onChromeTabIndexChange(i) else localTabIndex = i
     }
     // History is a header icon on the right (not a tab label — avoids overflow on half-screen)
     val tabs = listOf("Changes", "Files", "Branches", "Issues", "PRs", "Actions", "Releases", "Wiki")
@@ -1453,8 +1464,8 @@ fun RepoDetailScreen(
                 }
             )
         }
-        // Ubuntu-style view switcher under the header (hidden in Chromebook shell)
-        if (!chromebookMode) {
+        // Ubuntu-style view switcher under the header (hidden in Chromebook shell / NEXT bar)
+        if (!chromebookMode && !nextMode) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1484,8 +1495,8 @@ fun RepoDetailScreen(
                 }
             }
         }
-        } // !chromebookMode internal tab strip
-        if (!chromebookMode) {
+        } // !chromebookMode && !nextMode internal tab strip
+        if (!chromebookMode && !nextMode) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         }
         UbuntuContentCard(modifier = Modifier.weight(1f)) {

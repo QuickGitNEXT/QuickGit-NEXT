@@ -58,7 +58,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 
 #### Phone layout modes (Settings → Layout)
 - **Auto** — picks style from approximate diagonal (~6.3″ threshold)
-- **NEXT** — floating bottom navigation and denser large-phone repo chrome
+- **NEXT** — floating bottom navigation via shared `NextFloatingNavBar` (Android tablets + desktop) and denser large-phone repo chrome
 - **Classic** — original compact phone chrome (in-screen sub-page row, FAB menus where applicable)
 
 **Classic (compact) highlights**

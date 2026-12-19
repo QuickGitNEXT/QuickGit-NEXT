@@ -42,8 +42,9 @@ data class NextNavItem(
 )
 
 /**
- * NEXT mode floating bottom navigation — the single implementation shared by Android
- * (phones and tablets) and the desktop app.
+ * NEXT mode floating bottom navigation — one implementation for Android large phones
+ * and tablets (app destinations + repo section tabs) and desktop NEXT mode (app
+ * destinations on the home list; repo sections when a repo is open).
  *
  * Material 3 pill with equal-weight items so every destination stays on-screen without
  * scrolling. Platform differences are parameters rather than forks:
@@ -51,7 +52,7 @@ data class NextNavItem(
  * @param accent colour for the selected item (each host passes its theme's green).
  * @param useBlur Android 12+ only. Blur here only softens the bar's own tint layer, so
  *   hosts that can't blur just get a slightly more opaque surface.
- * @param maxBarWidth 560dp suits 5–6 phone/tablet items; desktop passes more for 8.
+ * @param maxBarWidth 560dp suits 5–6 phone/tablet items; desktop app destinations may pass more.
  * @param insets system-bar padding applied outside the bar (Android navigation bar).
  */
 @Composable

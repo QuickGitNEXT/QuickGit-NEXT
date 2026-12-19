@@ -9,40 +9,11 @@ import com.quickgit.chrome.NextNavItem
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -125,14 +96,14 @@ fun Context.usesLargeMobileNextUi(): Boolean =
 
 /**
  * NEXT mode floating bottom navigation on Android (large phones and tablets).
- * The bar itself is the shared [NextFloatingNavBar]; this wrapper only supplies the
- * Android-specific bits: navigation-bar inset, theme accent, and Android 12+ blur.
+ * The bar itself is the shared [NextFloatingNavBar] also used on desktop NEXT;
+ * this wrapper only supplies Android navigation-bar inset, theme accent, and blur.
  */
 @Composable
 fun FloatingTabletNavBar(
     items: List<FloatingNavItem>,
     modifier: Modifier = Modifier,
-    /** Always match [RepoDetailBottomBar] chrome (icons 20.dp, labelSmall). */
+    /** Kept for call-site compatibility; sizing is unified in [NextFloatingNavBar]. */
     compact: Boolean = true
 ) {
     NextFloatingNavBar(
