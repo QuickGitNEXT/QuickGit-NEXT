@@ -22,11 +22,13 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
+import com.quickgit.app.ui.components.LocalChromeOsPhoneLayout
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -422,6 +424,25 @@ fun RepoListScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
+                                            if (LocalChromeOsPhoneLayout.current) {
+                                                // Phone Chromebook mode: icon-only so the three
+                                                // actions fit next to the "Local repositories" title.
+                                                FilledIconButton(
+                                                    onClick = {
+                                                        if (vm.canCreateRemoteRepo()) {
+                                                            showCreateRepoDialog = true
+                                                        } else {
+                                                            onNeedsAuth()
+                                                        }
+                                                    }
+                                                ) { Icon(Icons.Default.Add, contentDescription = "New repository") }
+                                                IconButton(onClick = { importFolderLauncher.launch(null) }) {
+                                                    Icon(Icons.Default.FolderOpen, contentDescription = "Import")
+                                                }
+                                                IconButton(onClick = vm::refresh) {
+                                                    Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                                                }
+                                            } else {
                                             Button(
                                                 onClick = {
                                                     if (vm.canCreateRemoteRepo()) {
@@ -442,6 +463,7 @@ fun RepoListScreen(
                                             }
                                             TextButton(onClick = vm::refresh) {
                                                 Text("Refresh")
+                                            }
                                             }
                                         }
                                     }

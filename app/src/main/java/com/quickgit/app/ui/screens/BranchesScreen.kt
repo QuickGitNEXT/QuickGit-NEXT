@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import com.quickgit.app.ui.components.LocalChromeOsPhoneLayout
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,7 +120,14 @@ fun BranchesScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = { showAddRemote = true }) { Text("Add remote") }
+                if (LocalChromeOsPhoneLayout.current) {
+                    // Phone Chromebook mode: icon-only so it fits beside the list.
+                    IconButton(onClick = { showAddRemote = true }) {
+                        Icon(Icons.Default.AddLink, contentDescription = "Add remote")
+                    }
+                } else {
+                    TextButton(onClick = { showAddRemote = true }) { Text("Add remote") }
+                }
             }
         }
         PullToRefreshBox(

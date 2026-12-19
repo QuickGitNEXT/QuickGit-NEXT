@@ -24,6 +24,7 @@ import com.quickgit.chrome.ChromeSectionItem
 import com.quickgit.chrome.ChromeTab
 import com.quickgit.chrome.ChromebookShell
 import com.quickgit.chrome.LocalChromePageHeader
+import com.quickgit.chrome.LocalChromePhoneLayout
 import com.quickgit.chrome.LocalChromeRepoSection
 import com.quickgit.chrome.LocalChromeShellActive
 
@@ -45,6 +46,9 @@ typealias ChromeOsPageHeaderController = ChromePageHeaderController
 val LocalChromeOsRepoSection = LocalChromeRepoSection
 val LocalChromeOsPageHeader = LocalChromePageHeader
 val LocalChromeOsShellActive = LocalChromeShellActive
+
+/** True when the shell runs in phone layout — use icon-only buttons instead of labels. */
+val LocalChromeOsPhoneLayout = LocalChromePhoneLayout
 
 /**
  * Android host for the shared [ChromebookShell]

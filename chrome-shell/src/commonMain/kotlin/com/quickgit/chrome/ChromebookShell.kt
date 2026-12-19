@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +120,13 @@ val LocalChromePageHeader = staticCompositionLocalOf { ChromePageHeaderControlle
 val LocalChromeShellActive = staticCompositionLocalOf { false }
 
 /**
+ * True while the shell is running with `phoneLayout = true` (phone-class screens).
+ * Hosted screens read this to swap text buttons for icon-only ones, since labels like
+ * "Stage all" / "Git Actions" don't fit side by side at ~360dp.
+ */
+val LocalChromePhoneLayout = staticCompositionLocalOf { false }
+
+/**
  * Shared Chromebook shell for:
  * - Android hardware Chromebook
  * - Android tablet Chromebook mode
@@ -165,6 +173,7 @@ fun ChromebookShell(
     val inRepoMenus = sectionItems.isNotEmpty()
     val showHamburger = compactLayout || inRepoMenus
 
+    CompositionLocalProvider(LocalChromePhoneLayout provides phoneLayout) {
     Column(modifier.fillMaxSize()) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -370,6 +379,7 @@ fun ChromebookShell(
             content()
             watermark?.invoke(this)
         }
+    }
     }
 }
 

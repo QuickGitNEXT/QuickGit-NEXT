@@ -17,6 +17,7 @@ import com.quickgit.app.ui.security.isChromebookDevice
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.shouldUseChromebookShell
 import com.quickgit.app.ui.components.LocalChromeOsShellActive
+import com.quickgit.app.ui.components.LocalChromeOsPhoneLayout
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
 import com.quickgit.app.ui.components.ChromeOsSectionItem
@@ -26,7 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Edit
@@ -177,6 +182,9 @@ fun RepoDetailScreenDesktop(
     ) || LocalChromeOsShellActive.current
     // Tablet-only denser chrome — never applied on real Chromebook hardware.
     val tabletChromeCompact = useChromeShell && !hardwareChromebook
+    // Phone Chromebook mode: the title line can't fit four labelled buttons next to the
+    // repo name, so show icons (with contentDescription) instead.
+    val phoneIconButtons = LocalChromeOsPhoneLayout.current
     val chromeSection = LocalChromeOsRepoSection.current
     val chromePageHeader = LocalChromeOsPageHeader.current
     // Section selection lives in the top chrome under main destinations when shell is on.
@@ -330,6 +338,25 @@ fun RepoDetailScreenDesktop(
                     }
                     // Chromebook shell: stage / discard / Git Actions sit left of History
                     if (useChromeShell && tabIndex == 0 && !chromePageHeader.active.value) {
+                        if (phoneIconButtons) {
+                            // Same four actions, icon-only (order and behaviour unchanged).
+                            IconButton(
+                                onClick = { vm.stageAll() },
+                                enabled = !state.busy
+                            ) { Icon(Icons.Default.AddCircleOutline, contentDescription = "Stage all") }
+                            IconButton(
+                                onClick = { vm.unstageAll() },
+                                enabled = !state.busy
+                            ) { Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Unstage all") }
+                            IconButton(
+                                onClick = { vm.discardAll() },
+                                enabled = !state.busy
+                            ) { Icon(Icons.Default.DeleteSweep, contentDescription = "Discard all") }
+                            IconButton(
+                                onClick = { gitActionsStep = "root" },
+                                enabled = !state.busy
+                            ) { Icon(Icons.Default.MoreVert, contentDescription = "Git Actions") }
+                        } else {
                         TextButton(
                             onClick = { vm.stageAll() },
                             enabled = !state.busy
@@ -346,6 +373,7 @@ fun RepoDetailScreenDesktop(
                             onClick = { gitActionsStep = "root" },
                             enabled = !state.busy
                         ) { Text("Git Actions") }
+                        }
                         IconButton(onClick = { showHistory = true }) {
                             Icon(
                                 Icons.Default.History,
