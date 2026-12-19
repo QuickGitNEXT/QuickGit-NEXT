@@ -334,9 +334,7 @@ fun QuickGitDesktopApp(
                     com.quickgit.chrome.NextFloatingNavBar(
                         items = nextItems,
                         accent = com.quickgit.desktop.ui.theme.GitGreen,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        // App bar has more destinations; section bar is tighter like Android.
-                        maxBarWidth = if (homeIsDetail) 560.dp else 760.dp
+                        modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }
             } else {

@@ -40,6 +40,17 @@ data class NextNavItem(
     val onClick: () -> Unit
 )
 
+/** Shared geometry for every NEXT floating bar (app destinations + repo sections). */
+object NextFloatingNavMetrics {
+    val MaxBarWidth = 560.dp
+    val OuterHorizontalPadding = 28.dp
+    val OuterVerticalPadding = 6.dp
+    val ItemVerticalPadding = 3.dp
+    val ItemHorizontalPadding = 1.dp
+    val IconSize = 20.dp
+    val CornerRadius = 22.dp
+}
+
 /**
  * NEXT mode floating bottom navigation — one implementation for Android large phones
  * and tablets (app destinations + repo section tabs) and desktop NEXT mode (app
@@ -60,22 +71,28 @@ fun NextFloatingNavBar(
     accent: Color,
     modifier: Modifier = Modifier,
     useBlur: Boolean = false,
-    maxBarWidth: Dp = 560.dp,
+    /** Kept for API compatibility; ignored — all NEXT bars share [NextFloatingNavMetrics.MaxBarWidth]. */
+    maxBarWidth: Dp = NextFloatingNavMetrics.MaxBarWidth,
     insets: PaddingValues = PaddingValues(0.dp)
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NextFloatingNavMetrics.CornerRadius)
+    // Single fixed max width so app nav and repo-section bars always match end-to-end.
+    val barMax = NextFloatingNavMetrics.MaxBarWidth
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(insets)
-            .padding(horizontal = 28.dp, vertical = 6.dp),
+            .padding(
+                horizontal = NextFloatingNavMetrics.OuterHorizontalPadding,
+                vertical = NextFloatingNavMetrics.OuterVerticalPadding
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(
             Modifier
-                .widthIn(max = maxBarWidth)
-                .fillMaxWidth(0.94f)
+                .widthIn(max = barMax)
+                .fillMaxWidth()
                 .clip(shape)
         ) {
             if (useBlur) {
