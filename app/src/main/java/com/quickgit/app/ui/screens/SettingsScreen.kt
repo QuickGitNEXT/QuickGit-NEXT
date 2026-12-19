@@ -111,7 +111,11 @@ fun SettingsScreen(
             val wsc = LocalWindowSizeClass.current
             val isWide = wsc.isTabletOrWider
             val isChromebook = context.isChromebookDevice()
-            if (isWide || isChromebook) {
+            // Phone-class device (smallest width < 600dp). Decided by the device, not the
+            // current window, so a phone rotated to landscape (Medium width) still shows the
+            // phone options — including the Chromebook one — instead of the tablet list.
+            val isPhoneClass = context.resources.configuration.smallestScreenWidthDp < 600
+            if (isChromebook || (isWide && !isPhoneClass)) {
                 Text(
                     "Choose chrome for tablets and Chromebooks. " +
                         "Tablet mode uses touch-friendly floating navigation; " +
@@ -144,7 +148,8 @@ fun SettingsScreen(
             } else {
                 Text(
                     "Phone navigation style. Auto picks by screen size. " +
-                        "NEXT uses the floating bottom bar; Classic uses the original phone chrome.",
+                        "NEXT uses the floating bottom bar; Classic uses the original phone chrome; " +
+                        "Chromebook uses the top toolbar with repo tabs and a menu, like tablets.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -152,7 +157,8 @@ fun SettingsScreen(
                 val phoneOptions = listOf(
                     PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
                     PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
-                    PhoneNavMode.COMPACT to "Classic"
+                    PhoneNavMode.COMPACT to "Classic",
+                    PhoneNavMode.CHROMEBOOK to "Chromebook mode (top chrome, repo tabs)"
                 )
                 phoneOptions.forEach { (mode, label) ->
                     Row(

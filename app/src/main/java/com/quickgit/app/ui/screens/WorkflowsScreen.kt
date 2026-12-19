@@ -62,6 +62,7 @@ import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.security.isChromebookDevice
 import com.quickgit.app.ui.components.shouldUseChromebookShell
+import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
 import androidx.compose.ui.platform.LocalContext
@@ -88,6 +89,8 @@ fun WorkflowsScreen(
     val compactPhone = when (phoneNavMode) {
         com.quickgit.app.data.PhoneNavMode.COMPACT -> true
         com.quickgit.app.data.PhoneNavMode.LARGE -> false
+        // Chromebook shell: same as a tablet in Chromebook mode (in-screen header, no NEXT bar).
+        com.quickgit.app.data.PhoneNavMode.CHROMEBOOK -> true
         com.quickgit.app.data.PhoneNavMode.AUTO ->
             !context.isLargePhoneForFloatingNav()
     }
@@ -377,10 +380,11 @@ private fun RunDetailContent(
     val wideUiMode by (context.applicationContext as com.quickgit.app.QuickGitApp)
         .appPreferences.wideUiMode.collectAsState()
     val wsc = LocalWindowSizeClass.current
+    // LocalChromeOsShellActive covers phone Chromebook mode, where the window is Compact.
     val chromeShell = context.shouldUseChromebookShell(
         wideUiMode,
         preferWideChrome = wsc.isTabletOrWider || hardwareChromebook
-    )
+    ) || LocalChromeOsShellActive.current
     val pageHeader = LocalChromeOsPageHeader.current
 
     // Promote workflow title + run controls onto the parent repo/branch line (ChromeOS shell).

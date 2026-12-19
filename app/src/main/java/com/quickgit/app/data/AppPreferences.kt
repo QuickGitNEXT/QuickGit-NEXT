@@ -10,11 +10,15 @@ import kotlinx.coroutines.flow.asStateFlow
  * - [AUTO] — large phones (~6.3″+) and tablets 6–8″ → NEXT floating nav
  * - [LARGE] — NEXT: floating bottom nav (large phones + 6–8″ tablets)
  * - [COMPACT] — Classic: original in-screen phone chrome
+ * - [CHROMEBOOK] — ChromeOS-style top shell (repo tabs + Home + ☰ menu) on phone-class
+ *   devices; the same shell tablets get from [WideUiMode.CHROMEBOOK], with a denser tab
+ *   strip. Ignored on tablets/Chromebooks (they use [WideUiMode]).
  */
 enum class PhoneNavMode {
     AUTO,
     LARGE,
-    COMPACT;
+    COMPACT,
+    CHROMEBOOK;
 
     companion object {
         fun fromStorage(value: String?): PhoneNavMode =

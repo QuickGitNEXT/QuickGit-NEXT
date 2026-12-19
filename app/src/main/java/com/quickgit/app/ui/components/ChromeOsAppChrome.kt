@@ -60,6 +60,7 @@ fun ChromeOsAppChrome(
     onNewTab: () -> Unit,
     modifier: Modifier = Modifier,
     compactForTablet: Boolean = false,
+    phoneLayout: Boolean = false,
     onHome: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
@@ -80,6 +81,7 @@ fun ChromeOsAppChrome(
         onSectionIndex = { section.selectedIndex.intValue = it },
         modifier = modifier,
         compactLayout = compactForTablet,
+        phoneLayout = phoneLayout,
         onHome = onHome,
         watermark = { ChromeOsWatermark(compactForTablet = compactForTablet) },
         content = content

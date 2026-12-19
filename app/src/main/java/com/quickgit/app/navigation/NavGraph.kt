@@ -110,11 +110,20 @@ fun QuickGitNavGraph() {
     val tabletLargeMobile = remember(context, forceChromeShellOnTablet) {
         !forceChromeShellOnTablet && context.isTabletInLargeMobileRange()
     }
+    // Phone Chromebook mode: phone-class *device* (smallest width < 600dp), not window size.
+    // A large phone in landscape reports Medium width, and must not flip back to NEXT /
+    // wide chrome just because it was rotated.
+    val phoneChromeMode = phoneNavMode == PhoneNavMode.CHROMEBOOK &&
+        context.resources.configuration.smallestScreenWidthDp < 600
     val isLargePhone = when {
         forceChromeShellOnTablet -> false
+        phoneChromeMode -> false
         else -> when (phoneNavMode) {
             PhoneNavMode.LARGE -> tabletLargeMobile || !wsc.isTabletOrWider
             PhoneNavMode.COMPACT -> false
+            // Only reaches here on a tablet-class device (phone case handled above):
+            // tablets pick their chrome through WideUiMode, so this is a no-op.
+            PhoneNavMode.CHROMEBOOK -> false
             PhoneNavMode.AUTO -> tabletLargeMobile || context.usesLargeMobileNextUi()
         }
     }
@@ -124,8 +133,10 @@ fun QuickGitNavGraph() {
     // AUTO: Chromebook hardware OR tablets ~12″+ → Chromebook shell by default
     // Forced CHROMEBOOK mode always uses the shell (hamburger / top chrome), never the
     // tablet floating bottom bar — even if preferWideChrome is false in a narrow window.
-    val useChromeOsShell = when (wideUiMode) {
-        WideUiMode.CHROMEBOOK -> true
+    val useChromeOsShell = when {
+        wideUiMode == WideUiMode.CHROMEBOOK -> true
+        // Phone Chromebook mode: same top shell, regardless of window size class.
+        phoneChromeMode -> true
         else -> context.shouldUseChromebookShell(wideUiMode, preferWideChrome)
     }
     val useRail = false
@@ -813,11 +824,18 @@ fun QuickGitNavGraph() {
             ) {
                 // Tablets in Chromebook mode still need top inset under the multi-window pill
                 // when the activity is edge-to-edge; real Chromebooks keep full-bleed chrome.
+                // Phones are edge-to-edge too (decorFitsSystemWindows = false), so on top of
+                // the tablet insets they also need the bottom gesture bar / IME inset.
                 val chromeRootMod = Modifier.fillMaxSize().then(
                     if (compactChromeForTablet) {
                         Modifier.windowInsetsPadding(
                             WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                if (phoneChromeMode) {
+                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal +
+                                        WindowInsetsSides.Bottom
+                                } else {
+                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                }
                             )
                         )
                     } else {
@@ -867,6 +885,7 @@ fun QuickGitNavGraph() {
                         onCloseTab = { id -> closeChromeBrowserTab(id) },
                         onNewTab = { newChromeBrowserTab() },
                         compactForTablet = compactChromeForTablet,
+                        phoneLayout = phoneChromeMode,
                         onHome = {
                             chromeRepoSection.deactivate()
                             chromePageHeader.clear()

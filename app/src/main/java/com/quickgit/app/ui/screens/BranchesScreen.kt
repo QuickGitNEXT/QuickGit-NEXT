@@ -44,6 +44,8 @@ fun BranchesScreen(
     val compactPhone = when (phoneNavMode) {
         com.quickgit.app.data.PhoneNavMode.COMPACT -> true
         com.quickgit.app.data.PhoneNavMode.LARGE -> false
+        // Chromebook shell: same as a tablet in Chromebook mode (in-screen header, no NEXT bar).
+        com.quickgit.app.data.PhoneNavMode.CHROMEBOOK -> true
         com.quickgit.app.data.PhoneNavMode.AUTO ->
             !context.isLargePhoneForFloatingNav()
     }

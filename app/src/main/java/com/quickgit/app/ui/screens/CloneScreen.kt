@@ -16,6 +16,7 @@ import com.quickgit.shared.models.GitOpResult
 import com.quickgit.app.ui.adaptive.AdaptiveContent
 import com.quickgit.app.ui.security.isChromebookDevice
 import com.quickgit.app.ui.components.shouldUseChromebookShell
+import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.components.isTabletInLargeMobileRange
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
 import com.quickgit.app.ui.adaptive.isTabletOrWider
@@ -46,7 +47,9 @@ fun CloneScreen(
     val wsc = LocalWindowSizeClass.current
     val tabletLargeMobile = remember(context) { context.isTabletInLargeMobileRange() }
     // Tablet desktop chrome, real Chromebook, or forced Chromebook mode
-    val useChromeShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome = wsc.isTabletOrWider)
+    // LocalChromeOsShellActive covers phone Chromebook mode, where the window is Compact.
+    val useChromeShell = context.shouldUseChromebookShell(wideUiMode, preferWideChrome = wsc.isTabletOrWider) ||
+        LocalChromeOsShellActive.current
     val isTabletChrome = (wsc.isTabletOrWider && !tabletLargeMobile) || useChromeShell || isChromebook
 
     val destinationPicker = rememberLauncherForActivityResult(

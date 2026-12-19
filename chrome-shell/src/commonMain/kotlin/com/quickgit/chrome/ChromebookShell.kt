@@ -142,6 +142,11 @@ fun ChromebookShell(
     /** Tablet / desktop default layout (no top destination row). */
     compactLayout: Boolean = true,
     onHome: (() -> Unit)? = null,
+    /**
+     * Phone-class screens: narrower tab chips (so more than one tab is visible at ~360dp)
+     * and tighter chip padding. Everything else matches [compactLayout].
+     */
+    phoneLayout: Boolean = false,
     onWindowMinimize: (() -> Unit)? = null,
     onWindowMaximize: (() -> Unit)? = null,
     onWindowClose: (() -> Unit)? = null,
@@ -224,7 +229,8 @@ fun ChromebookShell(
                                     title = tab.title,
                                     selected = tab.id == activeTabId,
                                     onSelect = { onSelectTab(tab.id) },
-                                    onClose = { onCloseTab(tab.id) }
+                                    onClose = { onCloseTab(tab.id) },
+                                    dense = phoneLayout
                                 )
                             }
                             IconButton(onClick = onNewTab, modifier = Modifier.size(32.dp)) {
@@ -404,7 +410,8 @@ private fun ChromeTabChip(
     title: String,
     selected: Boolean,
     onSelect: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    dense: Boolean = false
 ) {
     val shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
     val bg = if (selected) {
@@ -419,11 +426,17 @@ private fun ChromeTabChip(
     }
     Row(
         Modifier
-            .widthIn(min = 120.dp, max = 220.dp)
+            // Dense (phone): ~96–150dp so the active tab plus the next one peek into view.
+            .widthIn(min = if (dense) 96.dp else 120.dp, max = if (dense) 150.dp else 220.dp)
             .clip(shape)
             .background(bg)
             .clickable(onClick = onSelect)
-            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(
+                start = if (dense) 10.dp else 12.dp,
+                end = 4.dp,
+                top = if (dense) 6.dp else 8.dp,
+                bottom = if (dense) 6.dp else 8.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
