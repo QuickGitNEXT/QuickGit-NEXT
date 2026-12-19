@@ -673,8 +673,8 @@ fun RepoListScreen(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        if (chromebookMode || nextMode) {
-            // Chromebook / NEXT: no Ubuntu top toolbar — actions only.
+        if (chromebookMode) {
+            // Match Android tablet Chromebook: no "Repos" page title — tab label is enough.
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -1191,74 +1191,7 @@ fun RepoDetailScreen(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        if (nextMode) {
-            // NEXT: no top toolbar — compact title/actions only
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-                Text(
-                    repoPath.substringAfterLast('/'),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = { setTabIndex(8) }, enabled = !busy) {
-                    Icon(
-                        Icons.Default.History,
-                        contentDescription = "History",
-                        tint = if (tabIndex == 8) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Box {
-                    OutlinedButton(onClick = { pullMenuExpanded = true }, enabled = !busy) { Text("Pull ▾") }
-                    DropdownMenu(expanded = pullMenuExpanded, onDismissRequest = { pullMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Git pull") }, onClick = {
-                            pullMenuExpanded = false
-                            scope.launch {
-                                busy = true
-                                val r = withContext(Dispatchers.IO) { repoManager.pull(repoPath) }
-                                busy = false
-                                r.fold({ onMessage("Pull OK") }, { onMessage("Pull failed: ${it.message}") })
-                            }
-                        })
-                        DropdownMenuItem(text = { Text("Pull with rebase") }, onClick = {
-                            pullMenuExpanded = false
-                            scope.launch {
-                                busy = true
-                                val r = withContext(Dispatchers.IO) { repoManager.pullRebase(repoPath) }
-                                busy = false
-                                r.fold(
-                                    { onMessage("Pull --rebase OK") },
-                                    { onMessage("Pull --rebase failed: ${it.message}") }
-                                )
-                            }
-                        })
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Box {
-                    OutlinedButton(onClick = { pushMenuExpanded = true }, enabled = !busy) { Text("Push ▾") }
-                    DropdownMenu(expanded = pushMenuExpanded, onDismissRequest = { pushMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Git push") }, onClick = {
-                            pushMenuExpanded = false
-                            doPush()
-                        })
-                        DropdownMenuItem(text = { Text("Force with lease") }, onClick = {
-                            pushMenuExpanded = false
-                            forcePushUseLease = true
-                            showForcePushConfirm = true
-                        })
-                    }
-                }
-            }
-        } else UbuntuPageHeader(
+        UbuntuPageHeader(
             title = repoPath.substringAfterLast('/'),
             subtitle = if (chromebookMode) null else repoPath,
             onBack = if (chromebookMode) null else onBack,

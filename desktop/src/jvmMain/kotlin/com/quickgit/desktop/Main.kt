@@ -259,6 +259,7 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             System.getProperty("os.name").orEmpty().lowercase().contains("win")
         }
         val chromebookMode = remember { DesktopUiPrefs.isChromebookMode() }
+        val nextMode = remember { DesktopUiPrefs.isNextMode() }
         // Custom (undecorated) chrome is only used where the app has to draw its own frame:
         //  - Windows (Fluent title bar)
         //  - a real ChromeOS/Crostini host
@@ -415,7 +416,8 @@ fun bootstrap(args: Array<String> = emptyArray()) {
 
             // Native MenuBar is not themeable — only use it on macOS (and similar).
             // Linux + Windows get an in-app Material/Fluent menu bar instead.
-            if (!isLinux && !isWindows && !chromebookMode) {
+            // NEXT mode uses the floating bottom nav for destinations — no menu bar.
+            if (!isLinux && !isWindows && !chromebookMode && !nextMode) {
                 MenuBar {
                     Menu("File", mnemonic = 'F') {
                         Item("Quit", onClick = ::exitApplication, shortcut = KeyShortcut(Key.Q, ctrl = true))
@@ -536,7 +538,8 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                                     onDragEnd = endWinDrag,
                                 )
                             }
-                            if ((isLinux || isWindows) && !chromebookMode) {
+                            // NEXT: destinations live in NextFloatingNavBar — hide File/Repos/… menu strip.
+                            if ((isLinux || isWindows) && !chromebookMode && !nextMode) {
                                 LinuxThemedMenuBar(
                                     onNavigate = { menuScreen = it },
                                     onQuit = ::exitApplication
