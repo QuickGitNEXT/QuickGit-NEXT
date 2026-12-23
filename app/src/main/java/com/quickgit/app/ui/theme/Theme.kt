@@ -1,6 +1,7 @@
 package com.quickgit.app.ui.theme
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -200,11 +201,15 @@ fun QuickGitTheme(
 ) {
     val context = LocalContext.current
     val chromebook = context.isChromebookDevice()
+    // Prefer Material You / M3E dynamic accent on all devices, including Googlebook OS /
+    // Chromebook freeform windows, so the system caption and shell accent edge follow
+    // the user's wallpaper-derived primary. Fall back to Chrome-styled static schemes
+    // only when dynamic color is unavailable or disabled.
     val colorScheme = when {
-        chromebook -> if (darkTheme) ChromeDarkColors else ChromeLightColors
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+        chromebook -> if (darkTheme) ChromeDarkColors else ChromeLightColors
         darkTheme -> DarkColors
         else -> LightColors
     }
@@ -212,12 +217,39 @@ fun QuickGitTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val activity = view.context as? Activity ?: return@SideEffect
+            val window = activity.window
+            // Surface for in-app bars; primary (M3 / M3E accent) drives the OS window
+            // caption on Chrome OS / Googlebook freeform windows via TaskDescription.
             window.statusBarColor = colorScheme.surface.toArgb()
             window.navigationBarColor = colorScheme.surface.toArgb()
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
+            }
+            // Chrome OS / Googlebook OS paints the system window title bar from the
+            // task description primary color. Use the Material 3 accent so freeform
+            // captions match M3E instead of a neutral gray frame.
+            val accentArgb = colorScheme.primary.toArgb()
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val builder = ActivityManager.TaskDescription.Builder()
+                        .setLabel(activity.title?.toString() ?: "QuickGitNEXT")
+                        .setPrimaryColor(accentArgb)
+                        .setBackgroundColor(colorScheme.surface.toArgb())
+                    activity.setTaskDescription(builder.build())
+                } else {
+                    @Suppress("DEPRECATION")
+                    activity.setTaskDescription(
+                        ActivityManager.TaskDescription(
+                            activity.title?.toString() ?: "QuickGitNEXT",
+                            null as android.graphics.Bitmap?,
+                            accentArgb
+                        )
+                    )
+                }
+            } catch (_: Throwable) {
+                // Older ARC / translation layers may reject TaskDescription updates.
             }
         }
     }
