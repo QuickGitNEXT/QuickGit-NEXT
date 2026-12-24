@@ -179,10 +179,13 @@ fun ChromebookShell(
 
     CompositionLocalProvider(LocalChromePhoneLayout provides phoneLayout) {
         Column(modifier.fillMaxSize()) {
-            // ── Single Chrome-style title bar ──────────────────────────────────
+            // ── Unified Chrome-style title bar: tabs + Home + ☰ (+ window buttons) ──
+            // On Googlebook ARC the OS may still draw min/max/close; TaskDescription
+            // uses surfaceContainer so that band and this strip read as one bar.
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
@@ -205,7 +208,9 @@ fun ChromebookShell(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 0.dp),
+                            // Flush top: this row is the title bar (tabs + menu).
+                            .height(40.dp)
+                            .padding(start = 6.dp, end = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Tabs (title bar content)
@@ -213,7 +218,7 @@ fun ChromebookShell(
                             Modifier
                                 .weight(1f)
                                 .horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.Bottom,
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             tabs.forEach { tab ->

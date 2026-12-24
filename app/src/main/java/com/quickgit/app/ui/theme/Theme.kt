@@ -219,24 +219,25 @@ fun QuickGitTheme(
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
             val window = activity.window
-            // Surface for in-app bars; primary (M3 / M3E accent) drives the OS window
-            // caption on Chrome OS / Googlebook freeform windows via TaskDescription.
-            window.statusBarColor = colorScheme.surface.toArgb()
+            // Match status / nav bars to the Chromebook tab-strip surface so Googlebook
+            // freeform chrome reads as one continuous title region (tabs + ☰).
+            val titleBarArgb = colorScheme.surfaceContainer.toArgb()
+            window.statusBarColor = titleBarArgb
             window.navigationBarColor = colorScheme.surface.toArgb()
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
             }
-            // Chrome OS / Googlebook OS paints the system window title bar from the
-            // task description primary color. Use the Material 3 accent so freeform
-            // captions match M3E instead of a neutral gray frame.
-            val accentArgb = colorScheme.primary.toArgb()
+            // Chrome OS / Googlebook paints the system caption from TaskDescription.
+            // Use surfaceContainer for both primary and background so the OS band
+            // matches the in-app tab strip (unified Chrome-style title bar). Keep a
+            // thin primary accent on the strip itself in ChromebookShell.
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val builder = ActivityManager.TaskDescription.Builder()
                         .setLabel(activity.title?.toString() ?: "QuickGitNEXT")
-                        .setPrimaryColor(accentArgb)
-                        .setBackgroundColor(colorScheme.surface.toArgb())
+                        .setPrimaryColor(titleBarArgb)
+                        .setBackgroundColor(titleBarArgb)
                     activity.setTaskDescription(builder.build())
                 } else {
                     @Suppress("DEPRECATION")
@@ -244,7 +245,7 @@ fun QuickGitTheme(
                         ActivityManager.TaskDescription(
                             activity.title?.toString() ?: "QuickGitNEXT",
                             null as android.graphics.Bitmap?,
-                            accentArgb
+                            titleBarArgb
                         )
                     )
                 }
