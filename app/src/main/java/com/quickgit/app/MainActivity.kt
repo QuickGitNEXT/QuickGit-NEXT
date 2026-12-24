@@ -135,11 +135,14 @@ class MainActivity : FragmentActivity() {
     private fun requestPermissionsIfNeeded() {
         val needed = mutableListOf<String>()
 
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                needed += Manifest.permission.WRITE_EXTERNAL_STORAGE
+        // API 28–32: classic storage read (needed for in-app browser + legacy paths).
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    needed += Manifest.permission.WRITE_EXTERNAL_STORAGE
+                }
             }
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED

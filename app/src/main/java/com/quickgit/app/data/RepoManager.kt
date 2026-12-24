@@ -3853,6 +3853,122 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
     }
 
     /**
+     * Import a file from a direct filesystem path (in-app browser on Lineage x86 / desktop
+     * Android). Avoids content:// / DocumentsUI which often cannot list local files there.
+     */
+    fun importLocalFile(
+        repoPath: String,
+        relativeDir: String,
+        source: File,
+        overwrite: Boolean
+    ): String {
+        if (!source.isFile || !source.canRead()) {
+            throw IllegalArgumentException("Cannot read ${source.absolutePath}")
+        }
+        val cleanedDir = relativeDir.trim().trimStart('/').replace("\\", "/")
+        val cleanedName = source.name.trim().replace("\\", "/").substringAfterLast('/')
+        if (cleanedName.isBlank()) throw IllegalArgumentException("File name is required")
+        val relative = if (cleanedDir.isBlank()) cleanedName else "$cleanedDir/$cleanedName"
+        if (relative.contains("..")) throw IllegalArgumentException("Invalid path")
+
+        val dest = File(repoPath, relative)
+        if (dest.isDirectory) throw IllegalArgumentException("A folder named '$cleanedName' already exists")
+        if (dest.exists() && !overwrite) throw IllegalArgumentException("Already exists: $cleanedName")
+        // Refuse to copy a file onto itself if the repo lives under the same path.
+        if (dest.canonicalFile == source.canonicalFile) {
+            throw IllegalArgumentException("Source and destination are the same file")
+        }
+
+        writeFileToFileAtomic(source, dest, displayName = cleanedName)
+        statusCache.invalidate(repoPath)
+        return relative
+    }
+
+    /**
+     * Recursively copy a local directory into [relativeDir]/[source.name] under the repo.
+     */
+    fun importLocalDirectory(
+        repoPath: String,
+        relativeDir: String,
+        source: File,
+        overwriteExistingFiles: Boolean = true
+    ): ImportFolderResult {
+        if (!source.isDirectory || !source.canRead()) {
+            throw IllegalArgumentException("Cannot read folder ${source.absolutePath}")
+        }
+        val cleanedDir = relativeDir.trim().trimStart('/').replace("\\", "/")
+        val folderName = source.name.ifBlank { "imported" }
+        val folderRelative = if (cleanedDir.isBlank()) folderName else "$cleanedDir/$folderName"
+        if (folderRelative.contains("..")) throw IllegalArgumentException("Invalid path")
+
+        val destRoot = File(repoPath, folderRelative)
+        if (destRoot.exists() && destRoot.isFile) {
+            throw IllegalArgumentException("A file named '$folderName' already exists")
+        }
+        destRoot.mkdirs()
+
+        var filesCopied = 0
+        var filesOverwritten = 0
+        var dirsCreated = 1
+
+        fun walk(src: File, rel: String) {
+            val children = src.listFiles() ?: return
+            for (child in children) {
+                if (child.name.startsWith(".")) continue
+                val childRel = if (rel.isBlank()) child.name else "$rel/${child.name}"
+                if (child.isDirectory) {
+                    val d = File(repoPath, childRel)
+                    if (!d.exists()) {
+                        d.mkdirs()
+                        dirsCreated++
+                    }
+                    walk(child, childRel)
+                } else if (child.isFile && child.canRead()) {
+                    val dest = File(repoPath, childRel)
+                    val existed = dest.exists()
+                    if (existed && !overwriteExistingFiles) continue
+                    writeFileToFileAtomic(child, dest, displayName = child.name)
+                    if (existed) filesOverwritten++ else filesCopied++
+                }
+            }
+        }
+        walk(source, folderRelative)
+        statusCache.invalidate(repoPath)
+        return ImportFolderResult(folderRelative, filesCopied, filesOverwritten, dirsCreated)
+    }
+
+    private fun writeFileToFileAtomic(source: File, dest: File, displayName: String = dest.name) {
+        dest.parentFile?.mkdirs()
+        val tmp = File(
+            dest.parentFile,
+            ".${dest.name}.importing-${System.nanoTime()}"
+        )
+        try {
+            source.inputStream().use { inStream ->
+                tmp.outputStream().use { outStream -> inStream.copyTo(outStream) }
+            }
+            if (!tmp.isFile) {
+                throw IllegalStateException("Failed to stage import for '$displayName'")
+            }
+            if (dest.exists()) {
+                if (!dest.delete() && dest.exists()) {
+                    tmp.delete()
+                    throw IllegalStateException("Could not replace existing file '$displayName'")
+                }
+            }
+            if (!tmp.renameTo(dest)) {
+                tmp.inputStream().use { tin ->
+                    dest.outputStream().use { tout -> tin.copyTo(tout) }
+                }
+                tmp.delete()
+            }
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
+    }
+
+    /**
      * Write [uri] into [dest] via a sibling temp file, then replace [dest].
      * On failure the original [dest] (if any) is left untouched.
      */

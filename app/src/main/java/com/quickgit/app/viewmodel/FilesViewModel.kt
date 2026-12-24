@@ -183,6 +183,69 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
     }
 
     /**
+     * Import files chosen via the in-app filesystem browser (Lineage x86 / desktop Android).
+     * Uses direct [java.io.File] reads — no SAF content URIs.
+     */
+    fun importLocalFiles(files: List<java.io.File>) {
+        if (files.isEmpty()) return
+        val dir = _state.value.currentDir
+        viewModelScope.launch {
+            var ok = 0
+            val failures = mutableListOf<String>()
+            for (file in files) {
+                try {
+                    val exists = withContext(Dispatchers.IO) {
+                        repoManager.fileExists(repoPath, dir, file.name)
+                    }
+                    withContext(Dispatchers.IO) {
+                        repoManager.importLocalFile(repoPath, dir, file, overwrite = exists)
+                    }
+                    ok++
+                } catch (_: Exception) {
+                    failures += file.name
+                }
+            }
+            bumpTreeRevision()
+            openDir(dir)
+            val summary = buildString {
+                if (ok > 0) append(if (ok == 1) "Added 1 file" else "Added $ok files")
+                if (failures.isNotEmpty()) {
+                    if (isNotEmpty()) append(" — ")
+                    append("couldn't add: ${failures.joinToString(", ")}")
+                }
+            }
+            if (summary.isNotBlank()) {
+                _state.value = _state.value.copy(statusMessage = summary)
+            }
+        }
+    }
+
+    fun importLocalFolder(folder: java.io.File) {
+        val dir = _state.value.currentDir
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    repoManager.importLocalDirectory(repoPath, dir, folder, overwriteExistingFiles = true)
+                }
+                val parts = mutableListOf<String>()
+                if (result.filesCopied > 0) parts += "${result.filesCopied} added"
+                if (result.filesOverwritten > 0) parts += "${result.filesOverwritten} overwritten"
+                if (result.dirsCreated > 0) parts += "${result.dirsCreated} folders"
+                val summary = if (parts.isEmpty()) {
+                    "Merged folder ${result.folderRelativePath.substringAfterLast('/')} (no file changes)"
+                } else {
+                    "Imported folder ${result.folderRelativePath.substringAfterLast('/')}: ${parts.joinToString(", ")}"
+                }
+                bumpTreeRevision()
+                openDir(dir)
+                _state.value = _state.value.copy(statusMessage = summary)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message ?: "Could not import folder")
+            }
+        }
+    }
+
+    /**
      * Import a folder picked via SAF tree URI into the current directory.
      * Existing same-named folder is merged; existing files are overwritten.
      */

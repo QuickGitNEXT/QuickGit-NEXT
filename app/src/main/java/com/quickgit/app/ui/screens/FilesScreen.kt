@@ -65,6 +65,7 @@ import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
+import com.quickgit.app.ui.util.isDesktopClassAndroid
 import com.quickgit.app.viewmodel.FilesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,9 +94,12 @@ fun FilesScreen(
     var newName by remember { mutableStateOf("") }
 
     val context = LocalContext.current
-    // Lineage OS x86 / desktop Android: OpenMultipleDocuments (ACTION_OPEN_DOCUMENT)
-    // often opens an empty DocumentsUI. OpenMultipleFilesCompat uses GET_CONTENT on
-    // those hosts so the system Files app / file managers actually list local files.
+    val desktopClassAndroid = remember(context) {
+        context.isDesktopClassAndroid()
+    }
+    // In-app browser for Lineage x86 / desktop Android (DocumentsUI is often empty).
+    var showLocalBrowser by remember { mutableStateOf(false) }
+
     val importFilesLauncher = rememberLauncherForActivityResult(
         contract = com.quickgit.app.ui.util.OpenMultipleFilesCompat()
     ) { uris -> if (uris.isNotEmpty()) vm.importFiles(uris) }
@@ -104,7 +108,6 @@ fun FilesScreen(
         contract = com.quickgit.app.ui.util.OpenDocumentTreeCompat()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        // Ensure the first Allow grants readable access before we walk the tree.
         try {
             context.contentResolver.takePersistableUriPermission(
                 uri,
@@ -208,19 +211,44 @@ fun FilesScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Add files from device") },
+                        text = {
+                            Text(
+                                if (desktopClassAndroid) "Browse device files…"
+                                else "Add files from device"
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Default.UploadFile, contentDescription = null) },
                         onClick = {
                             createMenuExpanded = false
-                            importFilesLauncher.launch(arrayOf("*/*"))
+                            if (desktopClassAndroid) {
+                                // Lineage x86 / FEATURE_PC: system Files app is often empty —
+                                // browse the real filesystem in-app after storage permission.
+                                showLocalBrowser = true
+                            } else {
+                                importFilesLauncher.launch(arrayOf("*/*"))
+                            }
                         }
                     )
+                    if (desktopClassAndroid) {
+                        DropdownMenuItem(
+                            text = { Text("System file picker…") },
+                            leadingIcon = { Icon(Icons.Default.UploadFile, contentDescription = null) },
+                            onClick = {
+                                createMenuExpanded = false
+                                importFilesLauncher.launch(arrayOf("*/*"))
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Add folder from device") },
                         leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
                         onClick = {
                             createMenuExpanded = false
-                            importFolderLauncher.launch(null)
+                            if (desktopClassAndroid) {
+                                showLocalBrowser = true
+                            } else {
+                                importFolderLauncher.launch(null)
+                            }
                         }
                     )
                 }
@@ -458,7 +486,15 @@ fun FilesScreen(
         )
     }
 
-if (showCreateDialog) {
+    if (showLocalBrowser) {
+        com.quickgit.app.ui.util.LocalStorageBrowserDialog(
+            onDismiss = { showLocalBrowser = false },
+            onImportFiles = { files -> vm.importLocalFiles(files) },
+            onImportFolder = { folder -> vm.importLocalFolder(folder) }
+        )
+    }
+
+    if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(if (createFolderMode) "New folder" else "New file") },
