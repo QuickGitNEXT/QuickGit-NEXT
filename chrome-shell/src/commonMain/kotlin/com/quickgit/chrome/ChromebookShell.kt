@@ -253,118 +253,129 @@ fun ChromebookShell(
                             }
                         }
 
-                        if (showHamburger) {
-                            if (onHome != null && (compactLayout || inRepoMenus)) {
-                                IconButton(onClick = onHome, modifier = Modifier.size(40.dp)) {
-                                    Icon(
-                                        Icons.Default.Home,
-                                        contentDescription = "Repositories",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Box {
-                                IconButton(
-                                    onClick = { menuOpen = true },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Menu,
-                                        contentDescription = "Menu",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (menuOpen) {
-                                    DropdownMenu(
-                                        expanded = true,
-                                        onDismissRequest = { menuOpen = false }
-                                    ) {
-                                        if (inRepoMenus) {
-                                            Text(
-                                                "Repository",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        // Right cluster: Home + ☰ sit next to the window controls so the
+                        // tab strip itself is the title bar (Linux/Windows undecorated chrome).
+                        val hasWindowControls =
+                            onWindowMinimize != null || onWindowMaximize != null || onWindowClose != null
+                        if (showHamburger || hasWindowControls) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                if (showHamburger) {
+                                    if (onHome != null && (compactLayout || inRepoMenus || hasWindowControls)) {
+                                        IconButton(onClick = onHome, modifier = Modifier.size(40.dp)) {
+                                            Icon(
+                                                Icons.Default.Home,
+                                                contentDescription = "Repositories",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            sectionItems.forEachIndexed { i, item ->
-                                                val selected = sectionIndex == i
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            item.label,
-                                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                            color = if (selected) MaterialTheme.colorScheme.primary
-                                                            else MaterialTheme.colorScheme.onSurface
-                                                        )
-                                                    },
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            item.icon,
-                                                            contentDescription = null,
-                                                            tint = if (selected) MaterialTheme.colorScheme.primary
-                                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        onSectionIndex(i)
-                                                        menuOpen = false
-                                                    }
-                                                )
-                                            }
-                                        } else {
-                                            Text(
-                                                "App",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        }
+                                    }
+                                    Box {
+                                        IconButton(
+                                            onClick = { menuOpen = true },
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Menu,
+                                                contentDescription = "Menu",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            destinations.forEach { dest ->
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            dest.label,
-                                                            fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                            color = if (dest.selected) MaterialTheme.colorScheme.primary
-                                                            else MaterialTheme.colorScheme.onSurface
+                                        }
+                                        if (menuOpen) {
+                                            DropdownMenu(
+                                                expanded = true,
+                                                onDismissRequest = { menuOpen = false }
+                                            ) {
+                                                if (inRepoMenus) {
+                                                    Text(
+                                                        "Repository",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                    )
+                                                    sectionItems.forEachIndexed { i, item ->
+                                                        val selected = sectionIndex == i
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Text(
+                                                                    item.label,
+                                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                                    color = if (selected) MaterialTheme.colorScheme.primary
+                                                                    else MaterialTheme.colorScheme.onSurface
+                                                                )
+                                                            },
+                                                            leadingIcon = {
+                                                                Icon(
+                                                                    item.icon,
+                                                                    contentDescription = null,
+                                                                    tint = if (selected) MaterialTheme.colorScheme.primary
+                                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    modifier = Modifier.size(20.dp)
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                onSectionIndex(i)
+                                                                menuOpen = false
+                                                            }
                                                         )
-                                                    },
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            dest.icon,
-                                                            contentDescription = null,
-                                                            tint = if (dest.selected) MaterialTheme.colorScheme.primary
-                                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        dest.onClick()
-                                                        menuOpen = false
                                                     }
-                                                )
+                                                } else {
+                                                    Text(
+                                                        "App",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                    )
+                                                    destinations.forEach { dest ->
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Text(
+                                                                    dest.label,
+                                                                    fontWeight = if (dest.selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                                    color = if (dest.selected) MaterialTheme.colorScheme.primary
+                                                                    else MaterialTheme.colorScheme.onSurface
+                                                                )
+                                                            },
+                                                            leadingIcon = {
+                                                                Icon(
+                                                                    dest.icon,
+                                                                    contentDescription = null,
+                                                                    tint = if (dest.selected) MaterialTheme.colorScheme.primary
+                                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    modifier = Modifier.size(20.dp)
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                dest.onClick()
+                                                                menuOpen = false
+                                                            }
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
-                        }
 
-                        if (onWindowMinimize != null || onWindowMaximize != null || onWindowClose != null) {
-                            Spacer(Modifier.width(4.dp))
-                            onWindowMinimize?.let {
-                                IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Minimize, contentDescription = "Minimize", modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            onWindowMaximize?.let {
-                                IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.CropSquare, contentDescription = "Maximize", modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            onWindowClose?.let {
-                                IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
+                                if (hasWindowControls) {
+                                    Spacer(Modifier.width(4.dp))
+                                    onWindowMinimize?.let {
+                                        IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                            Icon(Icons.Default.Minimize, contentDescription = "Minimize", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    onWindowMaximize?.let {
+                                        IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                            Icon(Icons.Default.CropSquare, contentDescription = "Maximize", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    onWindowClose?.let {
+                                        IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                                            Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -260,15 +260,14 @@ fun bootstrap(args: Array<String> = emptyArray()) {
         }
         val chromebookMode = remember { DesktopUiPrefs.isChromebookMode() }
         val nextMode = remember { DesktopUiPrefs.isNextMode() }
-        // Custom (undecorated) chrome is only used where the app has to draw its own frame:
-        //  - Windows (Fluent title bar)
-        //  - a real ChromeOS/Crostini host
-        // On a normal Linux desktop (Ubuntu/GNOME, KDE, ...) the Chromebook *layout* stays
-        // on, but the window keeps its native frame. An undecorated X11 window has no WM
-        // frame, so Mutter/KWin edge-tiling (drag to left/right edge, Super+Left/Right)
-        // never engages and the app has to fake it with setLocation(), which is unreliable.
+        // Custom (undecorated) chrome: the Chromebook tab strip is the title bar.
+        //  - Windows always (Fluent title bar, or Chromebook shell when chrome mode is on)
+        //  - Linux in Chrome mode: drop the native WM title bar so tabs + Home + ☰ +
+        //    window controls share one row (edge snap is handled by snapUndecoratedWindow)
+        //  - Real ChromeOS/Crostini hosts always
         val useCustomChrome = isWindows ||
-            (chromebookMode && (!isLinux || DesktopUiPrefs.detectChromeOsHost()))
+            chromebookMode ||
+            DesktopUiPrefs.detectChromeOsHost()
 
         Window(
             onCloseRequest = ::exitApplication,
