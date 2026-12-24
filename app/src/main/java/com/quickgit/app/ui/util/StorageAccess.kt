@@ -68,5 +68,8 @@ fun Context.localStorageRoots(): List<File> {
         }
     }
     return candidates.filter { it.exists() && it.isDirectory && it.canRead() }
-        .distinctBy { runCatching { it.canonicalPath }.getOrElse { it.absolutePath } }
+        .distinctBy { file ->
+            // Result.getOrElse { it -> ... } binds it to the Throwable, not the File.
+            runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
+        }
 }
