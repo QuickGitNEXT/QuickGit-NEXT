@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,164 +44,111 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
 
-/**
- * In-app filesystem browser for desktop-class Android (Lineage x86, etc.).
- *
- * Multi-select supports **files and full folders**. Checkbox toggles selection;
- * tapping a folder name opens it. Selected folders are imported recursively
- * (entire tree) by the host via [onImportEntries].
- */
 @Composable
 fun LocalStorageBrowserDialog(
     onDismiss: () -> Unit,
-    onImportEntries: (List<File>) -> Unit,
-    /** Import the *current* directory as one recursive folder upload. */
+    onImportEntries: (List<StorageEntry>) -> Unit,
     onImportCurrentFolder: ((File) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var roots by remember { mutableStateOf(context.localStorageRoots()) }
     var currentDir by remember {
-        mutableStateOf(roots.firstOrNull() ?: File("/sdcard"))
+        mutableStateOf(
+            roots.firstOrNull { it.absolutePath.contains("emulated/0") }
+                ?: roots.firstOrNull()
+                ?: File("/storage/emulated/0")
+        )
     }
-    var entries by remember { mutableStateOf<List<File>>(emptyList()) }
+    var entries by remember { mutableStateOf<List<StorageEntry>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var canBrowse by remember { mutableStateOf(true) }
+    var hasAllFiles by remember { mutableStateOf(context.hasAllFilesAccess()) }
 
     fun refreshAccessState() {
         roots = context.localStorageRoots()
-        canBrowse = context.hasBroadStorageReadAccess() ||
-            currentDir.canListEntries() ||
-            roots.any { it.canListEntries() }
-    }
-
-    val manageAccessLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        refreshAccessState()
-        val best = context.localStorageRoots().firstOrNull()
-        if (best != null && !currentDir.canListEntries()) {
-            currentDir = best
-        }
-    }
-
-    val runtimePermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        refreshAccessState()
-        val best = context.localStorageRoots().firstOrNull()
-        if (best != null && !currentDir.canListEntries()) {
-            currentDir = best
-        }
+        hasAllFiles = context.hasAllFilesAccess()
     }
 
     fun reload() {
         refreshAccessState()
-        val list = runCatching {
-            // listFiles() can return null on permission failure; empty array means truly empty.
-            currentDir.listFiles()
-        }.getOrElse {
+        val listed = runCatching { context.listStorageEntries(currentDir) }.getOrElse {
             error = it.message ?: "Cannot list ${currentDir.absolutePath}"
-            null
+            emptyList()
         }
-        if (list == null) {
-            entries = emptyList()
-            error = "No permission to read ${currentDir.absolutePath}."
-        } else {
-            // Show files and folders. Only skip "." / ".." — keep normal and most dotfiles
-            // visible so the user can pick them (e.g. .env, README).
-            entries = list
-                .asSequence()
-                .filter { it.name != "." && it.name != ".." }
-                .filter { it.isFile || it.isDirectory }
-                .sortedWith(
-                    compareBy<File> { !it.isDirectory } // folders first, then files
-                        .thenBy { it.name.lowercase() }
-                )
-                .toList()
-            error = null
-            if (entries.isEmpty() && !currentDir.canListEntries()) {
-                error = "No permission to read ${currentDir.absolutePath}."
-            }
+        entries = listed
+        val fileCount = listed.count { !it.isDirectory }
+        error = when {
+            listed.isEmpty() && !context.hasBroadStorageReadAccess() ->
+                "No permission to read ${currentDir.absolutePath}."
+            fileCount == 0 && currentDir.isUnderPrimarySharedStorage() && !hasAllFiles ->
+                "Folders show up, but files need All files access (or media permission). Use the button above, then reopen this folder."
+            else -> null
         }
-        selected = selected.filter { path ->
-            val f = File(path)
-            f.exists() && (f.isFile || f.isDirectory)
-        }.toSet()
+        selected = selected.filter { key -> entries.any { it.key == key } }.toSet()
     }
 
-    fun toggleSelection(file: File) {
-        val path = file.absolutePath
-        selected = if (selected.contains(path)) selected - path else selected + path
-    }
+    val manageAccessLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { reload() }
 
-    fun selectAllVisible() {
-        selected = selected + entries.map { it.absolutePath }
+    val runtimePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { reload() }
+
+    fun toggleSelection(entry: StorageEntry) {
+        val key = entry.key
+        selected = if (selected.contains(key)) selected - key else selected + key
     }
 
     LaunchedEffect(currentDir) { reload() }
-
     LaunchedEffect(Unit) {
         if (context.needsStorageRuntimePermission()) {
             runtimePermLauncher.launch(storageRuntimePermissions())
         } else {
-            refreshAccessState()
+            reload()
         }
     }
 
-    val selectedFiles = selected.count { File(it).isFile }
-    val selectedFolders = selected.count { File(it).isDirectory }
-    val selectedCount = selected.size
+    val selectedEntries = entries.filter { selected.contains(it.key) }
+    val selectedFiles = selectedEntries.count { !it.isDirectory }
+    val selectedFolders = selectedEntries.count { it.isDirectory }
     val selectedLabel = when {
-        selectedCount == 0 -> "Add"
+        selected.isEmpty() -> "Add"
         else -> buildString {
-            append("Add $selectedCount")
+            append("Add ${selected.size}")
             val parts = mutableListOf<String>()
             if (selectedFiles > 0) parts += if (selectedFiles == 1) "1 file" else "$selectedFiles files"
-            if (selectedFolders > 0) {
-                parts += if (selectedFolders == 1) "1 folder" else "$selectedFolders folders"
-            }
+            if (selectedFolders > 0) parts += if (selectedFolders == 1) "1 folder" else "$selectedFolders folders"
             if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
         }
     }
 
-    val showGrantHelp = !canBrowse || error?.contains("permission", ignoreCase = true) == true
+    val showGrantHelp = !hasAllFiles || error?.contains("access", ignoreCase = true) == true ||
+        error?.contains("permission", ignoreCase = true) == true
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Browse device files") },
         text = {
-            // Fixed height so LazyColumn gets a real viewport and can scroll to files
-            // listed below folders (fillMaxHeight() inside an unbounded Column hid files).
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .height(480.dp)
-            ) {
+            Column(Modifier.fillMaxWidth().height(480.dp)) {
                 if (showGrantHelp) {
                     Text(
-                        "Storage access is needed to list device files. " +
-                            "Grant the permission below, then browse and select files or whole folders.",
+                        "On phones and tablets, Android hides files under /storage/emulated/0 from apps. " +
+                            "Grant All files access to see and import files (not only folders).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (context.needsStorageRuntimePermission()) {
-                            TextButton(
-                                onClick = {
-                                    runtimePermLauncher.launch(storageRuntimePermissions())
-                                }
-                            ) {
-                                Text("Allow storage")
-                            }
+                            TextButton(onClick = {
+                                runtimePermLauncher.launch(storageRuntimePermissions())
+                            }) { Text("Allow media") }
                         }
-                        TextButton(
-                            onClick = {
-                                manageAccessLauncher.launch(context.intentForManageAllFilesSettings())
-                            }
-                        ) {
-                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        TextButton(onClick = {
+                            manageAccessLauncher.launch(context.intentForManageAllFilesSettings())
+                        }) {
+                            Icon(Icons.Default.Settings, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("All files access")
                         }
@@ -212,30 +157,23 @@ fun LocalStorageBrowserDialog(
                 }
 
                 Text(
-                    "Check files and/or folders. Scroll the list to see files under folders. " +
-                        "Tap a folder name to open it; folders upload with all nested files.",
+                    "Check files and folders. Scroll to see files. Tap a folder name to open it.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
 
                 if (roots.size > 1) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         roots.take(4).forEach { root ->
                             TextButton(
-                                onClick = {
-                                    currentDir = root
-                                    error = null
-                                },
+                                onClick = { currentDir = root; error = null },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.SdStorage, null, Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    root.name.ifBlank { root.absolutePath },
+                                    root.name.ifBlank { "storage" },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.labelSmall
@@ -245,18 +183,9 @@ fun LocalStorageBrowserDialog(
                     }
                 }
 
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
-                        onClick = {
-                            val parent = currentDir.parentFile
-                            if (parent != null) {
-                                currentDir = parent
-                                error = null
-                            }
-                        },
+                        onClick = { currentDir.parentFile?.let { currentDir = it } },
                         enabled = currentDir.parentFile != null
                     ) {
                         Icon(Icons.Default.ArrowUpward, contentDescription = "Up")
@@ -269,21 +198,22 @@ fun LocalStorageBrowserDialog(
                         modifier = Modifier.weight(1f)
                     )
                     if (entries.isNotEmpty()) {
-                        IconButton(onClick = { selectAllVisible() }) {
+                        IconButton(onClick = {
+                            selected = selected + entries.map { it.key }
+                        }) {
                             Icon(Icons.Default.SelectAll, contentDescription = "Select all")
                         }
                     }
                 }
+
                 val folderCount = entries.count { it.isDirectory }
-                val fileCount = entries.count { it.isFile }
-                if (entries.isNotEmpty()) {
-                    Text(
-                        "$folderCount folder${if (folderCount == 1) "" else "s"} · $fileCount file${if (fileCount == 1) "" else "s"} — scroll for files",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                val fileCount = entries.count { !it.isDirectory }
+                Text(
+                    "$folderCount folder${if (folderCount == 1) "" else "s"} · $fileCount file${if (fileCount == 1) "" else "s"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
 
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -291,30 +221,29 @@ fun LocalStorageBrowserDialog(
                 }
 
                 HorizontalDivider()
-                // weight(1f) bounds the list so files under folders are reachable by scroll.
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                    items(entries, key = { it.absolutePath }) { file ->
-                        val isDir = file.isDirectory
-                        val isSelected = selected.contains(file.absolutePath)
+                    items(entries, key = { it.key }) { entry ->
+                        val isDir = entry.isDirectory
+                        val isSelected = selected.contains(entry.key)
                         Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = isSelected,
-                                onCheckedChange = { toggleSelection(file) }
+                                onCheckedChange = {
+                                    selected = if (isSelected) selected - entry.key else selected + entry.key
+                                }
                             )
                             Row(
                                 Modifier
                                     .weight(1f)
                                     .clickable {
                                         if (isDir) {
-                                            currentDir = file
+                                            currentDir = entry.file ?: File(currentDir, entry.name)
                                             error = null
                                         } else {
-                                            toggleSelection(file)
+                                            selected = if (isSelected) selected - entry.key else selected + entry.key
                                         }
                                     }
                                     .padding(vertical = 4.dp),
@@ -330,20 +259,20 @@ fun LocalStorageBrowserDialog(
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        file.name,
+                                        entry.name,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         fontWeight = if (isDir) FontWeight.Medium else FontWeight.Normal
                                     )
-                                    if (!isDir && file.length() >= 0) {
+                                    if (!isDir && entry.sizeBytes > 0) {
                                         Text(
-                                            formatSize(file.length()),
+                                            formatSize(entry.sizeBytes),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     } else if (isDir) {
                                         Text(
-                                            "Folder — check to upload fully, or tap to open",
+                                            "Folder — tap to open",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -363,8 +292,7 @@ fun LocalStorageBrowserDialog(
                     if (entries.isEmpty()) {
                         item {
                             Text(
-                                if (error != null) "Cannot list this folder."
-                                else "This folder is empty.",
+                                if (error != null) "Cannot list this folder." else "This folder is empty.",
                                 modifier = Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -386,20 +314,14 @@ fun LocalStorageBrowserDialog(
                 }
                 TextButton(
                     onClick = {
-                        val items = selected.mapNotNull { path ->
-                            File(path).takeIf {
-                                it.exists() && (it.isFile || it.isDirectory)
-                            }
-                        }
+                        val items = entries.filter { selected.contains(it.key) }
                         if (items.isNotEmpty()) {
                             onImportEntries(items)
                             onDismiss()
                         }
                     },
                     enabled = selected.isNotEmpty()
-                ) {
-                    Text(selectedLabel)
-                }
+                ) { Text(selectedLabel) }
             }
         },
         dismissButton = {

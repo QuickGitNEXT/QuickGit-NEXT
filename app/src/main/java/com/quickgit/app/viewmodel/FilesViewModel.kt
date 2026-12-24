@@ -183,10 +183,10 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
     }
 
     /**
-     * Import a mixed selection of local files **and** folders from the in-app browser.
-     * Uses direct [java.io.File] reads — no SAF content URIs.
+     * Import a mixed selection from the in-app browser ([com.quickgit.app.ui.util.StorageEntry]).
+     * Files may come from the filesystem or MediaStore content URIs (phones/tablets).
      */
-    fun importLocalEntries(entries: List<java.io.File>) {
+    fun importLocalEntries(entries: List<com.quickgit.app.ui.util.StorageEntry>) {
         if (entries.isEmpty()) return
         val dir = _state.value.currentDir
         viewModelScope.launch {
@@ -196,18 +196,30 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
             for (entry in entries) {
                 try {
                     if (entry.isDirectory) {
+                        val folder = entry.file ?: continue
                         withContext(Dispatchers.IO) {
                             repoManager.importLocalDirectory(
-                                repoPath, dir, entry, overwriteExistingFiles = true
+                                repoPath, dir, folder, overwriteExistingFiles = true
                             )
                         }
                         foldersOk++
-                    } else if (entry.isFile) {
+                    } else {
                         val exists = withContext(Dispatchers.IO) {
                             repoManager.fileExists(repoPath, dir, entry.name)
                         }
                         withContext(Dispatchers.IO) {
-                            repoManager.importLocalFile(repoPath, dir, entry, overwrite = exists)
+                            val readableFile = entry.file?.takeIf { it.isFile }
+                            if (readableFile != null) {
+                                repoManager.importLocalFile(
+                                    repoPath, dir, readableFile, overwrite = exists
+                                )
+                            } else if (entry.contentUri != null) {
+                                repoManager.importFile(
+                                    repoPath, dir, entry.contentUri, entry.name, overwrite = exists
+                                )
+                            } else {
+                                throw IllegalArgumentException("No readable source for ${entry.name}")
+                            }
                         }
                         filesOk++
                     }
@@ -233,13 +245,16 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
         }
     }
 
-    /** Import only files (kept for callers that already filtered). */
-    fun importLocalFiles(files: List<java.io.File>) {
-        importLocalEntries(files.filter { it.isFile })
-    }
-
     fun importLocalFolder(folder: java.io.File) {
-        importLocalEntries(listOf(folder))
+        importLocalEntries(
+            listOf(
+                com.quickgit.app.ui.util.StorageEntry(
+                    name = folder.name,
+                    isDirectory = true,
+                    file = folder
+                )
+            )
+        )
     }
 
     /**

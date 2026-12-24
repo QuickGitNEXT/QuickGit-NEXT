@@ -6,17 +6,20 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Storage for Documents/QuickGitNEXT + in-app browser on Lineage x86 / desktop Android -->
+    <!-- Storage for in-app browser (phones/tablets need this for /storage/emulated/0 files) -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <!-- Android 13+: MediaStore listing for images/video/audio without all-files access -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!--
-      All-files access: required on many Lineage OS x86 / desktop Android builds so the
-      in-app filesystem browser can list /sdcard when DocumentsUI shows nothing.
-      User must grant it in system settings (prompted from the browser dialog).
+      All-files access: required on phones/tablets to list arbitrary files under
+      /storage/emulated/0 (not only media). Prompted from the in-app browser.
     -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
