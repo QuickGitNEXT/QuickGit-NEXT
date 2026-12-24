@@ -48,11 +48,13 @@ data class WorkflowsUiState(
     val logWatching: Boolean = false,
     val logJobStatus: String? = null,
     val logJobConclusion: String? = null,
-    /** In-app WebView of the GitHub Actions job page (true live stream). */
+    /** In-app WebView of the GitHub Actions run/job page (live details). */
     val livePageUrl: String? = null,
     val livePageTitle: String? = null,
     /** Connected GitHub PAT injected into the WebView for authenticated requests. */
-    val livePageToken: String? = null
+    val livePageToken: String? = null,
+    /** HTTPS username for github.com (shown in the browser chrome / Basic auth). */
+    val livePageUsername: String? = null
 )
 
 class WorkflowsViewModel(
@@ -461,10 +463,12 @@ class WorkflowsViewModel(
     fun openLivePage(url: String, title: String) {
         if (url.isBlank()) return
         val token = workflowManager.githubHttpsToken()
+        val username = workflowManager.githubHttpsUsername()
         _state.value = _state.value.copy(
             livePageUrl = url,
             livePageTitle = title,
-            livePageToken = token
+            livePageToken = token,
+            livePageUsername = username
         )
     }
 
@@ -472,7 +476,8 @@ class WorkflowsViewModel(
         _state.value = _state.value.copy(
             livePageUrl = null,
             livePageTitle = null,
-            livePageToken = null
+            livePageToken = null,
+            livePageUsername = null
         )
     }
 

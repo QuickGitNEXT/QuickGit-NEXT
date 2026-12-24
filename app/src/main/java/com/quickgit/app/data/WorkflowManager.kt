@@ -65,6 +65,9 @@ class WorkflowManager(
     /** PAT stored for github.com, if the user connected a GitHub account in Settings. */
     fun githubHttpsToken(): String? = credentialStore.getHttpsToken("github.com")
 
+    /** HTTPS username for github.com (used by the in-app browser / Basic auth). */
+    fun githubHttpsUsername(): String? = credentialStore.getHttpsUsername("github.com")
+
     private fun gitlabApi(host: String): GitLabApi =
         GitLabApi(host, credentialStore.getHttpsToken(host))
 

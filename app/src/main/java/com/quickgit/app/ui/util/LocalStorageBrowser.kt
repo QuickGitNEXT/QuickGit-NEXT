@@ -100,21 +100,31 @@ fun LocalStorageBrowserDialog(
     fun reload() {
         refreshAccessState()
         val list = runCatching {
-            currentDir.listFiles()?.toList()
+            // listFiles() can return null on permission failure; empty array means truly empty.
+            currentDir.listFiles()
         }.getOrElse {
             error = it.message ?: "Cannot list ${currentDir.absolutePath}"
             null
         }
         if (list == null) {
             entries = emptyList()
-            if (!currentDir.canListEntries()) {
+            error = "No permission to read ${currentDir.absolutePath}."
+        } else {
+            // Show files and folders. Only skip "." / ".." — keep normal and most dotfiles
+            // visible so the user can pick them (e.g. .env, README).
+            entries = list
+                .asSequence()
+                .filter { it.name != "." && it.name != ".." }
+                .filter { it.isFile || it.isDirectory }
+                .sortedWith(
+                    compareBy<File> { !it.isDirectory } // folders first, then files
+                        .thenBy { it.name.lowercase() }
+                )
+                .toList()
+            error = null
+            if (entries.isEmpty() && !currentDir.canListEntries()) {
                 error = "No permission to read ${currentDir.absolutePath}."
             }
-        } else {
-            entries = list
-                .filter { !it.name.startsWith(".") }
-                .sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
-            error = null
         }
         selected = selected.filter { path ->
             val f = File(path)
@@ -163,10 +173,12 @@ fun LocalStorageBrowserDialog(
         onDismissRequest = onDismiss,
         title = { Text("Browse device files") },
         text = {
+            // Fixed height so LazyColumn gets a real viewport and can scroll to files
+            // listed below folders (fillMaxHeight() inside an unbounded Column hid files).
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 280.dp, max = 480.dp)
+                    .height(480.dp)
             ) {
                 if (showGrantHelp) {
                     Text(
@@ -200,8 +212,8 @@ fun LocalStorageBrowserDialog(
                 }
 
                 Text(
-                    "Check files and folders to upload. Folders are copied in full (all nested files). " +
-                        "Tap a folder name to open it.",
+                    "Check files and/or folders. Scroll the list to see files under folders. " +
+                        "Tap a folder name to open it; folders upload with all nested files.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -262,6 +274,16 @@ fun LocalStorageBrowserDialog(
                         }
                     }
                 }
+                val folderCount = entries.count { it.isDirectory }
+                val fileCount = entries.count { it.isFile }
+                if (entries.isNotEmpty()) {
+                    Text(
+                        "$folderCount folder${if (folderCount == 1) "" else "s"} · $fileCount file${if (fileCount == 1) "" else "s"} — scroll for files",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
 
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -269,7 +291,8 @@ fun LocalStorageBrowserDialog(
                 }
 
                 HorizontalDivider()
-                LazyColumn(Modifier.fillMaxHeight()) {
+                // weight(1f) bounds the list so files under folders are reachable by scroll.
+                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     items(entries, key = { it.absolutePath }) { file ->
                         val isDir = file.isDirectory
                         val isSelected = selected.contains(file.absolutePath)

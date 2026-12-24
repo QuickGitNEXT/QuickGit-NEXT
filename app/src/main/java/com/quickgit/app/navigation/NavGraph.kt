@@ -828,19 +828,27 @@ fun QuickGitNavGraph() {
                 LocalChromeOsPageHeader provides chromePageHeader,
                 LocalChromeOsShellActive provides true
             ) {
-                // Safe-drawing insets under the multi-window / shelf chrome. Hardware
-                // Chromebooks and tablets both use compact tab-strip chrome now.
+                // Googlebook / hardware Chromebook: no top safe-drawing inset so the
+                // tab strip sits flush as the unified title bar (Chrome-style). System
+                // caption color is matched in Theme via TaskDescription background.
+                // Tablets / phone chrome still pad under multi-window pills / notches.
                 val chromeRootMod = Modifier.fillMaxSize().then(
-                    Modifier.windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            if (phoneChromeMode) {
+                    when {
+                        isChromebook -> Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
+                        phoneChromeMode -> Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal +
                                     WindowInsetsSides.Bottom
-                            } else {
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                            }
+                            )
                         )
-                    )
+                        else -> Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
+                        )
+                    }
                 )
                 Box(chromeRootMod) {
                     ChromeOsAppChrome(
