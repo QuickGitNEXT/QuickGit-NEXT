@@ -1,4 +1,3 @@
-import com.quickgit.app.ui.adaptive.AdaptiveContent
 package com.quickgit.app.ui.screens
 
 import android.content.Intent
@@ -36,6 +35,7 @@ import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.PullToRefreshBox
 
+import com.quickgit.app.ui.adaptive.AdaptiveContent
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReleasesScreen(

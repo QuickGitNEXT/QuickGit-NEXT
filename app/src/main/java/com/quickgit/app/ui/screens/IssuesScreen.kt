@@ -1,4 +1,3 @@
-import com.quickgit.app.ui.adaptive.AdaptiveContent
 package com.quickgit.app.ui.screens
 
 import androidx.activity.compose.BackHandler
@@ -30,6 +29,7 @@ import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 
+import com.quickgit.app.ui.adaptive.AdaptiveContent
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IssuesScreen(
