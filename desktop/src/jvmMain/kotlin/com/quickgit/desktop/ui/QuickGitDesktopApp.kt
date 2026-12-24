@@ -1125,9 +1125,11 @@ fun RepoDetailScreen(
     val tabs = listOf("Changes", "Files", "Branches", "Issues", "PRs", "Actions", "Releases", "Wiki")
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var pullMenuExpanded by remember { mutableStateOf(false) }
-    var pushMenuExpanded by remember { mutableStateOf(false) }
-    var lfsMenuExpanded by remember { mutableStateOf(false) }
+    // Git Actions sheet (matches Googlebook / Android tablet chrome): null | "root" | "pull" | "push"
+    var gitActionsStep by remember { mutableStateOf<String?>(null) }
+    var showStatusOptions by remember { mutableStateOf(false) }
+    var showLfsOptions by remember { mutableStateOf(false) }
+    var statusSummary by remember { mutableStateOf<String?>(null) }
     var showForcePushConfirm by remember { mutableStateOf(false) }
     var forcePushUseLease by remember { mutableStateOf(true) }
     var showLfsTrack by remember { mutableStateOf(false) }
@@ -1207,160 +1209,334 @@ fun RepoDetailScreen(
                 }
             }
         ) {
-            Box {
-                OutlinedButton(onClick = { pullMenuExpanded = true }, enabled = !busy) { Text("Pull ▾") }
-                DropdownMenu(expanded = pullMenuExpanded, onDismissRequest = { pullMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Git pull") }, onClick = {
-                        pullMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.pull(repoPath) }
-                            busy = false
-                            r.fold({ onMessage("Pull OK") }, { onMessage("Pull failed: ${it.message}") })
-                        }
-                    })
-                    DropdownMenuItem(text = { Text("Pull with rebase") }, onClick = {
-                        pullMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.pullRebase(repoPath) }
-                            busy = false
-                            r.fold(
-                                { onMessage("Pull --rebase OK") },
-                                { onMessage("Pull --rebase failed: ${it.message}") }
-                            )
-                        }
-                    })
-                    DropdownMenuItem(text = { Text("LFS pull only") }, onClick = {
-                        pullMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.fetchLfs(repoPath) }
-                            busy = false
-                            r.fold({ onMessage("LFS: $it") }, { onMessage("LFS pull failed: ${it.message}") })
-                        }
-                    })
-                    DropdownMenuItem(text = { Text("Git pull + LFS") }, onClick = {
-                        pullMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.pullWithLfs(repoPath) }
-                            busy = false
-                            r.fold({ onMessage("Pull + LFS OK") }, { onMessage("Pull + LFS failed: ${it.message}") })
-                        }
-                    })
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Box {
-                OutlinedButton(onClick = { pushMenuExpanded = true }, enabled = !busy) { Text("Push ▾") }
-                DropdownMenu(
-                    expanded = pushMenuExpanded,
-                    onDismissRequest = { pushMenuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Git push") },
-                        onClick = {
-                            pushMenuExpanded = false
-                            doPush()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Push with rebase") },
-                        onClick = {
-                            pushMenuExpanded = false
-                            doPushRebase()
-                        }
-                    )
-                    if (isGerritRemote) {
-                        DropdownMenuItem(
-                            text = { Text("Push for review") },
-                            onClick = {
-                                pushMenuExpanded = false
-                                doPushForReview()
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("LFS push only") },
-                        onClick = {
-                            pushMenuExpanded = false
-                            scope.launch {
-                                busy = true
-                                val r = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
-                                busy = false
-                                r.fold({ onMessage("LFS: $it") }, { onMessage("LFS push failed: ${it.message}") })
-                            }
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Git push + LFS") },
-                        onClick = {
-                            pushMenuExpanded = false
-                            doPush(withLfs = true)
-                        }
-                    )
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    DropdownMenuItem(
-                        text = { Text("Force with lease…", color = gitRed) },
-                        onClick = {
-                            pushMenuExpanded = false
-                            forcePushUseLease = true
-                            showForcePushConfirm = true
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Force (no lease)…", color = gitRed) },
-                        onClick = {
-                            pushMenuExpanded = false
-                            forcePushUseLease = false
-                            showForcePushConfirm = true
-                        }
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Box {
-                OutlinedButton(onClick = { lfsMenuExpanded = true }, enabled = !busy) { Text("LFS ▾") }
-                DropdownMenu(expanded = lfsMenuExpanded, onDismissRequest = { lfsMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("LFS install") }, onClick = {
-                        lfsMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.lfsInstall(repoPath) }
-                            busy = false
-                            r.fold({ onMessage(it) }, { onMessage("LFS install failed: ${it.message}") })
-                        }
-                    })
-                    DropdownMenuItem(text = { Text("LFS track…") }, onClick = {
-                        lfsMenuExpanded = false
-                        showLfsTrack = true
-                    })
-                    DropdownMenuItem(text = { Text("LFS status") }, onClick = {
-                        lfsMenuExpanded = false
-                        scope.launch {
-                            busy = true
-                            val r = withContext(Dispatchers.IO) { repoManager.lfsStatus(repoPath) }
-                            busy = false
-                            r.fold(
-                                {
-                                    onMessage(
-                                        "LFS: ${it.pointerCount} pointers, ${it.missingObjectCount} missing, " +
-                                            "tracked: ${it.trackedPatterns.joinToString().ifBlank { "(none)" }}"
-                                    )
-                                },
-                                { onMessage("LFS status failed: ${it.message}") }
-                            )
-                        }
-                    })
-                    // LFS pull / push live under the Pull and Push menus
-                }
-            }
+            // Single Git Actions entry (same model as Googlebook / Android tablet chrome)
+            OutlinedButton(
+                onClick = { gitActionsStep = "root" },
+                enabled = !busy
+            ) { Text("Git Actions") }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
         } // UbuntuPageHeader actions
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+
+        if (gitActionsStep == "root") {
+            AlertDialog(
+                onDismissRequest = { gitActionsStep = null },
+                title = { Text("Git Actions") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(
+                            onClick = { gitActionsStep = "pull" },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Pull") }
+                        FilledTonalButton(
+                            onClick = { gitActionsStep = "push" },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Push") }
+                        FilledTonalButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val changes = withContext(Dispatchers.IO) {
+                                        repoManager.getStatus(repoPath, forceRefresh = true)
+                                    }
+                                    busy = false
+                                    val staged = changes.count {
+                                        it.status == DesktopRepoManager.ChangeStatus.STAGED
+                                    }
+                                    val unstaged = changes.count {
+                                        it.status == DesktopRepoManager.ChangeStatus.UNSTAGED
+                                    }
+                                    val untracked = changes.count {
+                                        it.status == DesktopRepoManager.ChangeStatus.UNTRACKED
+                                    }
+                                    val conflicts = changes.count {
+                                        it.status == DesktopRepoManager.ChangeStatus.CONFLICT
+                                    }
+                                    statusSummary = buildString {
+                                        append("Staged: $staged\nUnstaged: $unstaged\nUntracked: $untracked")
+                                        if (conflicts > 0) append("\nConflicts: $conflicts")
+                                    }
+                                    showStatusOptions = true
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Status") }
+                        FilledTonalButton(
+                            onClick = {
+                                gitActionsStep = null
+                                showLfsOptions = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS") }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                }
+            )
+        }
+        if (gitActionsStep == "pull") {
+            AlertDialog(
+                onDismissRequest = { gitActionsStep = "root" },
+                title = { Text("Pull") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.pull(repoPath) }
+                                    busy = false
+                                    r.fold({ onMessage("Pull OK") }, { onMessage("Pull failed: ${it.message}") })
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Git pull") }
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.pullRebase(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("Pull --rebase OK") },
+                                        { onMessage("Pull --rebase failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Pull with rebase") }
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.fetchLfs(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("LFS: $it") },
+                                        { onMessage("LFS pull failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS pull only") }
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.pullWithLfs(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("Pull + LFS OK") },
+                                        { onMessage("Pull + LFS failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Git pull + LFS") }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                }
+            )
+        }
+        if (gitActionsStep == "push") {
+            AlertDialog(
+                onDismissRequest = { gitActionsStep = "root" },
+                title = { Text("Push") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            onClick = { gitActionsStep = null; doPush() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Git push") }
+                        TextButton(
+                            onClick = { gitActionsStep = null; doPushRebase() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Push with rebase") }
+                        if (isGerritRemote) {
+                            TextButton(
+                                onClick = { gitActionsStep = null; doPushForReview() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Push for review") }
+                        }
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("LFS: $it") },
+                                        { onMessage("LFS push failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS push only") }
+                        TextButton(
+                            onClick = { gitActionsStep = null; doPush(withLfs = true) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Git push + LFS") }
+                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                forcePushUseLease = true
+                                showForcePushConfirm = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Force with lease…", color = gitRed) }
+                        TextButton(
+                            onClick = {
+                                gitActionsStep = null
+                                forcePushUseLease = false
+                                showForcePushConfirm = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Force (no lease)…", color = gitRed) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                }
+            )
+        }
+        if (showStatusOptions) {
+            AlertDialog(
+                onDismissRequest = { showStatusOptions = false },
+                title = { Text("Git status") },
+                text = {
+                    Text(statusSummary ?: "No status loaded yet.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showStatusOptions = false
+                        scope.launch {
+                            busy = true
+                            val changes = withContext(Dispatchers.IO) {
+                                repoManager.getStatus(repoPath, forceRefresh = true)
+                            }
+                            busy = false
+                            val staged = changes.count {
+                                it.status == DesktopRepoManager.ChangeStatus.STAGED
+                            }
+                            val unstaged = changes.count {
+                                it.status == DesktopRepoManager.ChangeStatus.UNSTAGED
+                            }
+                            val untracked = changes.count {
+                                it.status == DesktopRepoManager.ChangeStatus.UNTRACKED
+                            }
+                            val conflicts = changes.count {
+                                it.status == DesktopRepoManager.ChangeStatus.CONFLICT
+                            }
+                            statusSummary = buildString {
+                                append("Staged: $staged\nUnstaged: $unstaged\nUntracked: $untracked")
+                                if (conflicts > 0) append("\nConflicts: $conflicts")
+                            }
+                            showStatusOptions = true
+                        }
+                    }) { Text("Refresh") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showStatusOptions = false }) { Text("Close") }
+                }
+            )
+        }
+        if (showLfsOptions) {
+            AlertDialog(
+                onDismissRequest = { showLfsOptions = false },
+                title = { Text("Git LFS") },
+                text = {
+                    Column {
+                        TextButton(
+                            onClick = {
+                                showLfsOptions = false
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.lfsInstall(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage(it) },
+                                        { onMessage("LFS install failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS install") }
+                        TextButton(
+                            onClick = {
+                                showLfsOptions = false
+                                showLfsTrack = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Track pattern…") }
+                        TextButton(
+                            onClick = {
+                                showLfsOptions = false
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.fetchLfs(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("LFS: $it") },
+                                        { onMessage("LFS fetch failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS fetch/pull") }
+                        TextButton(
+                            onClick = {
+                                showLfsOptions = false
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.pushLfs(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        { onMessage("LFS: $it") },
+                                        { onMessage("LFS push failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS push") }
+                        TextButton(
+                            onClick = {
+                                showLfsOptions = false
+                                scope.launch {
+                                    busy = true
+                                    val r = withContext(Dispatchers.IO) { repoManager.lfsStatus(repoPath) }
+                                    busy = false
+                                    r.fold(
+                                        {
+                                            onMessage(
+                                                "LFS: ${it.pointerCount} pointers, ${it.missingObjectCount} missing, " +
+                                                    "tracked: ${it.trackedPatterns.joinToString().ifBlank { "(none)" }}"
+                                            )
+                                        },
+                                        { onMessage("LFS status failed: ${it.message}") }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("LFS status") }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showLfsOptions = false }) { Text("Close") }
+                }
+            )
+        }
         if (showLfsTrack) {
             AlertDialog(
                 onDismissRequest = { showLfsTrack = false },
