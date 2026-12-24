@@ -125,9 +125,9 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 val wideOptions = listOf(
-                    WideUiMode.AUTO to "Auto (Chromebook or 12″+ tablet → Chromebook UI, else NEXT)",
+                    WideUiMode.AUTO to "Auto (Chromebook / Googlebook → Chromebook UI; 12″+ tablet → Chromebook UI; else NEXT)",
                     WideUiMode.NEXT to "NEXT mode (floating nav)",
-                    WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome)"
+                    WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome + repo tabs)"
                 )
                 wideOptions.forEach { (mode, label) ->
                     Row(

@@ -132,11 +132,14 @@ fun QuickGitNavGraph() {
     // Wide tablet / Chromebook chrome — not for 6–8″ tablets (they use NEXT)
     val preferWideChrome = wsc.isTabletOrWider && !tabletLargeMobile && !isLargePhone
     // Wide UI: tablet floating vs Chromebook top chrome
-    // AUTO: Chromebook hardware OR tablets ~12″+ → Chromebook shell by default
-    // Forced CHROMEBOOK mode always uses the shell (hamburger / top chrome), never the
-    // tablet floating bottom bar — even if preferWideChrome is false in a narrow window.
+    // AUTO: Chromebook / Googlebook hardware always → Chromebook shell (tabs = title chrome),
+    //       even in a narrow freeform window; tablets ~12″+ also get the shell.
+    // Forced CHROMEBOOK mode always uses the shell; forced NEXT opts out.
     val useChromeOsShell = when {
+        wideUiMode == WideUiMode.NEXT -> false
         wideUiMode == WideUiMode.CHROMEBOOK -> true
+        // Hardware Chromebook / Googlebook: always top chrome (never NEXT floating nav).
+        isChromebook -> true
         // Phone Chrome mode: same top shell, regardless of window size class.
         phoneChromeMode -> true
         else -> context.shouldUseChromebookShell(wideUiMode, preferWideChrome)

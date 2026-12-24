@@ -55,8 +55,12 @@ fun Context.shouldUseChromebookShell(
     return when (wideUiMode) {
         // Forced Chromebook mode always uses the top shell (never the floating bottom bar).
         WideUiMode.CHROMEBOOK -> true
+        // User explicitly chose NEXT floating nav.
         WideUiMode.NEXT -> false
-        WideUiMode.AUTO -> preferWideChrome && (isCb || isLargeTabletForChromebookUi())
+        // AUTO: real Chromebook / Googlebook / FEATURE_PC hosts always get the top
+        // chrome shell — even in a narrow freeform window (preferWideChrome false).
+        // Large tablets (~12″+) keep the previous AUTO behaviour.
+        WideUiMode.AUTO -> isCb || (preferWideChrome && isLargeTabletForChromebookUi())
     }
 }
 

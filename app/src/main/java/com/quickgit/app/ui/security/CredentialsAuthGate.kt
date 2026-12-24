@@ -25,19 +25,36 @@ import com.quickgit.app.data.CredentialStore
 import com.quickgit.app.ui.theme.GitGreen
 
 /**
- * Chromebook / ARC detection. These devices often lack working biometrics and
- * system DEVICE_CREDENTIAL prompts for third-party apps; QuickGitNEXT uses an
- * in-app Credentials password instead.
+ * Chromebook / ARC / Googlebook OS detection. These devices often lack working
+ * biometrics and system DEVICE_CREDENTIAL prompts for third-party apps;
+ * QuickGitNEXT uses an in-app Credentials password instead.
+ *
+ * Googlebook and other ChromeOS-class hosts may expose FEATURE_PC without the
+ * classic ARC feature flags — treat those as Chromebook UI hosts as well.
  */
 fun Context.isChromebookDevice(): Boolean {
     val pm = packageManager
+    val model = Build.MODEL.orEmpty()
+    val device = Build.DEVICE.orEmpty()
+    val brand = Build.BRAND.orEmpty()
+    val manufacturer = Build.MANUFACTURER.orEmpty()
+    val product = Build.PRODUCT.orEmpty()
+    val fingerprint = Build.FINGERPRINT.orEmpty()
+    val blob = listOf(model, device, brand, manufacturer, product, fingerprint)
+        .joinToString(" ")
+        .lowercase()
     return pm.hasSystemFeature("org.chromium.arc") ||
         pm.hasSystemFeature("org.chromium.arc.device_management") ||
         pm.hasSystemFeature("org.chromium.arc.scalable_mode") ||
-        (Build.DEVICE?.contains("chrome", ignoreCase = true) == true) ||
-        (Build.MODEL?.contains("Chromebook", ignoreCase = true) == true) ||
-        (Build.BRAND?.equals("chromium", ignoreCase = true) == true &&
-            pm.hasSystemFeature(PackageManager.FEATURE_PC))
+        pm.hasSystemFeature("org.chromium.arc.ime") ||
+        // Desktop-class Android (ChromeOS ARC, Googlebook, some Linux Android layers)
+        pm.hasSystemFeature(PackageManager.FEATURE_PC) ||
+        blob.contains("chrome") ||
+        blob.contains("chromebook") ||
+        blob.contains("cros") ||
+        blob.contains("googlebook") ||
+        blob.contains("fydeos") ||
+        blob.contains("openfyde")
 }
 
 /**

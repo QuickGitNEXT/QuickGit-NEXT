@@ -27,8 +27,10 @@ enum class PhoneNavMode {
 }
 
 /**
- * Wide-device chrome (tablets & Chromebooks):
- * - [AUTO] — Chromebook hardware or tablets ≈12″+ → ChromeOS shell; other wide → tablet floating nav
+ * Wide-device chrome (tablets & Chromebooks / Googlebook OS):
+ * - [AUTO] — Chromebook / Googlebook / FEATURE_PC hosts always → ChromeOS top shell
+ *   (repo tabs as window chrome), even in a narrow freeform window; tablets ≈12″+ →
+ *   same shell; other wide devices → NEXT floating nav
  * - [NEXT] — force NEXT mode: the floating bottom nav, same as phones and desktop.
  *   (Formerly "Tablet mode"; stored value "TABLET" is still read as NEXT.)
  * - [CHROMEBOOK] — force ChromeOS top-chrome shell
