@@ -1,7 +1,5 @@
 package com.quickgit.app.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +63,6 @@ import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
-import com.quickgit.app.ui.util.isDesktopClassAndroid
 import com.quickgit.app.viewmodel.FilesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,30 +90,9 @@ fun FilesScreen(
     var createFolderMode by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
 
-    val context = LocalContext.current
-    val desktopClassAndroid = remember(context) {
-        context.isDesktopClassAndroid()
-    }
-    // In-app browser for Lineage x86 / desktop Android (DocumentsUI is often empty).
+    // In-app filesystem browser only (phones, tablets, Chromebook, Lineage x86).
+    // System DocumentsUI / GET_CONTENT pickers are not used for repo file uploads.
     var showLocalBrowser by remember { mutableStateOf(false) }
-
-    val importFilesLauncher = rememberLauncherForActivityResult(
-        contract = com.quickgit.app.ui.util.OpenMultipleFilesCompat()
-    ) { uris -> if (uris.isNotEmpty()) vm.importFiles(uris) }
-
-    val importFolderLauncher = rememberLauncherForActivityResult(
-        contract = com.quickgit.app.ui.util.OpenDocumentTreeCompat()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        try {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-        } catch (_: Exception) { /* temporary grant from the picker is still usable */ }
-        vm.importFolder(uri)
-    }
 
     LaunchedEffect(state.error, state.statusMessage, state.openAfterCreate) {
         state.error?.let {
@@ -211,44 +187,12 @@ fun FilesScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (desktopClassAndroid) "Browse device files…"
-                                else "Add files from device"
-                            )
-                        },
+                        text = { Text("Browse device files…") },
                         leadingIcon = { Icon(Icons.Default.UploadFile, contentDescription = null) },
                         onClick = {
                             createMenuExpanded = false
-                            if (desktopClassAndroid) {
-                                // Lineage x86 / FEATURE_PC: system Files app is often empty —
-                                // browse the real filesystem in-app after storage permission.
-                                showLocalBrowser = true
-                            } else {
-                                importFilesLauncher.launch(arrayOf("*/*"))
-                            }
-                        }
-                    )
-                    if (desktopClassAndroid) {
-                        DropdownMenuItem(
-                            text = { Text("System file picker…") },
-                            leadingIcon = { Icon(Icons.Default.UploadFile, contentDescription = null) },
-                            onClick = {
-                                createMenuExpanded = false
-                                importFilesLauncher.launch(arrayOf("*/*"))
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("Add folder from device") },
-                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                        onClick = {
-                            createMenuExpanded = false
-                            if (desktopClassAndroid) {
-                                showLocalBrowser = true
-                            } else {
-                                importFolderLauncher.launch(null)
-                            }
+                            // Multi-select files and folders via the in-app browser on all form factors.
+                            showLocalBrowser = true
                         }
                     )
                 }
