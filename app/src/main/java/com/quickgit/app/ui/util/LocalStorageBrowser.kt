@@ -385,25 +385,6 @@ fun LocalStorageBrowserDialog(
     )
 }
 
-/** Backward-compatible overload. */
-@Composable
-fun LocalStorageBrowserDialog(
-    onDismiss: () -> Unit,
-    onImportFiles: (List<File>) -> Unit,
-    onImportFolder: ((File) -> Unit)? = null
-) {
-    LocalStorageBrowserDialog(
-        onDismiss = onDismiss,
-        onImportEntries = { entries ->
-            val files = entries.filter { it.isFile }
-            val folders = entries.filter { it.isDirectory }
-            if (files.isNotEmpty()) onImportFiles(files)
-            folders.forEach { folder -> onImportFolder?.invoke(folder) }
-        },
-        onImportCurrentFolder = onImportFolder
-    )
-}
-
 private fun formatSize(bytes: Long): String {
     if (bytes < 1024) return "$bytes B"
     val kb = bytes / 1024.0
