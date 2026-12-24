@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import com.quickgit.app.ui.util.listStorageEntries
 import com.quickgit.shared.models.*
 import org.eclipse.jgit.api.CreateBranchCommand
 import org.eclipse.jgit.storage.file.WindowCacheConfig
@@ -3886,6 +3887,11 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
 
     /**
      * Recursively copy a local directory into [relativeDir]/[source.name] under the repo.
+     *
+     * Existing same-named folder is **merged**; existing files are overwritten when
+     * [overwriteExistingFiles] is true. On phones/tablets, when [File.listFiles] cannot
+     * see children under scoped storage, falls back to MediaStore listing so folder
+     * uploads still copy real files.
      */
     fun importLocalDirectory(
         repoPath: String,
@@ -3893,10 +3899,13 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         source: File,
         overwriteExistingFiles: Boolean = true
     ): ImportFolderResult {
-        // Prefer listFiles() over canRead(): on some Lineage builds canRead() is false
-        // while listing still works after a storage grant.
-        if (!source.isDirectory || source.listFiles() == null) {
-            throw IllegalArgumentException("Cannot read folder ${source.absolutePath}")
+        if (!source.exists()) {
+            throw IllegalArgumentException("Folder not found: ${source.absolutePath}")
+        }
+        // Directory may exist but listFiles() can be null without all-files access —
+        // still proceed and use MediaStore fallback inside walk().
+        if (source.isFile) {
+            throw IllegalArgumentException("Not a folder: ${source.absolutePath}")
         }
         val cleanedDir = relativeDir.trim().trimStart('/').replace("\\", "/")
         val folderName = source.name.ifBlank { "imported" }
@@ -3905,39 +3914,117 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
 
         val destRoot = File(repoPath, folderRelative)
         if (destRoot.exists() && destRoot.isFile) {
-            throw IllegalArgumentException("A file named '$folderName' already exists")
+            if (overwriteExistingFiles) {
+                if (!destRoot.delete()) {
+                    throw IllegalArgumentException("A file named '$folderName' already exists")
+                }
+            } else {
+                throw IllegalArgumentException("A file named '$folderName' already exists")
+            }
         }
         destRoot.mkdirs()
 
         var filesCopied = 0
         var filesOverwritten = 0
         var dirsCreated = 1
+        var filesFailed = 0
 
-        fun walk(src: File, rel: String) {
-            val children = src.listFiles() ?: return
-            for (child in children) {
-                // Full folder upload: include dotfiles (.env, .gitignore, …).
-                // Only skip the special directory entries.
-                if (child.name == "." || child.name == "..") continue
-                val childRel = if (rel.isBlank()) child.name else "$rel/${child.name}"
-                if (child.isDirectory) {
-                    val d = File(repoPath, childRel)
-                    if (!d.exists()) {
-                        d.mkdirs()
-                        dirsCreated++
+        fun copyOneFile(name: String, childRel: String, file: File?, contentUri: android.net.Uri?) {
+            val dest = File(repoPath, childRel)
+            if (dest.isDirectory) {
+                filesFailed++
+                return
+            }
+            val existed = dest.exists()
+            if (existed && !overwriteExistingFiles) return
+            try {
+                when {
+                    file != null && file.isFile ->
+                        writeFileToFileAtomic(file, dest, displayName = name)
+                    contentUri != null ->
+                        writeUriToFileAtomic(contentUri, dest, displayName = name)
+                    else -> {
+                        filesFailed++
+                        return
                     }
-                    walk(child, childRel)
-                } else if (child.isFile) {
-                    val dest = File(repoPath, childRel)
-                    val existed = dest.exists()
-                    if (existed && !overwriteExistingFiles) continue
-                    writeFileToFileAtomic(child, dest, displayName = child.name)
-                    if (existed) filesOverwritten++ else filesCopied++
                 }
+                if (existed) filesOverwritten++ else filesCopied++
+            } catch (_: Exception) {
+                filesFailed++
             }
         }
+
+        fun walk(src: File, rel: String) {
+            // Prefer filesystem children; merge MediaStore when FS listing is empty/null
+            // or only returns directories (typical under /storage/emulated/0 without MANAGE).
+            val fsChildren = runCatching { src.listFiles()?.toList() }.getOrNull().orEmpty()
+            val mediaChildren = runCatching {
+                // MediaStore merge when File.listFiles is null/dirs-only under scoped storage
+                context.listStorageEntries(src)
+            }.getOrNull().orEmpty()
+
+            val byName = linkedMapOf<String, Pair<File?, android.net.Uri?>>()
+            // dirs: File path only
+            val dirs = linkedMapOf<String, File>()
+
+            for (child in fsChildren) {
+                if (child.name == "." || child.name == "..") continue
+                if (child.isDirectory) {
+                    dirs[child.name] = child
+                } else if (child.isFile) {
+                    byName[child.name] = child to null
+                }
+            }
+            for (entry in mediaChildren) {
+                if (entry.isDirectory) {
+                    val f = entry.file ?: File(src, entry.name)
+                    if (!dirs.containsKey(entry.name)) dirs[entry.name] = f
+                } else {
+                    val existing = byName[entry.name]
+                    if (existing == null) {
+                        byName[entry.name] = entry.file to entry.contentUri
+                    } else if (existing.first == null && entry.contentUri != null) {
+                        byName[entry.name] = existing.first to entry.contentUri
+                    } else if (existing.first?.canRead() != true && entry.file?.canRead() == true) {
+                        byName[entry.name] = entry.file to entry.contentUri
+                    }
+                }
+            }
+
+            for ((name, pair) in byName) {
+                val childRel = if (rel.isBlank()) name else "$rel/$name"
+                copyOneFile(name, childRel, pair.first, pair.second)
+            }
+            for ((name, dirFile) in dirs) {
+                val childRel = if (rel.isBlank()) name else "$rel/$name"
+                val d = File(repoPath, childRel)
+                if (d.exists() && d.isFile) {
+                    if (overwriteExistingFiles && d.delete()) {
+                        d.mkdirs()
+                        dirsCreated++
+                    } else {
+                        filesFailed++
+                        continue
+                    }
+                } else if (!d.exists()) {
+                    d.mkdirs()
+                    dirsCreated++
+                }
+                walk(dirFile, childRel)
+            }
+        }
+
         walk(source, folderRelative)
         statusCache.invalidate(repoPath)
+        if (filesCopied == 0 && filesOverwritten == 0 && filesFailed == 0) {
+            // Empty source or nothing readable — still created the folder shell
+        }
+        if (filesCopied == 0 && filesOverwritten == 0 && filesFailed > 0) {
+            throw IllegalStateException(
+                "Could not copy files from ${source.absolutePath} ($filesFailed failed). " +
+                    "Grant All files access and try again."
+            )
+        }
         return ImportFolderResult(folderRelative, filesCopied, filesOverwritten, dirsCreated)
     }
 

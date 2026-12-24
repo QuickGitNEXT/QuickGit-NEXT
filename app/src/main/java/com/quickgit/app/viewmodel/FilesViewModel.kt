@@ -191,40 +191,48 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
         val dir = _state.value.currentDir
         viewModelScope.launch {
             var filesOk = 0
+            var filesOverwritten = 0
             var foldersOk = 0
+            var folderFilesCopied = 0
+            var folderFilesOverwritten = 0
             val failures = mutableListOf<String>()
             for (entry in entries) {
                 try {
                     if (entry.isDirectory) {
-                        val folder = entry.file ?: continue
-                        withContext(Dispatchers.IO) {
+                        val folder = entry.file
+                            ?: throw IllegalArgumentException("No path for folder ${entry.name}")
+                        val result = withContext(Dispatchers.IO) {
                             repoManager.importLocalDirectory(
                                 repoPath, dir, folder, overwriteExistingFiles = true
                             )
                         }
                         foldersOk++
+                        folderFilesCopied += result.filesCopied
+                        folderFilesOverwritten += result.filesOverwritten
                     } else {
-                        val exists = withContext(Dispatchers.IO) {
+                        val existed = withContext(Dispatchers.IO) {
                             repoManager.fileExists(repoPath, dir, entry.name)
                         }
+                        // Always allow overwrite so re-adding the same file updates it
                         withContext(Dispatchers.IO) {
                             val readableFile = entry.file?.takeIf { it.isFile }
-                            if (readableFile != null) {
-                                repoManager.importLocalFile(
-                                    repoPath, dir, readableFile, overwrite = exists
-                                )
-                            } else if (entry.contentUri != null) {
-                                repoManager.importFile(
-                                    repoPath, dir, entry.contentUri, entry.name, overwrite = exists
-                                )
-                            } else {
-                                throw IllegalArgumentException("No readable source for ${entry.name}")
+                            when {
+                                readableFile != null ->
+                                    repoManager.importLocalFile(
+                                        repoPath, dir, readableFile, overwrite = true
+                                    )
+                                entry.contentUri != null ->
+                                    repoManager.importFile(
+                                        repoPath, dir, entry.contentUri, entry.name, overwrite = true
+                                    )
+                                else ->
+                                    throw IllegalArgumentException("No readable source for ${entry.name}")
                             }
                         }
-                        filesOk++
+                        if (existed) filesOverwritten++ else filesOk++
                     }
-                } catch (_: Exception) {
-                    failures += entry.name
+                } catch (e: Exception) {
+                    failures += "${entry.name}: ${e.message ?: e.javaClass.simpleName}"
                 }
             }
             bumpTreeRevision()
@@ -232,11 +240,23 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
             val summary = buildString {
                 val parts = mutableListOf<String>()
                 if (filesOk > 0) parts += if (filesOk == 1) "1 file" else "$filesOk files"
-                if (foldersOk > 0) parts += if (foldersOk == 1) "1 folder" else "$foldersOk folders"
+                if (filesOverwritten > 0) {
+                    parts += if (filesOverwritten == 1) "1 file overwritten" else "$filesOverwritten files overwritten"
+                }
+                if (foldersOk > 0) {
+                    val detail = buildString {
+                        append(if (foldersOk == 1) "1 folder" else "$foldersOk folders")
+                        val inner = mutableListOf<String>()
+                        if (folderFilesCopied > 0) inner += "$folderFilesCopied new"
+                        if (folderFilesOverwritten > 0) inner += "$folderFilesOverwritten overwritten"
+                        if (inner.isNotEmpty()) append(" (${inner.joinToString(", ")})")
+                    }
+                    parts += detail
+                }
                 if (parts.isNotEmpty()) append("Added ${parts.joinToString(" + ")}")
                 if (failures.isNotEmpty()) {
                     if (isNotEmpty()) append(" — ")
-                    append("couldn't add: ${failures.joinToString(", ")}")
+                    append("couldn't add: ${failures.joinToString("; ")}")
                 }
             }
             if (summary.isNotBlank()) {
