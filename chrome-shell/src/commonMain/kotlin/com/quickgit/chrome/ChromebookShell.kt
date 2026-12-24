@@ -133,8 +133,10 @@ val LocalChromePhoneLayout = staticCompositionLocalOf { false }
  * - Android tablet Chromebook mode
  * - Desktop Chromebook mode
  *
- * Tablet/desktop compact: tabs + Home + ☰ only (no top destination chips).
- * Hardware Chromebook (!compact): destination chips when not in a repo workspace.
+ * Compact (default): tabs + Home + ☰ only — destinations live in the hamburger.
+ * Non-compact (legacy): destination chips above the tab strip when not in a repo.
+ * Android Googlebook / Chromebook hosts always pass compactLayout=true so the tab
+ * strip is the title bar and the hamburger is always present on the home page.
  */
 @Composable
 fun ChromebookShell(
@@ -148,7 +150,7 @@ fun ChromebookShell(
     sectionIndex: Int,
     onSectionIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    /** Tablet / desktop default layout (no top destination row). */
+    /** Compact = tabs-as-title-bar + Home + ☰ (no top destination chip row). */
     compactLayout: Boolean = true,
     onHome: (() -> Unit)? = null,
     /**
@@ -172,7 +174,10 @@ fun ChromebookShell(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val inRepoMenus = sectionItems.isNotEmpty()
-    val showHamburger = compactLayout || inRepoMenus
+    // Always show ☰ when there is anything to put in it (destinations and/or repo sections).
+    // Previously hardware Chromebook used !compactLayout on the home page, which hid the
+    // hamburger and forced a separate destination-chip row under the window title.
+    val showHamburger = compactLayout || inRepoMenus || destinations.isNotEmpty()
 
     CompositionLocalProvider(LocalChromePhoneLayout provides phoneLayout) {
     Column(modifier.fillMaxSize()) {
