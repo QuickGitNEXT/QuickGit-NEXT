@@ -3862,7 +3862,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         source: File,
         overwrite: Boolean
     ): String {
-        if (!source.isFile || !source.canRead()) {
+        if (!source.isFile) {
             throw IllegalArgumentException("Cannot read ${source.absolutePath}")
         }
         val cleanedDir = relativeDir.trim().trimStart('/').replace("\\", "/")
@@ -3893,7 +3893,9 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         source: File,
         overwriteExistingFiles: Boolean = true
     ): ImportFolderResult {
-        if (!source.isDirectory || !source.canRead()) {
+        // Prefer listFiles() over canRead(): on some Lineage builds canRead() is false
+        // while listing still works after a storage grant.
+        if (!source.isDirectory || source.listFiles() == null) {
             throw IllegalArgumentException("Cannot read folder ${source.absolutePath}")
         }
         val cleanedDir = relativeDir.trim().trimStart('/').replace("\\", "/")
@@ -3914,7 +3916,9 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
         fun walk(src: File, rel: String) {
             val children = src.listFiles() ?: return
             for (child in children) {
-                if (child.name.startsWith(".")) continue
+                // Full folder upload: include dotfiles (.env, .gitignore, …).
+                // Only skip the special directory entries.
+                if (child.name == "." || child.name == "..") continue
                 val childRel = if (rel.isBlank()) child.name else "$rel/${child.name}"
                 if (child.isDirectory) {
                     val d = File(repoPath, childRel)
@@ -3923,7 +3927,7 @@ class RepoManager(private val context: Context, private val credentialStore: Cre
                         dirsCreated++
                     }
                     walk(child, childRel)
-                } else if (child.isFile && child.canRead()) {
+                } else if (child.isFile) {
                     val dest = File(repoPath, childRel)
                     val existed = dest.exists()
                     if (existed && !overwriteExistingFiles) continue

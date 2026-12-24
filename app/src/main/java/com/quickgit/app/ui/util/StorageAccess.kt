@@ -17,19 +17,60 @@ import java.io.File
  * the filesystem is readable with the right permission.
  */
 
+/** True if [dir] exists and [File.listFiles] returns a non-null array (may be empty). */
+fun File.canListEntries(): Boolean {
+    if (!exists() || !isDirectory) return false
+    return runCatching { listFiles() != null }.getOrDefault(false)
+}
+
+/**
+ * Whether the app can practically list shared storage.
+ *
+ * Prefer real filesystem probes over declared permissions alone: on many Lineage x86
+ * images `File.listFiles()` works after a classic READ grant (or even without
+ * MANAGE_EXTERNAL_STORAGE), while [Environment.isExternalStorageManager] stays false.
+ * Treating that as “no access” broke browsing that previously worked.
+ */
 fun Context.hasBroadStorageReadAccess(): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         if (Environment.isExternalStorageManager()) return true
     }
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        ) == PackageManager.PERMISSION_GRANTED
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            return true
+        }
     }
-    // API 33+ without MANAGE_EXTERNAL_STORAGE: only media is granted via READ_MEDIA_*.
-    // General files still need all-files access or SAF; treat as no broad access.
+    // Practical probe — works when the platform allows reading /sdcard without MANAGE.
+    val probes = listOfNotNull(
+        runCatching { Environment.getExternalStorageDirectory() }.getOrNull(),
+        File("/sdcard"),
+        File("/storage/emulated/0")
+    )
+    if (probes.any { it.canListEntries() }) return true
     return false
+}
+
+/** Runtime storage permissions to request (API ≤ 32). Empty on API 33+. */
+fun storageRuntimePermissions(): Array<String> {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return emptyArray()
+    return buildList {
+        add(Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
+            add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }.toTypedArray()
+}
+
+fun Context.needsStorageRuntimePermission(): Boolean {
+    val perms = storageRuntimePermissions()
+    if (perms.isEmpty()) return false
+    return perms.any {
+        ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    }
 }
 
 /** Open the system screen to grant “All files access” (MANAGE_EXTERNAL_STORAGE). */
@@ -50,8 +91,9 @@ fun Context.intentForManageAllFilesSettings(): Intent {
 }
 
 /**
- * Candidate roots for the in-app browser. Skips unreadable / missing paths.
- * Order: emulated primary, legacy /sdcard, external files dirs, common mounts.
+ * Candidate roots for the in-app browser.
+ * Prefer roots that can actually be listed; fall back to common paths so the UI
+ * still opens and the user can grant access.
  */
 fun Context.localStorageRoots(): List<File> {
     val candidates = linkedSetOf<File>()
@@ -59,17 +101,25 @@ fun Context.localStorageRoots(): List<File> {
     candidates += File("/sdcard")
     candidates += File("/storage/emulated/0")
     candidates += File("/storage/sdcard0")
-    getExternalFilesDir(null)?.parentFile?.parentFile?.let { candidates += it } // …/Android
+    // App external dirs are always readable — useful fallback when shared storage is locked.
     getExternalFilesDir(null)?.let { candidates += it }
-    // Other volumes under /storage (USB, secondary sdcard)
+    getExternalFilesDir(null)?.parentFile?.parentFile?.let { candidates += it }
     File("/storage").listFiles()?.forEach { vol ->
-        if (vol.isDirectory && vol.canRead() && vol.name != "self" && vol.name != "emulated") {
+        if (vol.isDirectory && vol.name != "self" && vol.name != "emulated") {
             candidates += vol
         }
     }
-    return candidates.filter { it.exists() && it.isDirectory && it.canRead() }
+
+    val readable = candidates.filter { it.exists() && it.isDirectory && it.canListEntries() }
         .distinctBy { file ->
-            // Result.getOrElse { it -> ... } binds it to the Throwable, not the File.
             runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
         }
+    if (readable.isNotEmpty()) return readable
+
+    // Nothing listable yet — still return preferred paths so the dialog can show grant UI.
+    return listOf(
+        File("/sdcard"),
+        File("/storage/emulated/0"),
+        getExternalFilesDir(null)
+    ).filterNotNull().filter { it.exists() || it.path == "/sdcard" }
 }

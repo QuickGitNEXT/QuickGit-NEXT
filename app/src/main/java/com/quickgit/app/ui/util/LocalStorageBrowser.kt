@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.SdStorage
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -47,53 +48,74 @@ import java.io.File
 
 /**
  * In-app filesystem browser for desktop-class Android (Lineage x86, etc.).
- * Bypasses DocumentsUI, which often shows no files on those builds.
  *
- * Multi-select supports **files and folders** together. Checkbox toggles selection;
- * tapping a folder row (outside the checkbox) opens that folder. [onImportEntries]
- * receives every selected path (mix of files and directories).
+ * Multi-select supports **files and full folders**. Checkbox toggles selection;
+ * tapping a folder name opens it. Selected folders are imported recursively
+ * (entire tree) by the host via [onImportEntries].
  */
 @Composable
 fun LocalStorageBrowserDialog(
     onDismiss: () -> Unit,
     onImportEntries: (List<File>) -> Unit,
-    /** Legacy single-folder import of the *current* directory (optional). */
+    /** Import the *current* directory as one recursive folder upload. */
     onImportCurrentFolder: ((File) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val roots = remember(context) { context.localStorageRoots() }
+    var roots by remember { mutableStateOf(context.localStorageRoots()) }
     var currentDir by remember {
-        mutableStateOf(roots.firstOrNull() ?: File("/"))
+        mutableStateOf(roots.firstOrNull() ?: File("/sdcard"))
     }
     var entries by remember { mutableStateOf<List<File>>(emptyList()) }
-    // Absolute paths of selected files *and* folders (may span navigated-away dirs).
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var hasAccess by remember { mutableStateOf(context.hasBroadStorageReadAccess()) }
+    var canBrowse by remember { mutableStateOf(true) }
+
+    fun refreshAccessState() {
+        roots = context.localStorageRoots()
+        canBrowse = context.hasBroadStorageReadAccess() ||
+            currentDir.canListEntries() ||
+            roots.any { it.canListEntries() }
+    }
 
     val manageAccessLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        hasAccess = context.hasBroadStorageReadAccess()
+        refreshAccessState()
+        val best = context.localStorageRoots().firstOrNull()
+        if (best != null && !currentDir.canListEntries()) {
+            currentDir = best
+        }
+    }
+
+    val runtimePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        refreshAccessState()
+        val best = context.localStorageRoots().firstOrNull()
+        if (best != null && !currentDir.canListEntries()) {
+            currentDir = best
+        }
     }
 
     fun reload() {
-        hasAccess = context.hasBroadStorageReadAccess()
+        refreshAccessState()
         val list = runCatching {
-            currentDir.listFiles()?.toList().orEmpty()
+            currentDir.listFiles()?.toList()
         }.getOrElse {
             error = it.message ?: "Cannot list ${currentDir.absolutePath}"
-            emptyList()
+            null
         }
-        entries = list
-            .filter { !it.name.startsWith(".") }
-            .sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
-        if (entries.isEmpty() && !currentDir.canRead()) {
-            error = "No permission to read ${currentDir.absolutePath}. Grant All files access."
-        } else if (error?.startsWith("No permission") == true && currentDir.canRead()) {
+        if (list == null) {
+            entries = emptyList()
+            if (!currentDir.canListEntries()) {
+                error = "No permission to read ${currentDir.absolutePath}."
+            }
+        } else {
+            entries = list
+                .filter { !it.name.startsWith(".") }
+                .sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
             error = null
         }
-        // Keep selections that still exist on disk (including folders left behind while navigating).
         selected = selected.filter { path ->
             val f = File(path)
             f.exists() && (f.isFile || f.isDirectory)
@@ -105,23 +127,37 @@ fun LocalStorageBrowserDialog(
         selected = if (selected.contains(path)) selected - path else selected + path
     }
 
-    LaunchedEffect(currentDir, hasAccess) { reload() }
+    fun selectAllVisible() {
+        selected = selected + entries.map { it.absolutePath }
+    }
 
+    LaunchedEffect(currentDir) { reload() }
+
+    LaunchedEffect(Unit) {
+        if (context.needsStorageRuntimePermission()) {
+            runtimePermLauncher.launch(storageRuntimePermissions())
+        } else {
+            refreshAccessState()
+        }
+    }
+
+    val selectedFiles = selected.count { File(it).isFile }
+    val selectedFolders = selected.count { File(it).isDirectory }
     val selectedCount = selected.size
     val selectedLabel = when {
         selectedCount == 0 -> "Add"
-        else -> {
-            val files = selected.count { File(it).isFile }
-            val folders = selected.count { File(it).isDirectory }
-            buildString {
-                append("Add $selectedCount")
-                val parts = mutableListOf<String>()
-                if (files > 0) parts += if (files == 1) "1 file" else "$files files"
-                if (folders > 0) parts += if (folders == 1) "1 folder" else "$folders folders"
-                if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
+        else -> buildString {
+            append("Add $selectedCount")
+            val parts = mutableListOf<String>()
+            if (selectedFiles > 0) parts += if (selectedFiles == 1) "1 file" else "$selectedFiles files"
+            if (selectedFolders > 0) {
+                parts += if (selectedFolders == 1) "1 folder" else "$selectedFolders folders"
             }
+            if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
         }
     }
+
+    val showGrantHelp = !canBrowse || error?.contains("permission", ignoreCase = true) == true
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -132,34 +168,45 @@ fun LocalStorageBrowserDialog(
                     .fillMaxWidth()
                     .heightIn(min = 280.dp, max = 480.dp)
             ) {
-                if (!hasAccess) {
+                if (showGrantHelp) {
                     Text(
-                        "Storage permission is required to list files on Lineage / desktop Android. " +
-                            "DocumentsUI often shows an empty list without it.",
+                        "Storage access is needed to list device files. " +
+                            "Grant the permission below, then browse and select files or whole folders.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(
-                        onClick = {
-                            manageAccessLauncher.launch(context.intentForManageAllFilesSettings())
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (context.needsStorageRuntimePermission()) {
+                            TextButton(
+                                onClick = {
+                                    runtimePermLauncher.launch(storageRuntimePermissions())
+                                }
+                            ) {
+                                Text("Allow storage")
+                            }
                         }
-                    ) {
-                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Grant all files access")
+                        TextButton(
+                            onClick = {
+                                manageAccessLauncher.launch(context.intentForManageAllFilesSettings())
+                            }
+                        ) {
+                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("All files access")
+                        }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 }
 
                 Text(
-                    "Check files and folders to import. Tap a folder name to open it.",
+                    "Check files and folders to upload. Folders are copied in full (all nested files). " +
+                        "Tap a folder name to open it.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
 
-                // Roots
                 if (roots.size > 1) {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -186,7 +233,6 @@ fun LocalStorageBrowserDialog(
                     }
                 }
 
-                // Path + up
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -194,12 +240,12 @@ fun LocalStorageBrowserDialog(
                     IconButton(
                         onClick = {
                             val parent = currentDir.parentFile
-                            if (parent != null && parent.canRead()) {
+                            if (parent != null) {
                                 currentDir = parent
                                 error = null
                             }
                         },
-                        enabled = currentDir.parentFile?.canRead() == true
+                        enabled = currentDir.parentFile != null
                     ) {
                         Icon(Icons.Default.ArrowUpward, contentDescription = "Up")
                     }
@@ -210,6 +256,11 @@ fun LocalStorageBrowserDialog(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    if (entries.isNotEmpty()) {
+                        IconButton(onClick = { selectAllVisible() }) {
+                            Icon(Icons.Default.SelectAll, contentDescription = "Select all")
+                        }
+                    }
                 }
 
                 error?.let {
@@ -269,7 +320,7 @@ fun LocalStorageBrowserDialog(
                                         )
                                     } else if (isDir) {
                                         Text(
-                                            "Folder — tap to open",
+                                            "Folder — check to upload fully, or tap to open",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -289,8 +340,8 @@ fun LocalStorageBrowserDialog(
                     if (entries.isEmpty()) {
                         item {
                             Text(
-                                if (hasAccess) "This folder is empty or unreadable."
-                                else "Grant storage access to list files.",
+                                if (error != null) "Cannot list this folder."
+                                else "This folder is empty.",
                                 modifier = Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -307,13 +358,15 @@ fun LocalStorageBrowserDialog(
                             onImportCurrentFolder(currentDir)
                             onDismiss()
                         },
-                        enabled = currentDir.isDirectory && currentDir.canRead()
-                    ) { Text("Import this folder") }
+                        enabled = currentDir.isDirectory
+                    ) { Text("Upload this folder") }
                 }
                 TextButton(
                     onClick = {
                         val items = selected.mapNotNull { path ->
-                            File(path).takeIf { it.exists() && (it.isFile || it.isDirectory) && it.canRead() }
+                            File(path).takeIf {
+                                it.exists() && (it.isFile || it.isDirectory)
+                            }
                         }
                         if (items.isNotEmpty()) {
                             onImportEntries(items)
@@ -332,9 +385,7 @@ fun LocalStorageBrowserDialog(
     )
 }
 
-/**
- * Backward-compatible overload used by older call sites that split files vs one folder.
- */
+/** Backward-compatible overload. */
 @Composable
 fun LocalStorageBrowserDialog(
     onDismiss: () -> Unit,
