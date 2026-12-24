@@ -48,67 +48,49 @@ val WindowSizeClass.isTabletOrWider: Boolean
     get() = isMediumWidth
 
 /**
- * Horizontal content padding that grows on larger windows so lists and forms
- * don't stretch edge-to-edge on tablets and Chromebooks.
- * On compact-height landscape, use slightly less padding so vertical space wins.
+ * Horizontal content padding. Kept minimal so lists, forms, and detail panes
+ * use the full window width on phones, tablets, Chromebooks, and freeform windows.
  */
 @Composable
 fun adaptiveContentPadding(): Dp {
     val wsc = LocalWindowSizeClass.current
     return when {
         wsc.widthSizeClass == WindowWidthSizeClass.Compact -> 0.dp
-        wsc.isCompactHeight -> 16.dp
-        wsc.widthSizeClass == WindowWidthSizeClass.Medium -> 24.dp
-        else -> 48.dp // Expanded
+        else -> 8.dp // light inset only — content fills the window
     }
 }
 
 /**
- * Max width for primary reading / form content. Keeps lines readable on ultra-wide
- * Chromebook or desktop windows while still using available space on phones.
+ * Max width for primary content. Always unrestricted so screens fill the window
+ * left-to-right (no centered column with large empty side gutters).
  */
 @Composable
-fun adaptiveMaxContentWidth(): Dp {
-    val wsc = LocalWindowSizeClass.current
-    return when (wsc.widthSizeClass) {
-        WindowWidthSizeClass.Compact -> Dp.Unspecified
-        WindowWidthSizeClass.Medium -> 840.dp
-        else -> 1080.dp
-    }
-}
+fun adaptiveMaxContentWidth(): Dp = Dp.Unspecified
 
 /**
- * Centers children and optionally constrains max width on medium/expanded screens.
- * Use as the outermost content wrapper inside a Scaffold's content slot so lists,
- * detail panes, and forms scale cleanly on tablets, Chromebooks, and freeform windows.
+ * Full-width content wrapper inside a Scaffold content slot.
+ * Fills the available width; optional light horizontal padding only.
  *
- * Phone (Compact width) is unchanged: full width, no extra padding.
- *
- * @param constrainWidth when true (default), apply [adaptiveMaxContentWidth].
+ * @param constrainWidth ignored (always full width); kept for call-site compatibility.
  * @param fillHeight when true, child fills available height (useful for LazyColumn).
  */
 @Composable
 fun AdaptiveContent(
     modifier: Modifier = Modifier,
-    constrainWidth: Boolean = true,
+    constrainWidth: Boolean = false,
     fillHeight: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val maxW = adaptiveMaxContentWidth()
     val hPad = adaptiveContentPadding()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
             .padding(horizontal = hPad),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopStart
     ) {
         Box(
             modifier = Modifier
-                .then(
-                    if (constrainWidth && maxW != Dp.Unspecified) Modifier.widthIn(max = maxW)
-                    else Modifier
-                )
                 .fillMaxWidth()
                 .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
             content = content

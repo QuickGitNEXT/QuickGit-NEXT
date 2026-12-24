@@ -141,7 +141,7 @@ fun RepoDetailScreen(
                 Column(
                     Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = 48.dp),
+                        .padding(horizontal = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     AppScreenTitle(
