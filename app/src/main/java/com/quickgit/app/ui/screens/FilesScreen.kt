@@ -489,8 +489,8 @@ fun FilesScreen(
     if (showLocalBrowser) {
         com.quickgit.app.ui.util.LocalStorageBrowserDialog(
             onDismiss = { showLocalBrowser = false },
-            onImportFiles = { files -> vm.importLocalFiles(files) },
-            onImportFolder = { folder -> vm.importLocalFolder(folder) }
+            onImportEntries = { entries -> vm.importLocalEntries(entries) },
+            onImportCurrentFolder = { folder -> vm.importLocalFolder(folder) }
         )
     }
 

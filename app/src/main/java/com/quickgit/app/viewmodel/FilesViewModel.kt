@@ -183,32 +183,45 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
     }
 
     /**
-     * Import files chosen via the in-app filesystem browser (Lineage x86 / desktop Android).
+     * Import a mixed selection of local files **and** folders from the in-app browser.
      * Uses direct [java.io.File] reads — no SAF content URIs.
      */
-    fun importLocalFiles(files: List<java.io.File>) {
-        if (files.isEmpty()) return
+    fun importLocalEntries(entries: List<java.io.File>) {
+        if (entries.isEmpty()) return
         val dir = _state.value.currentDir
         viewModelScope.launch {
-            var ok = 0
+            var filesOk = 0
+            var foldersOk = 0
             val failures = mutableListOf<String>()
-            for (file in files) {
+            for (entry in entries) {
                 try {
-                    val exists = withContext(Dispatchers.IO) {
-                        repoManager.fileExists(repoPath, dir, file.name)
+                    if (entry.isDirectory) {
+                        withContext(Dispatchers.IO) {
+                            repoManager.importLocalDirectory(
+                                repoPath, dir, entry, overwriteExistingFiles = true
+                            )
+                        }
+                        foldersOk++
+                    } else if (entry.isFile) {
+                        val exists = withContext(Dispatchers.IO) {
+                            repoManager.fileExists(repoPath, dir, entry.name)
+                        }
+                        withContext(Dispatchers.IO) {
+                            repoManager.importLocalFile(repoPath, dir, entry, overwrite = exists)
+                        }
+                        filesOk++
                     }
-                    withContext(Dispatchers.IO) {
-                        repoManager.importLocalFile(repoPath, dir, file, overwrite = exists)
-                    }
-                    ok++
                 } catch (_: Exception) {
-                    failures += file.name
+                    failures += entry.name
                 }
             }
             bumpTreeRevision()
             openDir(dir)
             val summary = buildString {
-                if (ok > 0) append(if (ok == 1) "Added 1 file" else "Added $ok files")
+                val parts = mutableListOf<String>()
+                if (filesOk > 0) parts += if (filesOk == 1) "1 file" else "$filesOk files"
+                if (foldersOk > 0) parts += if (foldersOk == 1) "1 folder" else "$foldersOk folders"
+                if (parts.isNotEmpty()) append("Added ${parts.joinToString(" + ")}")
                 if (failures.isNotEmpty()) {
                     if (isNotEmpty()) append(" — ")
                     append("couldn't add: ${failures.joinToString(", ")}")
@@ -220,29 +233,13 @@ class FilesViewModel(private val repoManager: RepoManager) : ViewModel() {
         }
     }
 
+    /** Import only files (kept for callers that already filtered). */
+    fun importLocalFiles(files: List<java.io.File>) {
+        importLocalEntries(files.filter { it.isFile })
+    }
+
     fun importLocalFolder(folder: java.io.File) {
-        val dir = _state.value.currentDir
-        viewModelScope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    repoManager.importLocalDirectory(repoPath, dir, folder, overwriteExistingFiles = true)
-                }
-                val parts = mutableListOf<String>()
-                if (result.filesCopied > 0) parts += "${result.filesCopied} added"
-                if (result.filesOverwritten > 0) parts += "${result.filesOverwritten} overwritten"
-                if (result.dirsCreated > 0) parts += "${result.dirsCreated} folders"
-                val summary = if (parts.isEmpty()) {
-                    "Merged folder ${result.folderRelativePath.substringAfterLast('/')} (no file changes)"
-                } else {
-                    "Imported folder ${result.folderRelativePath.substringAfterLast('/')}: ${parts.joinToString(", ")}"
-                }
-                bumpTreeRevision()
-                openDir(dir)
-                _state.value = _state.value.copy(statusMessage = summary)
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(error = e.message ?: "Could not import folder")
-            }
-        }
+        importLocalEntries(listOf(folder))
     }
 
     /**

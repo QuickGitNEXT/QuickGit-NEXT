@@ -1,6 +1,5 @@
 package com.quickgit.app.ui.util
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,8 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.SdStorage
@@ -51,14 +49,16 @@ import java.io.File
  * In-app filesystem browser for desktop-class Android (Lineage x86, etc.).
  * Bypasses DocumentsUI, which often shows no files on those builds.
  *
- * [onImportFiles] receives selected regular files (not directories).
- * [onImportFolder] receives a single directory the user chose as a folder import.
+ * Multi-select supports **files and folders** together. Checkbox toggles selection;
+ * tapping a folder row (outside the checkbox) opens that folder. [onImportEntries]
+ * receives every selected path (mix of files and directories).
  */
 @Composable
 fun LocalStorageBrowserDialog(
     onDismiss: () -> Unit,
-    onImportFiles: (List<File>) -> Unit,
-    onImportFolder: ((File) -> Unit)? = null
+    onImportEntries: (List<File>) -> Unit,
+    /** Legacy single-folder import of the *current* directory (optional). */
+    onImportCurrentFolder: ((File) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val roots = remember(context) { context.localStorageRoots() }
@@ -66,6 +66,7 @@ fun LocalStorageBrowserDialog(
         mutableStateOf(roots.firstOrNull() ?: File("/"))
     }
     var entries by remember { mutableStateOf<List<File>>(emptyList()) }
+    // Absolute paths of selected files *and* folders (may span navigated-away dirs).
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
     var hasAccess by remember { mutableStateOf(context.hasBroadStorageReadAccess()) }
@@ -92,11 +93,35 @@ fun LocalStorageBrowserDialog(
         } else if (error?.startsWith("No permission") == true && currentDir.canRead()) {
             error = null
         }
-        // Drop selections that are no longer visible
-        selected = selected.filter { path -> entries.any { it.absolutePath == path && it.isFile } }.toSet()
+        // Keep selections that still exist on disk (including folders left behind while navigating).
+        selected = selected.filter { path ->
+            val f = File(path)
+            f.exists() && (f.isFile || f.isDirectory)
+        }.toSet()
+    }
+
+    fun toggleSelection(file: File) {
+        val path = file.absolutePath
+        selected = if (selected.contains(path)) selected - path else selected + path
     }
 
     LaunchedEffect(currentDir, hasAccess) { reload() }
+
+    val selectedCount = selected.size
+    val selectedLabel = when {
+        selectedCount == 0 -> "Add"
+        else -> {
+            val files = selected.count { File(it).isFile }
+            val folders = selected.count { File(it).isDirectory }
+            buildString {
+                append("Add $selectedCount")
+                val parts = mutableListOf<String>()
+                if (files > 0) parts += if (files == 1) "1 file" else "$files files"
+                if (folders > 0) parts += if (folders == 1) "1 folder" else "$folders folders"
+                if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -127,6 +152,13 @@ fun LocalStorageBrowserDialog(
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 }
 
+                Text(
+                    "Check files and folders to import. Tap a folder name to open it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+
                 // Roots
                 if (roots.size > 1) {
                     Row(
@@ -137,7 +169,6 @@ fun LocalStorageBrowserDialog(
                             TextButton(
                                 onClick = {
                                     currentDir = root
-                                    selected = emptySet()
                                     error = null
                                 },
                                 modifier = Modifier.weight(1f)
@@ -165,7 +196,6 @@ fun LocalStorageBrowserDialog(
                             val parent = currentDir.parentFile
                             if (parent != null && parent.canRead()) {
                                 currentDir = parent
-                                selected = emptySet()
                                 error = null
                             }
                         },
@@ -195,56 +225,62 @@ fun LocalStorageBrowserDialog(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    if (isDir) {
-                                        currentDir = file
-                                        selected = emptySet()
-                                        error = null
-                                    } else {
-                                        selected = if (isSelected) {
-                                            selected - file.absolutePath
-                                        } else {
-                                            selected + file.absolutePath
-                                        }
-                                    }
-                                }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                .padding(vertical = 4.dp, horizontal = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (!isDir) {
-                                Checkbox(
-                                    checked = isSelected,
-                                    onCheckedChange = { checked ->
-                                        selected = if (checked) {
-                                            selected + file.absolutePath
+                            Checkbox(
+                                checked = isSelected,
+                                onCheckedChange = { toggleSelection(file) }
+                            )
+                            Row(
+                                Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        if (isDir) {
+                                            currentDir = file
+                                            error = null
                                         } else {
-                                            selected - file.absolutePath
+                                            toggleSelection(file)
                                         }
                                     }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (isDir) Icons.Default.Folder else Icons.Default.InsertDriveFile,
+                                    contentDescription = null,
+                                    tint = if (isDir) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp)
                                 )
-                            } else {
-                                Spacer(Modifier.width(48.dp))
-                            }
-                            Icon(
-                                if (isDir) Icons.Default.Folder else Icons.Default.InsertDriveFile,
-                                contentDescription = null,
-                                tint = if (isDir) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    file.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontWeight = if (isDir) FontWeight.Medium else FontWeight.Normal
-                                )
-                                if (!isDir && file.length() >= 0) {
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
                                     Text(
-                                        formatSize(file.length()),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        file.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (isDir) FontWeight.Medium else FontWeight.Normal
+                                    )
+                                    if (!isDir && file.length() >= 0) {
+                                        Text(
+                                            formatSize(file.length()),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else if (isDir) {
+                                        Text(
+                                            "Folder — tap to open",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                if (isDir) {
+                                    Icon(
+                                        Icons.Default.ChevronRight,
+                                        contentDescription = "Open folder",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -265,10 +301,10 @@ fun LocalStorageBrowserDialog(
         },
         confirmButton = {
             Row {
-                if (onImportFolder != null) {
+                if (onImportCurrentFolder != null) {
                     TextButton(
                         onClick = {
-                            onImportFolder(currentDir)
+                            onImportCurrentFolder(currentDir)
                             onDismiss()
                         },
                         enabled = currentDir.isDirectory && currentDir.canRead()
@@ -276,26 +312,44 @@ fun LocalStorageBrowserDialog(
                 }
                 TextButton(
                     onClick = {
-                        val files = selected.mapNotNull { path ->
-                            File(path).takeIf { it.isFile && it.canRead() }
+                        val items = selected.mapNotNull { path ->
+                            File(path).takeIf { it.exists() && (it.isFile || it.isDirectory) && it.canRead() }
                         }
-                        if (files.isNotEmpty()) {
-                            onImportFiles(files)
+                        if (items.isNotEmpty()) {
+                            onImportEntries(items)
                             onDismiss()
                         }
                     },
                     enabled = selected.isNotEmpty()
                 ) {
-                    Text(
-                        if (selected.isEmpty()) "Add files"
-                        else "Add ${selected.size} file${if (selected.size == 1) "" else "s"}"
-                    )
+                    Text(selectedLabel)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
+    )
+}
+
+/**
+ * Backward-compatible overload used by older call sites that split files vs one folder.
+ */
+@Composable
+fun LocalStorageBrowserDialog(
+    onDismiss: () -> Unit,
+    onImportFiles: (List<File>) -> Unit,
+    onImportFolder: ((File) -> Unit)? = null
+) {
+    LocalStorageBrowserDialog(
+        onDismiss = onDismiss,
+        onImportEntries = { entries ->
+            val files = entries.filter { it.isFile }
+            val folders = entries.filter { it.isDirectory }
+            if (files.isNotEmpty()) onImportFiles(files)
+            folders.forEach { folder -> onImportFolder?.invoke(folder) }
+        },
+        onImportCurrentFolder = onImportFolder
     )
 }
 

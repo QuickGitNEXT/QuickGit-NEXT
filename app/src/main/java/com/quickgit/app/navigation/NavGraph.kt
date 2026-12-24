@@ -818,34 +818,29 @@ fun QuickGitNavGraph() {
     }
 
     when {
-        // Chromebook shell: real Chromebook hardware, or tablet with WideUiMode.CHROMEBOOK.
-        // Tablets get denser chrome (compactForTablet); hardware Chromebooks stay as designed.
+        // Chromebook shell: real Chromebook / Googlebook hardware, or tablet Chromebook mode.
+        // Always use compact chrome: the tab strip is the title bar; Home + ☰ sit on the right;
+        // app destinations live in the hamburger (no separate chip row under a title band).
         useChromeOsShell -> {
-            val compactChromeForTablet = !isChromebook
+            val compactChromeForTablet = true
             CompositionLocalProvider(
                 LocalChromeOsRepoSection provides chromeRepoSection,
                 LocalChromeOsPageHeader provides chromePageHeader,
                 LocalChromeOsShellActive provides true
             ) {
-                // Tablets in Chromebook mode still need top inset under the multi-window pill
-                // when the activity is edge-to-edge; real Chromebooks keep full-bleed chrome.
-                // Phones are edge-to-edge too (decorFitsSystemWindows = false), so on top of
-                // the tablet insets they also need the bottom gesture bar / IME inset.
+                // Safe-drawing insets under the multi-window / shelf chrome. Hardware
+                // Chromebooks and tablets both use compact tab-strip chrome now.
                 val chromeRootMod = Modifier.fillMaxSize().then(
-                    if (compactChromeForTablet) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                if (phoneChromeMode) {
-                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal +
-                                        WindowInsetsSides.Bottom
-                                } else {
-                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                                }
-                            )
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            if (phoneChromeMode) {
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal +
+                                    WindowInsetsSides.Bottom
+                            } else {
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            }
                         )
-                    } else {
-                        Modifier
-                    }
+                    )
                 )
                 Box(chromeRootMod) {
                     ChromeOsAppChrome(
