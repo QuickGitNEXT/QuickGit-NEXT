@@ -93,19 +93,23 @@ fun FilesScreen(
     var newName by remember { mutableStateOf("") }
 
     val context = LocalContext.current
+    // Lineage OS x86 / desktop Android: OpenMultipleDocuments (ACTION_OPEN_DOCUMENT)
+    // often opens an empty DocumentsUI. OpenMultipleFilesCompat uses GET_CONTENT on
+    // those hosts so the system Files app / file managers actually list local files.
     val importFilesLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris -> if (!uris.isNullOrEmpty()) vm.importFiles(uris) }
+        contract = com.quickgit.app.ui.util.OpenMultipleFilesCompat()
+    ) { uris -> if (uris.isNotEmpty()) vm.importFiles(uris) }
 
     val importFolderLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
+        contract = com.quickgit.app.ui.util.OpenDocumentTreeCompat()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         // Ensure the first Allow grants readable access before we walk the tree.
         try {
             context.contentResolver.takePersistableUriPermission(
                 uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
         } catch (_: Exception) { /* temporary grant from the picker is still usable */ }
         vm.importFolder(uri)

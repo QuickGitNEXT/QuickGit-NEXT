@@ -456,9 +456,9 @@ private fun CreateOrEditReleaseDialog(
     val context = LocalContext.current
 
     val pickFiles = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
+        contract = com.quickgit.app.ui.util.OpenMultipleFilesCompat()
     ) { uris ->
-        if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
         val loaded = mutableListOf<Pair<String, ByteArray>>()
         for (uri in uris) {
             try {
