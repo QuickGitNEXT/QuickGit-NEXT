@@ -265,6 +265,8 @@ fun ChromebookShell(
                                     expanded = menuOpen,
                                     onDismissRequest = { menuOpen = false }
                                 ) {
+                                    // Inside a repository: only section items (Changes, Files, …).
+                                    // App destinations (Repos, Clone, Browse, …) are home/app screens only.
                                     if (inRepoMenus) {
                                         Text(
                                             "Repository",
@@ -298,12 +300,7 @@ fun ChromebookShell(
                                                 }
                                             )
                                         }
-                                        if (destinations.isNotEmpty()) {
-                                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                                        }
-                                    }
-
-                                    if (destinations.isNotEmpty()) {
+                                    } else if (destinations.isNotEmpty()) {
                                         Text(
                                             "App",
                                             style = MaterialTheme.typography.labelSmall,
