@@ -1,3 +1,4 @@
+import com.quickgit.app.ui.adaptive.AdaptiveContent
 package com.quickgit.app.ui.screens
 
 import android.content.Intent
@@ -130,10 +131,11 @@ fun ReleasesScreen(
             }
         }
     ) { padding ->
-        PullToRefreshBox(
+        AdaptiveContent(Modifier.padding(padding)) {
+            PullToRefreshBox(
             isRefreshing = state.loading,
             onRefresh = { vm.refresh() },
-            modifier = Modifier.padding(padding).fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
             when {
                 state.loading && state.releases.isEmpty() -> {
@@ -160,6 +162,7 @@ fun ReleasesScreen(
                     }
                 }
             }
+        }
         }
     }
 

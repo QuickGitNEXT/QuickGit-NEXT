@@ -1,3 +1,4 @@
+import com.quickgit.app.ui.adaptive.AdaptiveContent
 package com.quickgit.app.ui.screens
 
 import androidx.activity.compose.BackHandler
@@ -150,7 +151,8 @@ fun PullRequestsScreen(
             }
         }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        AdaptiveContent(Modifier.padding(padding)) {
+        Column(Modifier.fillMaxSize()) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp)) {
                 PrStateFilter.entries.forEachIndexed { i, f ->
                     SegmentedButton(
@@ -178,6 +180,7 @@ fun PullRequestsScreen(
                     item { Spacer(Modifier.height(80.dp)) }
                 }
             }
+        }
         }
     }
 
@@ -265,7 +268,8 @@ private fun PullRequestDetailContent(
             return@Scaffold
         }
 
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+        AdaptiveContent(Modifier.padding(padding)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(16.dp)) {
                 PrStatusChip(pr)
                 Spacer(Modifier.height(8.dp))
@@ -352,6 +356,7 @@ private fun PullRequestDetailContent(
                     modifier = Modifier.align(Alignment.End)
                 ) { Text("Comment") }
             }
+        }
         }
     }
 

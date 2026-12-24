@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import com.quickgit.app.ui.adaptive.AdaptiveContent
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -122,7 +123,8 @@ fun HistoryScreen(
             }
         }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        AdaptiveContent(Modifier.padding(padding)) {
+        Column(Modifier.fillMaxSize()) {
             // Branch / fork ref picker for viewing commits to cherry-pick
             Row(
                 Modifier
@@ -512,5 +514,6 @@ fun HistoryScreen(
                 }
             }
         )
+        }
     }
 }
