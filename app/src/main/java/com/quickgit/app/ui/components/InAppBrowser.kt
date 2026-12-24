@@ -4,8 +4,11 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Base64
+import android.view.View
+import android.view.autofill.AutofillManager
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -31,21 +34,26 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
- * In-app WebView browser for GitHub pages (Action runs, jobs, PRs, …).
+ * In-app WebView browser for GitHub pages (Action runs, jobs, login, …).
  *
- * Auth uses the username + token stored in QuickGitNEXT:
- * - [Authorization: Bearer] / [token] on document loads and SPA fetch/XHR
- * - HTTP Basic challenge handler with username + token
- * - CookieManager keeps any session the page establishes
+ * Authentication helpers:
+ * - Linked QuickGitNEXT username/token (Bearer on API/XHR, HTTP Basic)
+ * - **Android Autofill** so password managers (Google Password Manager, Proton Pass,
+ *   Bitwarden, 1Password, etc.) can fill username/password fields
+ * - **Passkeys / WebAuthn** via the system WebView + Credential Manager (Android 14+
+ *   / current System WebView recommended)
+ * - Cookies kept for subsequent visits
  */
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,18 +66,17 @@ fun InAppBrowser(
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     var loading by remember { mutableStateOf(true) }
     var progress by remember { mutableStateOf(0) }
     var pageTitle by remember { mutableStateOf(title) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
-    val authHeaders = remember(token) {
+    // Initial document load can send the app token; subsequent navigations stay
+    // in-WebView so login forms, password managers, and passkey ceremonies work.
+    val initialAuthHeaders = remember(token) {
         if (token.isNullOrBlank()) emptyMap()
-        else mapOf(
-            "Authorization" to "Bearer $token",
-            // Classic PAT style still accepted by some GitHub endpoints
-            "X-QuickGit-Auth" to "1"
-        )
+        else mapOf("Authorization" to "Bearer $token")
     }
 
     fun injectAuthScript(view: WebView?) {
@@ -86,25 +93,21 @@ fun InAppBrowser(
             "$safeUser:$safeToken".toByteArray(Charsets.UTF_8),
             Base64.NO_WRAP
         )
+        // Only attach Bearer to API-ish hosts; do not touch credential form posts.
         val script = """
             (function() {
               if (window.__quickgitnextAuthInjected) return;
               window.__quickgitnextAuthInjected = true;
               var token = '$safeToken';
-              var basic = '$basic';
               function needsAuth(url) {
                 if (!url) return false;
                 try {
                   var u = new URL(url, location.href);
                   var h = u.hostname;
-                  return h === 'api.github.com' || h === 'github.com' ||
-                         h.endsWith('.github.com') || h.endsWith('.githubusercontent.com');
+                  // Prefer API hosts so login HTML / passkey endpoints stay untouched
+                  return h === 'api.github.com' ||
+                         h.endsWith('.githubusercontent.com');
                 } catch (e) { return false; }
-              }
-              function applyHeaders(headers) {
-                if (!headers.has('Authorization')) {
-                  headers.set('Authorization', 'Bearer ' + token);
-                }
               }
               var origFetch = window.fetch;
               window.fetch = function(input, init) {
@@ -112,7 +115,9 @@ fun InAppBrowser(
                 var url = (typeof input === 'string') ? input : (input && input.url);
                 if (needsAuth(url)) {
                   var headers = new Headers(init.headers || {});
-                  applyHeaders(headers);
+                  if (!headers.has('Authorization')) {
+                    headers.set('Authorization', 'Bearer ' + token);
+                  }
                   init = Object.assign({}, init, { headers: headers, credentials: init.credentials || 'include' });
                 }
                 return origFetch.call(this, input, init);
@@ -136,14 +141,32 @@ fun InAppBrowser(
         view.evaluateJavascript(script, null)
     }
 
-    fun loadAuthenticated(view: WebView, target: String) {
-        if (authHeaders.isNotEmpty()) view.loadUrl(target, authHeaders)
-        else view.loadUrl(target)
+    fun notifyAutofill(view: WebView?) {
+        if (view == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            val afm = context.getSystemService(AutofillManager::class.java) ?: return
+            if (afm.isEnabled) {
+                // Re-evaluate structure after SPA/login DOM updates
+                afm.notifyValueChanged(view)
+                afm.requestAutofill(view)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     BackHandler {
         val wv = webView
         if (wv != null && wv.canGoBack()) wv.goBack() else onClose()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.apply {
+                stopLoading()
+                destroy()
+            }
+            webView = null
+        }
     }
 
     Scaffold(
@@ -155,11 +178,11 @@ fun InAppBrowser(
                         pageTitle = pageTitle.ifBlank { title },
                         subtitle = when {
                             !token.isNullOrBlank() && !username.isNullOrBlank() ->
-                                "Signed in as $username · in-app browser"
+                                "Signed in as $username · passwords & passkeys OK"
                             !token.isNullOrBlank() ->
-                                "Using linked GitHub token · in-app browser"
+                                "Token linked · passwords & passkeys OK"
                             else ->
-                                "Not signed in · add GitHub credentials in the app"
+                                "Password managers & passkeys supported"
                         },
                         showLogo = false
                     )
@@ -173,11 +196,7 @@ fun InAppBrowser(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = {
-                            webView?.let { loadAuthenticated(it, url) }
-                        }
-                    ) {
+                    IconButton(onClick = { webView?.reload() }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reload")
                     }
                     IconButton(onClick = onClose) {
@@ -190,10 +209,10 @@ fun InAppBrowser(
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (token.isNullOrBlank()) {
                 Text(
-                    "No GitHub username/token in QuickGitNEXT. Add them under Credentials, " +
-                        "or sign in once inside this page (cookies are kept for next time).",
+                    "No GitHub token in the app. Sign in on this page with a password manager " +
+                        "(Google, Proton Pass, …) or a passkey. Cookies are kept for next time.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
@@ -204,20 +223,41 @@ fun InAppBrowser(
                 )
             }
             AndroidView(
-                factory = { context ->
-                    WebView(context).apply {
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        // --- Password managers (Autofill Framework) ---
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+                        }
+                        // Let accessibility services / managers read the form tree
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
                         settings.loadsImagesAutomatically = true
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                        settings.userAgentString = settings.userAgentString + " QuickGitNEXT/1.0"
+                        // Required for many passkey / OAuth popup-style flows
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.setSupportMultipleWindows(true)
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
+                        @Suppress("DEPRECATION")
+                        settings.saveFormData = true
+                        settings.mediaPlaybackRequiresUserGesture = true
+                        // Prefer a modern UA so GitHub enables passkey UI
+                        settings.userAgentString =
+                            settings.userAgentString
+                                .replace("; wv)", ")")
+                                .let { if (it.contains("Chrome/")) it else "$it Chrome/120.0.0.0" } +
+                                " QuickGitNEXT/1.0"
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             settings.safeBrowsingEnabled = true
                         }
-                        val cm = CookieManager.getInstance()
-                        cm.setAcceptCookie(true)
-                        cm.setAcceptThirdPartyCookies(this, true)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                        }
+                        CookieManager.getInstance().setAcceptCookie(true)
 
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -228,7 +268,34 @@ fun InAppBrowser(
                             override fun onReceivedTitle(view: WebView?, t: String?) {
                                 if (!t.isNullOrBlank()) pageTitle = t
                             }
+
+                            /** Camera/mic if a site requests them during auth. */
+                            override fun onPermissionRequest(request: PermissionRequest?) {
+                                if (request == null) return
+                                try {
+                                    request.grant(request.resources)
+                                } catch (_: Exception) {
+                                    request.deny()
+                                }
+                            }
+
+                            /**
+                             * Keep target=_blank / passkey helper windows inside this WebView
+                             * so the flow is not handed off to an external browser.
+                             */
+                            override fun onCreateWindow(
+                                view: WebView?,
+                                isDialog: Boolean,
+                                isUserGesture: Boolean,
+                                resultMsg: android.os.Message?
+                            ): Boolean {
+                                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                                transport.webView = view
+                                resultMsg.sendToTarget()
+                                return true
+                            }
                         }
+
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 loading = true
@@ -239,19 +306,26 @@ fun InAppBrowser(
                                 loading = false
                                 injectAuthScript(view)
                                 CookieManager.getInstance().flush()
+                                // After login DOM is ready, nudge Autofill / password managers
+                                view?.postDelayed({ notifyAutofill(view) }, 400)
                             }
 
+                            /**
+                             * Stay in-WebView for http(s) navigations.
+                             * Do **not** re-load with custom headers — that breaks form POST,
+                             * password managers, and WebAuthn/passkey redirects.
+                             */
                             override fun shouldOverrideUrlLoading(
                                 view: WebView?,
                                 request: WebResourceRequest?
                             ): Boolean {
                                 val next = request?.url?.toString() ?: return false
-                                // Keep github navigation inside the in-app browser.
-                                if (next.contains("github.com") || next.contains("githubusercontent.com")) {
-                                    view?.let { loadAuthenticated(it, next) }
-                                    return true
+                                val scheme = request.url?.scheme?.lowercase()
+                                if (scheme == "http" || scheme == "https") {
+                                    return false // let WebView handle it normally
                                 }
-                                return false
+                                // Ignore non-http schemes (intent:, market:, …) for safety
+                                return true
                             }
 
                             override fun onReceivedHttpAuthRequest(
@@ -270,8 +344,14 @@ fun InAppBrowser(
                                 }
                             }
                         }
+
                         webView = this
-                        loadAuthenticated(this, url)
+                        // First load may include token header for private pages
+                        if (initialAuthHeaders.isNotEmpty()) {
+                            loadUrl(url, initialAuthHeaders)
+                        } else {
+                            loadUrl(url)
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxSize().weight(1f),

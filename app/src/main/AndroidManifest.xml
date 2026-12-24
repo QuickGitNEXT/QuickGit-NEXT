@@ -27,6 +27,9 @@
 
     <!-- Progress notifications for clone / push / pull (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Passkeys / biometric unlock for credential managers in the in-app browser -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28" />
 
     <!--
       Touchscreen is not required so the app can run on Chromebooks / desktop-class
