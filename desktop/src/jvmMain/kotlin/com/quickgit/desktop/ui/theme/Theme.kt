@@ -1247,6 +1247,8 @@ fun QuickGitTheme(
     chromeBrowserTheme: Boolean = false,
     /** Pure black OLED surfaces (overrides platform greys). */
     amoled: Boolean = false,
+    /** ACCENT | AMOLED | BLUE | SOLARIZED */
+    colorStyle: String = "ACCENT",
     content: @Composable () -> Unit
 ) {
     var colors: ColorScheme
@@ -1341,31 +1343,186 @@ fun QuickGitTheme(
     }
     CompositionLocalProvider(LocalLinuxColors provides chrome) {
         
-    if (amoled) {
-        colors = colors.copy(
-            background = Color(0xFF000000),
-            onBackground = Color(0xFFE8EAED),
-            surface = Color(0xFF000000),
-            onSurface = Color(0xFFE8EAED),
-            surfaceVariant = Color(0xFF1A1A1A),
-            onSurfaceVariant = Color(0xFFB0B3B8),
-            surfaceContainerLowest = Color(0xFF000000),
-            surfaceContainerLow = Color(0xFF0A0A0A),
-            surfaceContainer = Color(0xFF121212),
-            surfaceContainerHigh = Color(0xFF1A1A1A),
-            surfaceContainerHighest = Color(0xFF242424),
-            outline = Color(0xFF3C4043),
-            outlineVariant = Color(0xFF2A2A2A)
-        )
-        chrome = chrome.copy(
-            headerBar = Color(0xFF000000),
-            headerBarOn = Color(0xFFE8EAED),
-            sidebar = Color(0xFF0A0A0A),
-            sidebarOn = Color(0xFFE8EAED),
-            codeBackground = Color(0xFF000000),
-            codeOn = Color(0xFFE8EAED),
-            codeGutter = Color(0xFF121212)
-        )
+    val style = when {
+        amoled -> "AMOLED"
+        else -> colorStyle.uppercase()
+    }
+    when (style) {
+        "AMOLED" -> {
+            colors = colors.copy(
+                background = Color(0xFF000000),
+                onBackground = Color(0xFFE8EAED),
+                surface = Color(0xFF000000),
+                onSurface = Color(0xFFE8EAED),
+                surfaceVariant = Color(0xFF1A1A1A),
+                onSurfaceVariant = Color(0xFFB0B3B8),
+                surfaceContainerLowest = Color(0xFF000000),
+                surfaceContainerLow = Color(0xFF0A0A0A),
+                surfaceContainer = Color(0xFF121212),
+                surfaceContainerHigh = Color(0xFF1A1A1A),
+                surfaceContainerHighest = Color(0xFF242424),
+                outline = Color(0xFF3C4043),
+                outlineVariant = Color(0xFF2A2A2A)
+            )
+            chrome = chrome.copy(
+                headerBar = Color(0xFF000000),
+                headerBarOn = Color(0xFFE8EAED),
+                sidebar = Color(0xFF0A0A0A),
+                sidebarOn = Color(0xFFE8EAED),
+                codeBackground = Color(0xFF000000),
+                codeOn = Color(0xFFE8EAED),
+                codeGutter = Color(0xFF121212)
+            )
+        }
+        "BLUE" -> {
+            if (darkTheme) {
+                colors = colors.copy(
+                    primary = Color(0xFF9ECAFF),
+                    onPrimary = Color(0xFF003258),
+                    primaryContainer = Color(0xFF00497D),
+                    onPrimaryContainer = Color(0xFFD1E4FF),
+                    secondary = Color(0xFFBBC7DB),
+                    onSecondary = Color(0xFF253140),
+                    background = Color(0xFF0F1419),
+                    onBackground = Color(0xFFE1E2E8),
+                    surface = Color(0xFF0F1419),
+                    onSurface = Color(0xFFE1E2E8),
+                    surfaceVariant = Color(0xFF41474D),
+                    onSurfaceVariant = Color(0xFFC1C7CE),
+                    surfaceContainerLowest = Color(0xFF0A0E12),
+                    surfaceContainerLow = Color(0xFF171C22),
+                    surfaceContainer = Color(0xFF1B2026),
+                    surfaceContainerHigh = Color(0xFF252B32),
+                    surfaceContainerHighest = Color(0xFF30363D),
+                    outline = Color(0xFF8B9198),
+                    surfaceTint = Color(0xFF9ECAFF)
+                )
+                chrome = chrome.copy(
+                    headerBar = Color(0xFF0F1419),
+                    headerBarOn = Color(0xFFE1E2E8),
+                    sidebar = Color(0xFF171C22),
+                    sidebarOn = Color(0xFFE1E2E8),
+                    codeBackground = Color(0xFF0A0E12),
+                    codeOn = Color(0xFFE1E2E8),
+                    codeGutter = Color(0xFF1B2026),
+                    info = Color(0xFF9ECAFF)
+                )
+            } else {
+                colors = colors.copy(
+                    primary = Color(0xFF1565C0),
+                    onPrimary = Color.White,
+                    primaryContainer = Color(0xFFD1E4FF),
+                    onPrimaryContainer = Color(0xFF001D36),
+                    secondary = Color(0xFF535F70),
+                    onSecondary = Color.White,
+                    background = Color(0xFFF8F9FF),
+                    onBackground = Color(0xFF191C20),
+                    surface = Color(0xFFF8F9FF),
+                    onSurface = Color(0xFF191C20),
+                    surfaceVariant = Color(0xFFDDE2EB),
+                    onSurfaceVariant = Color(0xFF41474D),
+                    surfaceContainerLowest = Color(0xFFFFFFFF),
+                    surfaceContainerLow = Color(0xFFF2F4FA),
+                    surfaceContainer = Color(0xFFECF0F7),
+                    surfaceContainerHigh = Color(0xFFE6EAF2),
+                    surfaceContainerHighest = Color(0xFFE0E5EE),
+                    outline = Color(0xFF71787E),
+                    surfaceTint = Color(0xFF1565C0)
+                )
+                chrome = chrome.copy(
+                    headerBar = Color(0xFFECF0F7),
+                    headerBarOn = Color(0xFF191C20),
+                    sidebar = Color(0xFFF2F4FA),
+                    sidebarOn = Color(0xFF191C20),
+                    codeBackground = Color(0xFFFFFFFF),
+                    codeOn = Color(0xFF191C20),
+                    codeGutter = Color(0xFFECF0F7),
+                    info = Color(0xFF1565C0)
+                )
+            }
+        }
+        "SOLARIZED" -> {
+            // Solarized (Ethan Schoonover)
+            val base03 = Color(0xFF002B36)
+            val base02 = Color(0xFF073642)
+            val base01 = Color(0xFF586E75)
+            val base00 = Color(0xFF657B83)
+            val base0 = Color(0xFF839496)
+            val base1 = Color(0xFF93A1A1)
+            val base2 = Color(0xFFEEE8D5)
+            val base3 = Color(0xFFFDF6E3)
+            val blue = Color(0xFF268BD2)
+            val cyan = Color(0xFF2AA198)
+            val violet = Color(0xFF6C71C4)
+            val red = Color(0xFFDC322F)
+            if (darkTheme) {
+                colors = colors.copy(
+                    primary = blue,
+                    onPrimary = Color.White,
+                    primaryContainer = Color(0xFF0A4A6E),
+                    onPrimaryContainer = base2,
+                    secondary = cyan,
+                    onSecondary = base03,
+                    background = base03,
+                    onBackground = base0,
+                    surface = base03,
+                    onSurface = base0,
+                    surfaceVariant = base02,
+                    onSurfaceVariant = base1,
+                    surfaceContainerLowest = Color(0xFF001E26),
+                    surfaceContainerLow = base03,
+                    surfaceContainer = base02,
+                    surfaceContainerHigh = Color(0xFF0A3A44),
+                    surfaceContainerHighest = Color(0xFF124A56),
+                    outline = base01,
+                    error = red,
+                    surfaceTint = blue
+                )
+                chrome = chrome.copy(
+                    headerBar = base03,
+                    headerBarOn = base0,
+                    sidebar = base02,
+                    sidebarOn = base0,
+                    codeBackground = base03,
+                    codeOn = base0,
+                    codeGutter = base02,
+                    info = blue
+                )
+            } else {
+                colors = colors.copy(
+                    primary = blue,
+                    onPrimary = Color.White,
+                    primaryContainer = Color(0xFFD0E6F7),
+                    onPrimaryContainer = base03,
+                    secondary = cyan,
+                    onSecondary = Color.White,
+                    background = base3,
+                    onBackground = base00,
+                    surface = base3,
+                    onSurface = base00,
+                    surfaceVariant = base2,
+                    onSurfaceVariant = base01,
+                    surfaceContainerLowest = Color(0xFFFFFCF5),
+                    surfaceContainerLow = base3,
+                    surfaceContainer = base2,
+                    surfaceContainerHigh = Color(0xFFE6DFC8),
+                    surfaceContainerHighest = Color(0xFFDDD6BD),
+                    outline = base1,
+                    error = red,
+                    surfaceTint = blue
+                )
+                chrome = chrome.copy(
+                    headerBar = base2,
+                    headerBarOn = base00,
+                    sidebar = base3,
+                    sidebarOn = base00,
+                    codeBackground = base3,
+                    codeOn = base00,
+                    codeGutter = base2,
+                    info = blue
+                )
+            }
+        }
     }
 
 MaterialTheme(

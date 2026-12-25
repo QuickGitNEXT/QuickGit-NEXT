@@ -6,7 +6,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 enum class DesktopColorStyle {
     ACCENT,
-    AMOLED;
+    AMOLED,
+    BLUE,
+    SOLARIZED;
 
     companion object {
         fun fromStorage(value: String?): DesktopColorStyle =

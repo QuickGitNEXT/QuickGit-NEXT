@@ -187,6 +187,159 @@ private val ChromeAmoledColors = darkColorScheme(
     surfaceTint = ChromeBlueLight
 )
 
+/** Cohesive blue theme (light). */
+private val BlueLightColors = lightColorScheme(
+    primary = Color(0xFF1565C0),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD1E4FF),
+    onPrimaryContainer = Color(0xFF001D36),
+    secondary = Color(0xFF535F70),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD7E3F7),
+    onSecondaryContainer = Color(0xFF101C2B),
+    tertiary = Color(0xFF0D47A1),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD6E3FF),
+    onTertiaryContainer = Color(0xFF001B3D),
+    error = Color(0xFFBA1A1A),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFF8F9FF),
+    onBackground = Color(0xFF191C20),
+    surface = Color(0xFFF8F9FF),
+    onSurface = Color(0xFF191C20),
+    surfaceVariant = Color(0xFFDDE2EB),
+    onSurfaceVariant = Color(0xFF41474D),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF2F4FA),
+    surfaceContainer = Color(0xFFECF0F7),
+    surfaceContainerHigh = Color(0xFFE6EAF2),
+    surfaceContainerHighest = Color(0xFFE0E5EE),
+    outline = Color(0xFF71787E),
+    outlineVariant = Color(0xFFC1C7CE),
+    surfaceTint = Color(0xFF1565C0)
+)
+
+/** Cohesive blue theme (dark). */
+private val BlueDarkColors = darkColorScheme(
+    primary = Color(0xFF9ECAFF),
+    onPrimary = Color(0xFF003258),
+    primaryContainer = Color(0xFF00497D),
+    onPrimaryContainer = Color(0xFFD1E4FF),
+    secondary = Color(0xFFBBC7DB),
+    onSecondary = Color(0xFF253140),
+    secondaryContainer = Color(0xFF3B4858),
+    onSecondaryContainer = Color(0xFFD7E3F7),
+    tertiary = Color(0xFF90CAF9),
+    onTertiary = Color(0xFF003063),
+    tertiaryContainer = Color(0xFF00468C),
+    onTertiaryContainer = Color(0xFFD6E3FF),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF0F1419),
+    onBackground = Color(0xFFE1E2E8),
+    surface = Color(0xFF0F1419),
+    onSurface = Color(0xFFE1E2E8),
+    surfaceVariant = Color(0xFF41474D),
+    onSurfaceVariant = Color(0xFFC1C7CE),
+    surfaceContainerLowest = Color(0xFF0A0E12),
+    surfaceContainerLow = Color(0xFF171C22),
+    surfaceContainer = Color(0xFF1B2026),
+    surfaceContainerHigh = Color(0xFF252B32),
+    surfaceContainerHighest = Color(0xFF30363D),
+    outline = Color(0xFF8B9198),
+    outlineVariant = Color(0xFF41474D),
+    surfaceTint = Color(0xFF9ECAFF)
+)
+
+// Solarized palette (Ethan Schoonover) — https://ethanschoonover.com/solarized/
+private val SolarBase03 = Color(0xFF002B36)
+private val SolarBase02 = Color(0xFF073642)
+private val SolarBase01 = Color(0xFF586E75)
+private val SolarBase00 = Color(0xFF657B83)
+private val SolarBase0 = Color(0xFF839496)
+private val SolarBase1 = Color(0xFF93A1A1)
+private val SolarBase2 = Color(0xFFEEE8D5)
+private val SolarBase3 = Color(0xFFFDF6E3)
+private val SolarBlue = Color(0xFF268BD2)
+private val SolarCyan = Color(0xFF2AA198)
+private val SolarGreen = Color(0xFF859900)
+private val SolarYellow = Color(0xFFB58900)
+private val SolarOrange = Color(0xFFCB4B16)
+private val SolarRed = Color(0xFFDC322F)
+private val SolarMagenta = Color(0xFFD33682)
+private val SolarViolet = Color(0xFF6C71C4)
+
+private val SolarizedLightColors = lightColorScheme(
+    primary = SolarBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD0E6F7),
+    onPrimaryContainer = SolarBase03,
+    secondary = SolarCyan,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFC5EBE7),
+    onSecondaryContainer = SolarBase03,
+    tertiary = SolarViolet,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFE0E0F5),
+    onTertiaryContainer = SolarBase03,
+    error = SolarRed,
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = SolarBase3,
+    onBackground = SolarBase00,
+    surface = SolarBase3,
+    onSurface = SolarBase00,
+    surfaceVariant = SolarBase2,
+    onSurfaceVariant = SolarBase01,
+    surfaceContainerLowest = Color(0xFFFFFCF5),
+    surfaceContainerLow = SolarBase3,
+    surfaceContainer = SolarBase2,
+    surfaceContainerHigh = Color(0xFFE6DFC8),
+    surfaceContainerHighest = Color(0xFFDDD6BD),
+    outline = SolarBase1,
+    outlineVariant = Color(0xFFD6CFB8),
+    surfaceTint = SolarBlue
+)
+
+private val SolarizedDarkColors = darkColorScheme(
+    primary = SolarBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF0A4A6E),
+    onPrimaryContainer = SolarBase2,
+    secondary = SolarCyan,
+    onSecondary = SolarBase03,
+    secondaryContainer = Color(0xFF0D5C56),
+    onSecondaryContainer = SolarBase2,
+    tertiary = SolarViolet,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFF3D4080),
+    onTertiaryContainer = SolarBase2,
+    error = SolarRed,
+    onError = Color.White,
+    errorContainer = Color(0xFF8B1E1C),
+    onErrorContainer = SolarBase2,
+    background = SolarBase03,
+    onBackground = SolarBase0,
+    surface = SolarBase03,
+    onSurface = SolarBase0,
+    surfaceVariant = SolarBase02,
+    onSurfaceVariant = SolarBase1,
+    surfaceContainerLowest = Color(0xFF001E26),
+    surfaceContainerLow = SolarBase03,
+    surfaceContainer = SolarBase02,
+    surfaceContainerHigh = Color(0xFF0A3A44),
+    surfaceContainerHighest = Color(0xFF124A56),
+    outline = SolarBase01,
+    outlineVariant = Color(0xFF1A4550),
+    surfaceTint = SolarBlue
+)
+
+
 /**
  * M3 Expressive–inspired shapes: larger corner radii than default M3.
  * MotionScheme.expressive() needs material3 1.5+ (AGP/compileSdk beyond this project).
@@ -257,24 +410,38 @@ private val ExpressiveTypography = Typography(
 fun QuickGitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    /** When true, pure-black OLED surfaces (overrides dynamic light/dark surfaces). */
+    /**
+     * App color style: ACCENT (Material You), AMOLED (true black), BLUE, or SOLARIZED.
+     * Pass the persisted [com.quickgit.app.data.ColorStyle] name or use convenience flags.
+     */
+    colorStyle: String = "ACCENT",
+    /** @deprecated Prefer [colorStyle] = "AMOLED". Kept for call-site compatibility. */
     amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val chromebook = context.isChromebookDevice()
-    // AMOLED: true black for all shells (Classic / NEXT / Chrome / Chromebook).
-    // Otherwise prefer Material You dynamic accent, then static Chrome/brand schemes.
-    val effectiveDark = darkTheme || amoled
-    val colorScheme = when {
-        amoled && chromebook -> ChromeAmoledColors
-        amoled -> AmoledColors
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val style = when {
+        amoled -> "AMOLED"
+        else -> colorStyle.uppercase()
+    }
+    val effectiveDark = when (style) {
+        "AMOLED" -> true
+        "SOLARIZED", "BLUE" -> darkTheme
+        else -> darkTheme
+    }
+    val colorScheme = when (style) {
+        "AMOLED" -> if (chromebook) ChromeAmoledColors else AmoledColors
+        "BLUE" -> if (darkTheme) BlueDarkColors else BlueLightColors
+        "SOLARIZED" -> if (darkTheme) SolarizedDarkColors else SolarizedLightColors
+        else -> when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            chromebook -> if (darkTheme) ChromeDarkColors else ChromeLightColors
+            darkTheme -> DarkColors
+            else -> LightColors
         }
-        chromebook -> if (darkTheme) ChromeDarkColors else ChromeLightColors
-        darkTheme -> DarkColors
-        else -> LightColors
     }
 
     val view = LocalView.current

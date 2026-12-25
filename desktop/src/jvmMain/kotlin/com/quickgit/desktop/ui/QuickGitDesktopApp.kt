@@ -8020,8 +8020,9 @@ fun SettingsScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Theme follows the system light/dark setting. Choose accent colour (desktop / Material accents) " +
-                "or AMOLED pure black surfaces.",
+            "Four themes for every layout. Accent follows the system; AMOLED is pure black; " +
+                "Blue is a fixed blue palette; Solarized uses the classic dual light/dark palette. " +
+                "Light/dark still follows the system for Blue and Solarized.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -8031,7 +8032,9 @@ fun SettingsScreen(
         }
         listOf(
             com.quickgit.desktop.data.DesktopColorStyle.ACCENT to "Accent colour (system / platform)",
-            com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black"
+            com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black",
+            com.quickgit.desktop.data.DesktopColorStyle.BLUE to "Blue",
+            com.quickgit.desktop.data.DesktopColorStyle.SOLARIZED to "Solarized"
         ).forEach { (style, label) ->
             Row(
                 Modifier

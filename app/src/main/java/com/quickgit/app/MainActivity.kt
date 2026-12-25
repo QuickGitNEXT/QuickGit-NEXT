@@ -58,6 +58,7 @@ class MainActivity : FragmentActivity() {
             val colorStyle by (application as QuickGitApp).appPreferences.colorStyle
                 .collectAsState(initial = ColorStyle.ACCENT)
             QuickGitTheme(
+                colorStyle = colorStyle.name,
                 amoled = colorStyle == ColorStyle.AMOLED
             ) {
                 CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {

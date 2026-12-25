@@ -484,11 +484,9 @@ fun bootstrap(args: Array<String> = emptyArray()) {
 
             var darkTheme by remember { mutableStateOf(detectSystemDarkTheme()) }
             var colorStyle by remember { mutableStateOf(DesktopAppearancePrefs.getColorStyle()) }
-            var amoled by remember { mutableStateOf(colorStyle == DesktopColorStyle.AMOLED) }
             DisposableEffect(Unit) {
                 val listener: (DesktopColorStyle) -> Unit = { style ->
                     colorStyle = style
-                    amoled = style == DesktopColorStyle.AMOLED
                 }
                 DesktopAppearancePrefs.addListener(listener)
                 onDispose { DesktopAppearancePrefs.removeListener(listener) }
@@ -509,9 +507,10 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                     if (nextAccent != accentKey) accentKey = nextAccent
                 }
             }
-            key(darkTheme, accentKey, amoled) {
+            key(darkTheme, accentKey, colorStyle) {
                 QuickGitTheme(
-                    amoled = amoled,
+                    amoled = colorStyle == DesktopColorStyle.AMOLED,
+                    colorStyle = colorStyle.name,
                     chromeBrowserTheme = chromebookMode,
                     darkTheme = darkTheme
                 ) {

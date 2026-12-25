@@ -66,11 +66,15 @@ enum class DesktopLayoutMode {
 /**
  * Color / surface style for the whole app (Classic, NEXT, Chrome, Chromebook):
  * - [ACCENT] — Material You / system accent (default)
- * - [AMOLED] — pure black surfaces for OLED; keeps brand primary accents
+ * - [AMOLED] — pure black OLED surfaces
+ * - [BLUE] — cohesive blue palette
+ * - [SOLARIZED] — Solarized light/dark
  */
 enum class ColorStyle {
     ACCENT,
-    AMOLED;
+    AMOLED,
+    BLUE,
+    SOLARIZED;
 
     companion object {
         fun fromStorage(value: String?): ColorStyle =
