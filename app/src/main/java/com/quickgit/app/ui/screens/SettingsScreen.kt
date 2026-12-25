@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.quickgit.app.data.AppUpdateConfig
 import com.quickgit.app.data.ColorStyle
+import com.quickgit.chrome.theme.SharedThemePicker
 import com.quickgit.app.data.PhoneNavMode
 import com.quickgit.app.data.WideUiMode
 import com.quickgit.app.ui.adaptive.AdaptiveContent
@@ -111,73 +111,20 @@ fun SettingsScreen(
             Text("Appearance", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Themes apply to Classic, NEXT, Chrome, and Chromebook. " +
-                    "Accent follows Material You. Named themes use their light/dark pair from system setting. " +
-                    "AMOLED stays pure black.",
+                "Choose a colour style for the whole app. Search by name, browse themes by mood, " +
+                    "and preview each palette before applying it. Named themes automatically adapt " +
+                    "to your system light/dark setting; AMOLED stays pure black.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            val themeOptions = listOf(
-                ColorStyle.ACCENT to "Accent colour (Material You / system)",
-                ColorStyle.AMOLED to "AMOLED black",
-                ColorStyle.BLUE to "Blue",
-                ColorStyle.SOLARIZED to "Solarized",
-                ColorStyle.NORD to "Nord",
-                ColorStyle.DRACULA to "Dracula",
-                ColorStyle.CATPPUCCIN to "Catppuccin",
-                ColorStyle.GRUVBOX to "Gruvbox",
-                ColorStyle.TOKYO_NIGHT to "Tokyo Night",
-                ColorStyle.ONE_DARK to "One Dark",
-                ColorStyle.ROSE_PINE to "Rosé Pine",
-                ColorStyle.EVERFOREST to "Everforest",
-                ColorStyle.KANAGAWA to "Kanagawa",
-                ColorStyle.MONOKAI to "Monokai",
-                ColorStyle.GITHUB to "GitHub",
-                ColorStyle.AYU to "Ayu",
-                ColorStyle.NIGHT_OWL to "Night Owl",
-                ColorStyle.SYNTHWAVE to "Synthwave '84",
-                ColorStyle.PALENIGHT to "Material Palenight",
-                ColorStyle.COBALT2 to "Cobalt2",
-                ColorStyle.HORIZON to "Horizon",
-                ColorStyle.ZENBURN to "Zenburn",
-                ColorStyle.ICEBERG to "Iceberg",
-                ColorStyle.POIMANDRES to "Poimandres",
-                ColorStyle.OXOCARBON to "Oxocarbon",
-                ColorStyle.FLEXOKI to "Flexoki",
-                ColorStyle.TOMORROW to "Tomorrow",
-                ColorStyle.SHADES_OF_PURPLE to "Shades of Purple"
+            SharedThemePicker(
+                selectedTheme = state.colorStyle.name,
+                onThemeSelected = { key ->
+                    ColorStyle.entries.firstOrNull { it.name == key }?.let(vm::setColorStyle)
+                },
+                modifier = Modifier.fillMaxWidth()
             )
-            var themeMenuOpen by remember { mutableStateOf(false) }
-            Box(Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { themeMenuOpen = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        themeOptions.firstOrNull { it.first == state.colorStyle }?.second ?: "Theme",
-                        Modifier.weight(1f)
-                    )
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose theme")
-                }
-                DropdownMenu(
-                    expanded = themeMenuOpen,
-                    onDismissRequest = { themeMenuOpen = false }
-                ) {
-                    themeOptions.forEach { (style, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                themeMenuOpen = false
-                                vm.setColorStyle(style)
-                            },
-                            trailingIcon = if (style == state.colorStyle) {
-                                { Icon(Icons.Default.Check, contentDescription = "Selected") }
-                            } else null
-                        )
-                    }
-                }
-            }
 
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
             Text("Layout", style = MaterialTheme.typography.titleMedium)

@@ -1251,7 +1251,7 @@ fun QuickGitTheme(
     chromeBrowserTheme: Boolean = false,
     /** Pure black OLED surfaces (overrides platform greys). */
     amoled: Boolean = false,
-    /** ACCENT | AMOLED | BLUE | SOLARIZED */
+    /** ACCENT | AMOLED | BLUE | SOLARIZED, or any key from NamedPalettes. */
     colorStyle: String = "ACCENT",
     content: @Composable () -> Unit
 ) {

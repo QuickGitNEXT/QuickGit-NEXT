@@ -1,6 +1,7 @@
 package com.quickgit.desktop.ui
 
 import com.quickgit.chrome.ui.SyntaxHighlight
+import com.quickgit.chrome.theme.SharedThemePicker
 
 import com.quickgit.desktop.ui.theme.DesktopPlatformStyle
 import com.quickgit.desktop.ui.theme.PlatformTheme
@@ -8076,8 +8077,9 @@ fun SettingsScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Themes apply across the desktop shell. Accent follows the system. " +
-                "Named themes use their light/dark pair from the system setting; AMOLED stays pure black.",
+            "Choose a colour style for the whole app. Search by name, browse themes by mood, " +
+                "and preview each palette before applying it. Named themes automatically adapt " +
+                "to your system light/dark setting; AMOLED stays pure black.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -8085,65 +8087,16 @@ fun SettingsScreen(
         var colorStyle by remember {
             mutableStateOf(com.quickgit.desktop.data.DesktopAppearancePrefs.getColorStyle())
         }
-        val themeOptions = listOf(
-            com.quickgit.desktop.data.DesktopColorStyle.ACCENT to "Accent colour (system / platform)",
-            com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black",
-            com.quickgit.desktop.data.DesktopColorStyle.BLUE to "Blue",
-            com.quickgit.desktop.data.DesktopColorStyle.SOLARIZED to "Solarized",
-            com.quickgit.desktop.data.DesktopColorStyle.NORD to "Nord",
-            com.quickgit.desktop.data.DesktopColorStyle.DRACULA to "Dracula",
-            com.quickgit.desktop.data.DesktopColorStyle.CATPPUCCIN to "Catppuccin",
-            com.quickgit.desktop.data.DesktopColorStyle.GRUVBOX to "Gruvbox",
-            com.quickgit.desktop.data.DesktopColorStyle.TOKYO_NIGHT to "Tokyo Night",
-            com.quickgit.desktop.data.DesktopColorStyle.ONE_DARK to "One Dark",
-            com.quickgit.desktop.data.DesktopColorStyle.ROSE_PINE to "Rosé Pine",
-            com.quickgit.desktop.data.DesktopColorStyle.EVERFOREST to "Everforest",
-            com.quickgit.desktop.data.DesktopColorStyle.KANAGAWA to "Kanagawa",
-            com.quickgit.desktop.data.DesktopColorStyle.MONOKAI to "Monokai",
-            com.quickgit.desktop.data.DesktopColorStyle.GITHUB to "GitHub",
-            com.quickgit.desktop.data.DesktopColorStyle.AYU to "Ayu",
-            com.quickgit.desktop.data.DesktopColorStyle.NIGHT_OWL to "Night Owl",
-            com.quickgit.desktop.data.DesktopColorStyle.SYNTHWAVE to "Synthwave '84",
-            com.quickgit.desktop.data.DesktopColorStyle.PALENIGHT to "Material Palenight",
-            com.quickgit.desktop.data.DesktopColorStyle.COBALT2 to "Cobalt2",
-            com.quickgit.desktop.data.DesktopColorStyle.HORIZON to "Horizon",
-            com.quickgit.desktop.data.DesktopColorStyle.ZENBURN to "Zenburn",
-            com.quickgit.desktop.data.DesktopColorStyle.ICEBERG to "Iceberg",
-            com.quickgit.desktop.data.DesktopColorStyle.POIMANDRES to "Poimandres",
-            com.quickgit.desktop.data.DesktopColorStyle.OXOCARBON to "Oxocarbon",
-            com.quickgit.desktop.data.DesktopColorStyle.FLEXOKI to "Flexoki",
-            com.quickgit.desktop.data.DesktopColorStyle.TOMORROW to "Tomorrow",
-            com.quickgit.desktop.data.DesktopColorStyle.SHADES_OF_PURPLE to "Shades of Purple"
-        )
-        var themeMenuOpen by remember { mutableStateOf(false) }
-        Box {
-            OutlinedButton(
-                onClick = { themeMenuOpen = true },
-                modifier = Modifier.widthIn(min = 280.dp)
-            ) {
-                Text(themeOptions.firstOrNull { it.first == colorStyle }?.second ?: "Theme")
-                Spacer(Modifier.width(12.dp))
-                Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose theme")
-            }
-            DropdownMenu(
-                expanded = themeMenuOpen,
-                onDismissRequest = { themeMenuOpen = false }
-            ) {
-                themeOptions.forEach { (style, label) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            themeMenuOpen = false
-                            com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
-                            colorStyle = style
-                        },
-                        trailingIcon = if (style == colorStyle) {
-                            { Icon(Icons.Default.Check, contentDescription = "Selected") }
-                        } else null
-                    )
+        SharedThemePicker(
+            selectedTheme = colorStyle.name,
+            onThemeSelected = { key ->
+                com.quickgit.desktop.data.DesktopColorStyle.entries.firstOrNull { it.name == key }?.let { style ->
+                    com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
+                    colorStyle = style
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(Modifier.height(8.dp))
         Text("Layout", style = MaterialTheme.typography.titleSmall)

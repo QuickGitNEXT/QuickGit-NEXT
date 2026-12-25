@@ -98,7 +98,27 @@ enum class ColorStyle {
     OXOCARBON,
     FLEXOKI,
     TOMORROW,
-    SHADES_OF_PURPLE;
+    SHADES_OF_PURPLE,
+    MIDNIGHT_BLUE,
+    DEEP_OCEAN,
+    PINE_FOREST,
+    AUTUMN_LEAVES,
+    LAVENDER_DREAM,
+    CRIMSON_NOIR,
+    EMERALD_CITY,
+    SAKURA_BLOSSOM,
+    MOCHA,
+    SANDSTONE,
+    ARCTIC_FROST,
+    CYBERPUNK,
+    OBSIDIAN,
+    COPPER,
+    MINT,
+    PAPERWHITE,
+    AMBER_GLOW,
+    SLATE,
+    MOSS,
+    PEACH;
 
     companion object {
         fun fromStorage(value: String?): ColorStyle =

@@ -701,7 +701,7 @@ fun QuickGitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     /**
-     * App color style: ACCENT (Material You), AMOLED (true black), BLUE, or SOLARIZED.
+     * App color style: ACCENT (Material You), AMOLED (true black), BLUE, or any named palette.
      * Pass the persisted [com.quickgit.app.data.ColorStyle] name or use convenience flags.
      */
     colorStyle: String = "ACCENT",

@@ -1,0 +1,263 @@
+package com.quickgit.chrome.theme
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+private data class ThemeChoice(
+    val id: String,
+    val name: String,
+    val description: String,
+    val category: String,
+    val fallbackColors: List<Color> = emptyList()
+)
+
+private fun swatches(vararg colors: Long): List<Color> = colors.map { Color(it) }
+
+/** One searchable theme catalogue and picker shared by Android and desktop settings. */
+private val ThemeChoices = listOf(
+    ThemeChoice("ACCENT", "System accent", "Use the colours supplied by your device", "Essentials", swatches(0xFF6750A4, 0xFF8E7CC3, 0xFFB9A5D6, 0xFFE8DEF8)),
+    ThemeChoice("AMOLED", "AMOLED black", "Deep black surfaces for OLED displays", "Essentials", swatches(0xFF000000, 0xFF121212, 0xFF6FA8FF, 0xFF56D364)),
+    ThemeChoice("BLUE", "Blue", "A clean, confident blue interface", "Essentials", swatches(0xFF0B57D0, 0xFF8AB4F8, 0xFF174EA6, 0xFFD3E3FD)),
+    ThemeChoice("SOLARIZED", "Solarized", "Balanced, low-glare classic palette", "Classic", swatches(0xFF002B36, 0xFF268BD2, 0xFFB58900, 0xFFFDF6E3)),
+    ThemeChoice("NORD", "Nord", "Cool arctic blues and soft greys", "Cool", swatches(0xFF2E3440, 0xFF5E81AC, 0xFF88C0D0, 0xFFECEFF4)),
+    ThemeChoice("DRACULA", "Dracula", "Dark surfaces with vivid accents", "Vibrant", swatches(0xFF282A36, 0xFFBD93F9, 0xFFFF79C6, 0xFF50FA7B)),
+    ThemeChoice("CATPPUCCIN", "Catppuccin", "Soft pastel accents with gentle contrast", "Warm", swatches(0xFF1E1E2E, 0xFFCBA6F7, 0xFFF5C2E7, 0xFFA6E3A1)),
+    ThemeChoice("GRUVBOX", "Gruvbox", "Warm retro colours and earthy contrast", "Warm", swatches(0xFF282828, 0xFFFE8019, 0xFFB8BB26, 0xFFEBDBB2)),
+    ThemeChoice("TOKYO_NIGHT", "Tokyo Night", "Midnight navy with neon city accents", "Cool", swatches(0xFF1A1B26, 0xFF7AA2F7, 0xFF7DCFFF, 0xFFBB9AF7)),
+    ThemeChoice("ONE_DARK", "One Dark", "A familiar balanced editor-inspired look", "Classic", swatches(0xFF282C34, 0xFF61AFEF, 0xFF98C379, 0xFFE5C07B)),
+    ThemeChoice("ROSE_PINE", "Rosé Pine", "Muted rose, pine and lavender tones", "Warm"),
+    ThemeChoice("EVERFOREST", "Everforest", "Soft forest greens and natural warmth", "Nature"),
+    ThemeChoice("KANAGAWA", "Kanagawa", "Japanese ink, wave and moss tones", "Nature"),
+    ThemeChoice("MONOKAI", "Monokai", "High-contrast classic coding colours", "Vibrant"),
+    ThemeChoice("GITHUB", "GitHub", "Familiar GitHub light and dark styling", "Classic"),
+    ThemeChoice("AYU", "Ayu", "Warm amber accents with restrained surfaces", "Warm"),
+    ThemeChoice("NIGHT_OWL", "Night Owl", "Deep blue with clear, bright syntax tones", "Cool"),
+    ThemeChoice("SYNTHWAVE", "Synthwave '84", "Retro neon pink and cyan", "Vibrant"),
+    ThemeChoice("PALENIGHT", "Material Palenight", "Dusky violet and cool blue accents", "Cool"),
+    ThemeChoice("COBALT2", "Cobalt2", "Deep ocean blue and golden highlights", "Cool"),
+    ThemeChoice("HORIZON", "Horizon", "Warm sunset reds and soft purples", "Warm"),
+    ThemeChoice("ZENBURN", "Zenburn", "Quiet, muted colours for long sessions", "Minimal"),
+    ThemeChoice("ICEBERG", "Iceberg", "Cool blue-grey with subtle natural accents", "Cool"),
+    ThemeChoice("POIMANDRES", "Poimandres", "Soft cyan, sea-glass and lavender", "Cool"),
+    ThemeChoice("OXOCARBON", "Oxocarbon", "Monochrome surfaces with electric accents", "Minimal"),
+    ThemeChoice("FLEXOKI", "Flexoki", "Paper-inspired neutrals and earthy accents", "Warm"),
+    ThemeChoice("TOMORROW", "Tomorrow", "Classic understated editor palette", "Classic"),
+    ThemeChoice("SHADES_OF_PURPLE", "Shades of Purple", "Rich purple with bright contrast", "Vibrant"),
+    ThemeChoice("MIDNIGHT_BLUE", "Midnight Blue", "Quiet navy surfaces and clear blue accents", "Cool"),
+    ThemeChoice("DEEP_OCEAN", "Deep Ocean", "Teal depths with bright sea-glass highlights", "Cool"),
+    ThemeChoice("PINE_FOREST", "Pine Forest", "Grounded evergreen greens", "Nature"),
+    ThemeChoice("AUTUMN_LEAVES", "Autumn Leaves", "Warm amber, bark and russet tones", "Warm"),
+    ThemeChoice("LAVENDER_DREAM", "Lavender Dream", "Airy lavender with soft blue and rose", "Warm"),
+    ThemeChoice("CRIMSON_NOIR", "Crimson Noir", "Deep charcoal with elegant crimson accents", "Vibrant"),
+    ThemeChoice("EMERALD_CITY", "Emerald City", "Jewel greens with cool aqua highlights", "Nature"),
+    ThemeChoice("SAKURA_BLOSSOM", "Sakura Blossom", "Cherry blossom pink and pale blue", "Warm"),
+    ThemeChoice("MOCHA", "Mocha", "Coffee, oat and muted sage colours", "Warm"),
+    ThemeChoice("SANDSTONE", "Sandstone", "Soft stone neutrals and sunlit accents", "Minimal"),
+    ThemeChoice("ARCTIC_FROST", "Arctic Frost", "Glacial blue with mint details", "Cool"),
+    ThemeChoice("CYBERPUNK", "Cyberpunk", "Neon magenta and cyan on dark plum", "Vibrant"),
+    ThemeChoice("OBSIDIAN", "Obsidian", "Minimal graphite with restrained highlights", "Minimal"),
+    ThemeChoice("COPPER", "Copper", "Warm metallic accents over dark umber", "Warm"),
+    ThemeChoice("MINT", "Mint", "Fresh mint surfaces with blue accents", "Nature"),
+    ThemeChoice("PAPERWHITE", "Paperwhite", "Bright paper surfaces with ink-like text", "Minimal"),
+    ThemeChoice("AMBER_GLOW", "Amber Glow", "Golden amber with olive-green details", "Warm"),
+    ThemeChoice("SLATE", "Slate", "Professional slate blue and cool grey", "Cool"),
+    ThemeChoice("MOSS", "Moss", "Soft moss greens and natural neutrals", "Nature"),
+    ThemeChoice("PEACH", "Peach", "Gentle peach, coral and golden tones", "Warm")
+)
+
+private val ThemeCategories = listOf("All", "Essentials", "Cool", "Warm", "Nature", "Vibrant", "Minimal", "Classic")
+
+/**
+ * Responsive, searchable theme browser. Selection is applied immediately and the same
+ * component is used by Android and desktop so the available options cannot drift apart.
+ */
+@Composable
+fun SharedThemePicker(
+    selectedTheme: String,
+    onThemeSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All") }
+    val filtered = remember(query, selectedCategory) {
+        ThemeChoices.filter { choice ->
+            (selectedCategory == "All" || choice.category == selectedCategory) &&
+                (query.isBlank() || choice.name.contains(query, ignoreCase = true) ||
+                    choice.id.contains(query, ignoreCase = true) ||
+                    choice.description.contains(query, ignoreCase = true))
+        }
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Choose your theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${ThemeChoices.firstOrNull { it.id.equals(selectedTheme, ignoreCase = true) }?.name ?: selectedTheme} selected · ${ThemeChoices.size} themes available",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(
+                    "${ThemeChoices.size}",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Search themes…") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ThemeCategories.forEach { category ->
+                FilterChip(
+                    selected = selectedCategory == category,
+                    onClick = { selectedCategory = category },
+                    label = { Text(category) }
+                )
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("No matching themes", fontWeight = FontWeight.SemiBold)
+                    Text("Try another name or choose a different category.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        } else {
+            filtered.chunked(2).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowItems.forEach { choice ->
+                        ThemeChoiceCard(
+                            choice = choice,
+                            selected = selectedTheme.equals(choice.id, ignoreCase = true),
+                            onClick = { onThemeSelected(choice.id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChoiceCard(
+    choice: ThemeChoice,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = NamedPalettes[choice.id]?.first
+    val colors = if (palette != null) {
+        listOf(palette.background, palette.primary, palette.secondary, palette.tertiary)
+    } else {
+        choice.fallbackColors
+    }
+    Surface(
+        modifier = modifier.clickable(role = Role.RadioButton, onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                colors.forEach { color ->
+                    Box(
+                        Modifier.weight(1f).height(9.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(color)
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    choice.name,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (selected) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Text(
+                choice.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
