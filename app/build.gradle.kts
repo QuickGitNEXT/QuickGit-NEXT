@@ -50,6 +50,9 @@ android {
         }
     }
 
+    // Markdown renderer shared with the desktop module.
+    sourceSets["main"].java.srcDir(rootProject.file("shared-markdown-ui/src"))
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -109,7 +112,9 @@ dependencies {
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.material:material-icons-extended")
     // Avatar images (GitHub user/profile pictures)
-    implementation("io.coil-kt:coil-compose:2.6.0")    // Pull-to-refresh (androidx.compose.material.pullrefresh) still lives in the M2 "material"
+    implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation("io.coil-kt:coil-svg:2.6.0") // SVG badges in Markdown preview
+    // Pull-to-refresh (androidx.compose.material.pullrefresh) still lives in the M2 "material"
     // artifact even for Material3 apps; version is resolved by the compose-bom platform above.
     implementation("androidx.compose.material:material")
     implementation("androidx.navigation:navigation-compose:2.7.7")

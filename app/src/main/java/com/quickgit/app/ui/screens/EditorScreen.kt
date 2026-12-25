@@ -1,5 +1,11 @@
 package com.quickgit.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalFocusManager
+import com.quickgit.app.ui.components.MarkdownOrigin
+import com.quickgit.app.ui.components.MarkdownPreview
+import com.quickgit.markdown.PreviewCodeToggle
+import com.quickgit.shared.markdown.isMarkdownFile
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -64,6 +70,10 @@ fun EditorScreen(
     val state by vm.state.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
     var findOpen by remember { mutableStateOf(false) }
+    val isMarkdown = isMarkdownFile(relativePath)
+    // Markdown opens rendered, like on GitHub. Keyed so each file starts fresh.
+    var preview by rememberSaveable(relativePath) { mutableStateOf(isMarkdown) }
+    val focusManager = LocalFocusManager.current
 
     // Undo/redo bridge: CodeEditor writes into this holder; top bar reads it.
     val historyBridge = remember { EditorHistoryBridge() }
@@ -106,7 +116,7 @@ fun EditorScreen(
                     )
                 },
                 actions = {
-                    if (!state.loading && state.error == null) {
+                    if (!state.loading && state.error == null && !preview) {
                         IconButton(
                             onClick = { historyBridge.undo() },
                             enabled = historyBridge.canUndo
@@ -179,15 +189,42 @@ fun EditorScreen(
                         modifier = Modifier.align(Alignment.Center).padding(24.dp)
                     )
                 }
-                else -> CodeEditor(
-                    text = state.content,
-                    onTextChange = vm::setContent,
-                    filePath = relativePath,
-                    findOpen = findOpen,
-                    onFindClose = { findOpen = false },
-                    historyBridge = historyBridge,
-                    modifier = Modifier.fillMaxSize()
-                )
+                else -> Column(Modifier.fillMaxSize()) {
+                    if (isMarkdown) {
+                        PreviewCodeToggle(
+                            preview = preview,
+                            onChange = {
+                                preview = it
+                                findOpen = false
+                                focusManager.clearFocus() // closes the keyboard
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        // The editor stays composed under the preview so that switching
+                        // views does not throw away its undo history and cursor.
+                        CodeEditor(
+                            text = state.content,
+                            onTextChange = vm::setContent,
+                            filePath = relativePath,
+                            findOpen = findOpen,
+                            onFindClose = { findOpen = false },
+                            historyBridge = historyBridge,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (preview) {
+                            // An opaque Surface also stops touches reaching the editor.
+                            Surface(Modifier.fillMaxSize()) {
+                                MarkdownPreview(
+                                    state.content, // includes unsaved edits
+                                    MarkdownOrigin.Local(repoPath, relativePath),
+                                    Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

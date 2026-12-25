@@ -20,6 +20,8 @@ kotlin {
 
     sourceSets {
         val jvmMain by getting {
+            // Markdown renderer shared with the Android app.
+            kotlin.srcDir(rootProject.file("shared-markdown-ui/src"))
             dependencies {
                 implementation(project(":git-core"))
                 implementation(project(":chrome-shell"))

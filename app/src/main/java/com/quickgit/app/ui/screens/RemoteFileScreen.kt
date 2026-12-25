@@ -1,5 +1,14 @@
 package com.quickgit.app.ui.screens
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.quickgit.app.ui.components.MarkdownOrigin
+import com.quickgit.app.ui.components.MarkdownPreview
+import com.quickgit.markdown.PreviewCodeToggle
+import com.quickgit.shared.markdown.isMarkdownFile
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +70,9 @@ fun RemoteFileScreen(
         }
     }
 
+    val isMarkdown = isMarkdownFile(path)
+    var preview by rememberSaveable(path) { mutableStateOf(isMarkdown) }
+
     LaunchedEffect(state.error) {
         state.error?.let { snackbarHostState.showSnackbar(it) }
     }
@@ -97,17 +109,29 @@ fun RemoteFileScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                else -> {
-                    Text(
-                        text = highlighted,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .horizontalScroll(rememberScrollState())
-                            .padding(16.dp)
-                    )
+                else -> Column(Modifier.fillMaxSize()) {
+                    if (isMarkdown) {
+                        PreviewCodeToggle(preview, { preview = it }, Modifier.padding(horizontal = 16.dp))
+                    }
+                    if (preview) {
+                        MarkdownPreview(
+                            state.content ?: "",
+                            MarkdownOrigin.Remote(owner, repo, ref, path),
+                            Modifier.weight(1f).fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            text = highlighted,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .horizontalScroll(rememberScrollState())
+                                .padding(16.dp)
+                        )
+                    }
                 }
             }
         }

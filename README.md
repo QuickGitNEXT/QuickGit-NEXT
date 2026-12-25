@@ -96,6 +96,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 - **Material 3** expressive surfaces, floating bars, and circular icon chips
 - Snappy tab transitions on the floating nav
 - **Logs** viewer in Settings (all builds)
+- **Markdown preview**: `.md` files open rendered, with a Code view one tap away
 - Custom **QuickGitNEXT** loading animation on large-phone flows
 
 ### Desktop (native)

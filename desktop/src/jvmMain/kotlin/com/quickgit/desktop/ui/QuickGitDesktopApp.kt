@@ -3883,6 +3883,9 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 val name = selectedFile!!.substringAfterLast('/')
                 var editing by remember(selectedFile) { mutableStateOf(openInEdit) }
                 var findOpen by remember(selectedFile) { mutableStateOf(false) }
+                val isMarkdown = com.quickgit.shared.markdown.isMarkdownFile(name)
+                // A newly created file opens in the editor; existing Markdown opens rendered.
+                var preview by remember(selectedFile) { mutableStateOf(isMarkdown && !openInEdit) }
                 var findQuery by remember(selectedFile) { mutableStateOf("") }
                 var matchIndex by remember(selectedFile) { mutableIntStateOf(0) }
                 var fieldValue by remember(selectedFile, content) {
@@ -3948,7 +3951,14 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (isProbablyTextFile(name)) {
+                    if (isMarkdown) {
+                        com.quickgit.markdown.PreviewCodeToggle(
+                            preview = preview,
+                            onChange = { preview = it; findOpen = false },
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    }
+                    if (isProbablyTextFile(name) && !preview) {
                         IconButton(
                             onClick = {
                                 coalesceJob?.cancel()
@@ -4038,6 +4048,16 @@ fun FilesEditorTab(repoPath: String, repoManager: DesktopRepoManager, onMessage:
                 Spacer(Modifier.height(8.dp))
                 if (loading) {
                     CircularProgressIndicator()
+                } else if (preview) {
+                    val mdTextColor = MaterialTheme.colorScheme.onSurface
+                    MarkdownPreview(
+                        source = content, // includes unsaved edits
+                        origin = MarkdownOrigin.Local(repoPath, selectedFile!!),
+                        highlight = { code, lang ->
+                            highlightSourceCode(code, "x.$lang", dark = darkUi, baseColor = mdTextColor)
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 } else if (editing && isProbablyTextFile(name)) {
                     Box(
                         Modifier
@@ -6995,7 +7015,25 @@ fun RemoteCodeReaderDialog(
                     val highlighted = remember(fileContent, fileName, darkUi, codeOn) {
                         highlightSourceCode(fileContent!!, fileName!!, dark = darkUi, baseColor = codeOn)
                     }
-                    SelectionContainer(
+                    val isMarkdown = com.quickgit.shared.markdown.isMarkdownFile(fileName!!)
+                    var preview by remember(fileName) { mutableStateOf(isMarkdown) }
+                    if (isMarkdown) {
+                        com.quickgit.markdown.PreviewCodeToggle(preview, { preview = it })
+                    }
+                    if (preview) {
+                        val mdTextColor = MaterialTheme.colorScheme.onSurface
+                        MarkdownPreview(
+                            source = fileContent!!,
+                            origin = MarkdownOrigin.Remote(
+                                owner, repo, ref,
+                                if (path.isBlank()) fileName!! else "$path/$fileName"
+                            ),
+                            highlight = { code, lang ->
+                                highlightSourceCode(code, "x.$lang", dark = darkUi, baseColor = mdTextColor)
+                            },
+                            modifier = Modifier.fillMaxWidth().weight(1f)
+                        )
+                    } else SelectionContainer(
                         Modifier
                             .fillMaxWidth()
                             .weight(1f)
