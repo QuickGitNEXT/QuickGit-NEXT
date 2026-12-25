@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import android.net.Uri
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewFeature
+import androidx.webkit.WebSettingsCompat
 
 /**
  * In-app WebView browser for GitHub pages (Action runs, jobs, login, …).
@@ -91,6 +93,7 @@ fun InAppBrowser(
     var showBrowserMenu by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
+    var passkeyStatus by remember { mutableStateOf("Checking WebView support…") }
     val trustedInitialHost = remember(url) {
         runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
     }
@@ -210,11 +213,10 @@ fun InAppBrowser(
                         pageTitle = pageTitle.ifBlank { title },
                         subtitle = when {
                             !token.isNullOrBlank() && !username.isNullOrBlank() ->
-                                "Signed in as $username · passwords & passkeys OK"
+                                "Signed in as $username · $passkeyStatus"
                             !token.isNullOrBlank() ->
-                                "Token linked · passwords & passkeys OK"
-                            else ->
-                                "Password managers & passkeys supported"
+                                "Token linked · $passkeyStatus"
+                            else -> passkeyStatus
                         },
                         showLogo = false
                     )
@@ -330,9 +332,10 @@ fun InAppBrowser(
             }
             if (token.isNullOrBlank()) {
                 Text(
-                    "Sign in with your password manager or a passkey. Enable Google Password Manager, " +
-                        "Bitwarden, 1Password or Proton Pass under Android Autofill settings; after a " +
-                        "successful login your provider may offer to save it. Cookies are kept for next time.",
+                    "Use Android Autofill for saved passwords. WebAuthn passkeys are enabled when the installed " +
+                        "WebView supports them; a website must also associate its domain with this app using " +
+                        "Digital Asset Links. For other sites, use Open in system browser for passkey sign-in. " +
+                        "Cookies are kept for next time.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -355,6 +358,19 @@ fun InAppBrowser(
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
 
                         settings.javaScriptEnabled = true
+                        // Enable the platform WebAuthn bridge when the installed WebView supports it.
+                        // APP mode is intentionally used: BROWSER mode is reserved for privileged browsers.
+                        passkeyStatus = if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+                            runCatching {
+                                WebSettingsCompat.setWebAuthenticationSupport(
+                                    settings,
+                                    WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
+                                )
+                                "Passkeys enabled for linked sites"
+                            }.getOrElse { "Passkeys unavailable in this WebView" }
+                        } else {
+                            "Update Android System WebView for passkeys"
+                        }
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
                         settings.loadsImagesAutomatically = true
