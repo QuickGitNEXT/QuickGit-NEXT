@@ -38,6 +38,7 @@ object AppLog {
     // Stack traces are multi-line; keep more room so a few ERROR dumps do not
     // push out the preceding context (clone / checkout / stage lines).
     private const val MAX_ENTRIES = 800
+    private val URL_CREDENTIALS = Regex("""([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s@]+@""")
 
     private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
     val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
@@ -112,6 +113,9 @@ object AppLog {
         message: String,
         logToLogcat: Boolean = true
     ) {
+        // Logs can be copied and shared from any build, so strip credentials that
+        // were embedded in a remote URL (https://user:token@host) before storing.
+        val message = message.replace(URL_CREDENTIALS, "$1***@")
         val entry = LogEntry(System.currentTimeMillis(), tag, level, message)
         synchronized(this) {
             _entries.value = (_entries.value + entry).takeLast(MAX_ENTRIES)

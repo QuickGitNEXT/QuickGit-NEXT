@@ -258,8 +258,18 @@ fun RepoDetailScreenDesktop(
                     )
                 ) {
                     if (useChromeShell) {
-                        // Actions tab: no back arrow, logo, or repo/branch (list header hidden;
-                        // run detail only shows centered page title + actions).
+                        // Actions tab: no logo or repo/branch. A run detail gets a back
+                        // arrow to return to the run list, next to its centered title.
+                        val pageBack = chromePageHeader.onBack.value
+                        if (tabIndex == 5 && chromePageHeader.active.value && pageBack != null) {
+                            IconButton(onClick = pageBack, modifier = titleBtn) {
+                                Icon(
+                                    Icons.Default.ArrowBack,
+                                    contentDescription = "Back to runs",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                         if (tabIndex != 5) {
                             IconButton(onClick = onBack, modifier = titleBtn) {
                                 Icon(

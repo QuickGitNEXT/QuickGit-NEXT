@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import com.quickgit.app.ui.components.LocalChromeOsPhoneLayout
 import androidx.compose.runtime.*
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.quickgit.app.BuildConfig
 import com.quickgit.app.data.AccountManager
 import com.quickgit.shared.models.RepoInfo
 import com.quickgit.app.ui.adaptive.AdaptiveContent
@@ -61,7 +59,6 @@ fun RepoListScreen(
     onSearchPeople: () -> Unit = {},
     onSettings: () -> Unit,
     onCredentials: () -> Unit = onSettings,
-    onLogs: () -> Unit,
     onNeedsAuth: () -> Unit = onCredentials,
     // Tablet / Chromebook / desktop-window layout: the left NavigationRail already
     // exposes Profile, Search people, and Settings (matching the Linux/Mac desktop
@@ -262,14 +259,8 @@ fun RepoListScreen(
                             onClick = { importFolderLauncher.launch(null) }
                         )
                     }
-                    // Logs / Settings — hidden when rail or floating navbar owns them.
+                    // Settings — hidden when rail or floating navbar owns them.
                     if (!hideChromeNav) {
-                        // Logs only in the debug channel build (BuildConfig.SHOW_LOGS_UI)
-                        if (BuildConfig.SHOW_LOGS_UI) {
-                            IconButton(onClick = onLogs) {
-                                Icon(Icons.Default.Terminal, contentDescription = "Logs")
-                            }
-                        }
                         // Credentials / account management lives under Profiles → Manage accounts
                         IconButton(onClick = onSettings) {
                             Icon(Icons.Default.Settings, contentDescription = "Settings")

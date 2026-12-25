@@ -452,7 +452,6 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                             onClick = { menuScreen = DesktopScreen.Settings },
                             shortcut = KeyShortcut(Key.Comma, ctrl = true)
                         )
-                        Item("Logs", onClick = { menuScreen = DesktopScreen.Logs })
                     }
                     Menu("Help", mnemonic = 'H') {
                         Item(
@@ -652,10 +651,6 @@ private fun LinuxThemedMenuBar(
                 DropdownMenuItem(
                     text = { Text("Settings…") },
                     onClick = { it(); onNavigate(DesktopScreen.Settings) }
-                )
-                DropdownMenuItem(
-                    text = { Text("Logs") },
-                    onClick = { it(); onNavigate(DesktopScreen.Logs) }
                 )
             }
             MenuDropdown("Help") {

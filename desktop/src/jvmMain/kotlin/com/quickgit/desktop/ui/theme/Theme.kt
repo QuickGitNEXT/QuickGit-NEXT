@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -1622,6 +1623,26 @@ fun QuickGitTheme(
                 sidebar = Color(0xFFFAFAFA), sidebarOn = Color(0xFF383A42),
                 codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF383A42), codeGutter = Color(0xFFE5E5E6)
             )
+            // Table-driven themes (NamedPalettes.kt).
+            else -> NamedPalettes[style]?.let { (dark, light) ->
+                val p = if (darkTheme) dark else light
+                val onAccent = if (darkTheme) p.background else Color.White
+                applyPalette(
+                    primary = p.primary, onPrimary = onAccent,
+                    primaryContainer = lerp(p.background, p.primary, if (darkTheme) 0.28f else 0.18f),
+                    onPrimaryContainer = p.foreground,
+                    secondary = p.secondary, onSecondary = onAccent,
+                    background = p.background, onBackground = p.foreground,
+                    surface = p.background, onSurface = p.foreground,
+                    surfaceVariant = p.container, onSurfaceVariant = p.muted,
+                    surfaceContainer = p.container, surfaceContainerHigh = p.containerHigh,
+                    outline = p.outline,
+                    headerBar = p.container, headerBarOn = p.foreground,
+                    sidebar = p.background, sidebarOn = p.foreground,
+                    codeBg = p.background, codeOn = p.foreground, codeGutter = p.container
+                )
+                colors = colors.copy(tertiary = p.tertiary, onTertiary = onAccent, error = p.error, onError = onAccent)
+            } ?: Unit
         }
     }
 

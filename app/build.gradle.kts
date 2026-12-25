@@ -44,28 +44,9 @@ android {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
         }
-        // Keep debug buildType for local install; both flavors can be signed as release in CI.
+        // Keep debug buildType for local install.
         debug {
             isMinifyEnabled = false
-        }
-    }
-
-    // store = production release (no in-app Logs screen)
-    // logging = "QuickGitNEXT Debug" with Logs UI + distinct applicationId (cannot name
-    // the flavor "debug" — that collides with the Android debug BuildType)
-    flavorDimensions += "channel"
-    productFlavors {
-        create("store") {
-            dimension = "channel"
-            isDefault = true
-            buildConfigField("boolean", "SHOW_LOGS_UI", "false")
-        }
-        create("logging") {
-            dimension = "channel"
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            resValue("string", "app_name", "QuickGitNEXT Debug")
-            buildConfigField("boolean", "SHOW_LOGS_UI", "true")
         }
     }
 

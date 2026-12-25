@@ -10,7 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.quickgit.app.BuildConfig
 import com.quickgit.app.data.AppUpdateConfig
 import com.quickgit.app.data.ColorStyle
 import com.quickgit.app.data.PhoneNavMode
@@ -40,7 +41,7 @@ import com.quickgit.app.ui.components.isLargePhoneForFloatingNav
 fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
-    onOpenLogs: (() -> Unit)? = null
+    onOpenLogs: () -> Unit
 ) {
     val state by vm.state.collectAsState()
     val context = LocalContext.current
@@ -117,7 +118,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            listOf(
+            val themeOptions = listOf(
                 ColorStyle.ACCENT to "Accent colour (Material You / system)",
                 ColorStyle.AMOLED to "AMOLED black",
                 ColorStyle.BLUE to "Blue",
@@ -127,21 +128,44 @@ fun SettingsScreen(
                 ColorStyle.CATPPUCCIN to "Catppuccin",
                 ColorStyle.GRUVBOX to "Gruvbox",
                 ColorStyle.TOKYO_NIGHT to "Tokyo Night",
-                ColorStyle.ONE_DARK to "One Dark"
-            ).forEach { (style, label) ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { vm.setColorStyle(style) }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                ColorStyle.ONE_DARK to "One Dark",
+                ColorStyle.ROSE_PINE to "Rosé Pine",
+                ColorStyle.EVERFOREST to "Everforest",
+                ColorStyle.KANAGAWA to "Kanagawa",
+                ColorStyle.MONOKAI to "Monokai",
+                ColorStyle.GITHUB to "GitHub",
+                ColorStyle.AYU to "Ayu",
+                ColorStyle.NIGHT_OWL to "Night Owl",
+                ColorStyle.SYNTHWAVE to "Synthwave '84"
+            )
+            var themeMenuOpen by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { themeMenuOpen = true },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    RadioButton(
-                        selected = state.colorStyle == style,
-                        onClick = { vm.setColorStyle(style) }
+                    Text(
+                        themeOptions.firstOrNull { it.first == state.colorStyle }?.second ?: "Theme",
+                        Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose theme")
+                }
+                DropdownMenu(
+                    expanded = themeMenuOpen,
+                    onDismissRequest = { themeMenuOpen = false }
+                ) {
+                    themeOptions.forEach { (style, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                themeMenuOpen = false
+                                vm.setColorStyle(style)
+                            },
+                            trailingIcon = if (style == state.colorStyle) {
+                                { Icon(Icons.Default.Check, contentDescription = "Selected") }
+                            } else null
+                        )
+                    }
                 }
             }
 
@@ -218,24 +242,22 @@ fun SettingsScreen(
                 }
             }
 
-            if (BuildConfig.SHOW_LOGS_UI && onOpenLogs != null) {
-                HorizontalDivider(Modifier.padding(vertical = 20.dp))
-                Text("Debug", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "App operation logs for troubleshooting clone, push, and auth issues.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onOpenLogs,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Article, contentDescription = null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Open logs")
-                }
+            HorizontalDivider(Modifier.padding(vertical = 20.dp))
+            Text("Logs", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "App operation logs for troubleshooting clone, push, and auth issues.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onOpenLogs,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Article, contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Open logs")
             }
 
             HorizontalDivider(Modifier.padding(vertical = 20.dp))

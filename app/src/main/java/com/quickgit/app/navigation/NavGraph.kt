@@ -50,7 +50,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.quickgit.app.BuildConfig
 import com.quickgit.app.QuickGitApp
 import com.quickgit.app.data.PhoneNavMode
 import com.quickgit.app.data.WideUiMode
@@ -307,7 +306,6 @@ fun QuickGitNavGraph() {
                 onSearchPeople = { navController.navigate(Dest.USER_SEARCH) },
                 onSettings = { navController.navigate(Dest.SETTINGS) { launchSingleTop = true } },
                 onCredentials = { navController.navigate(Dest.CREDENTIALS) { launchSingleTop = true } },
-                onLogs = { if (BuildConfig.SHOW_LOGS_UI) navController.navigate(Dest.LOGS) },
                 isDesktopLayout = isDesktopLayout,
                 useFloatingNav = useFloatingBar,
                 isChromebookLayout = useChromeOsShell
@@ -465,9 +463,7 @@ fun QuickGitNavGraph() {
             SettingsScreen(
                 vm = settingsVm,
                 onBack = { navController.popBackStack() },
-                onOpenLogs = if (BuildConfig.SHOW_LOGS_UI) {
-                    { navController.navigate(Dest.LOGS) { launchSingleTop = true } }
-                } else null
+                onOpenLogs = { navController.navigate(Dest.LOGS) { launchSingleTop = true } }
             )
         }
 
@@ -735,7 +731,6 @@ fun QuickGitNavGraph() {
         fun navItems(
         includeBrowse: Boolean = true,
         includeUsers: Boolean = true,
-        includeLogs: Boolean = true,
         includeCreds: Boolean = true
     ): List<FloatingNavItem> {
         val items = mutableListOf(
@@ -789,15 +784,6 @@ fun QuickGitNavGraph() {
                 tabNavigate(Dest.USER_SEARCH)
             }
         }
-        if (includeLogs && BuildConfig.SHOW_LOGS_UI) {
-            items += FloatingNavItem(
-                icon = Icons.Default.Article,
-                label = "Logs",
-                selected = isSelected(Dest.LOGS)
-            ) {
-                tabNavigate(Dest.LOGS)
-            }
-        }
         if (includeCreds) {
             items += FloatingNavItem(
                 icon = Icons.Default.Key,
@@ -810,7 +796,8 @@ fun QuickGitNavGraph() {
         items += FloatingNavItem(
             icon = Icons.Default.Settings,
             label = "Settings",
-            selected = isSelected(Dest.SETTINGS)
+            // Logs is a sub-page of Settings.
+            selected = isSelected(Dest.SETTINGS) || isSelected(Dest.LOGS)
         ) {
             tabNavigate(Dest.SETTINGS)
         }
@@ -921,7 +908,7 @@ fun QuickGitNavGraph() {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(modifier = Modifier.fillMaxHeight()) {
                     val items = navItems(includeBrowse = true, includeUsers = true)
-                    val bottomLabels = setOf("Logs", "Creds", "Settings")
+                    val bottomLabels = setOf("Creds", "Settings")
                     items.filter { it.label !in bottomLabels }.forEach { item ->
                         RailItem(item.icon, item.label, item.selected, item.onClick)
                     }
@@ -967,13 +954,12 @@ fun QuickGitNavGraph() {
                 }
                 if (!hideFloatingBarOnRepoDetail) {
                     FloatingTabletNavBar(
-                        // Large phones: drop Browse/Logs from the bar (Logs lives in Settings).
+                        // Large phones: drop Browse from the bar.
                         // Search is always on the main floating bar (Repos, Clone, Profiles, Settings, Search).
                         // Always compact so size matches RepoDetailBottomBar.
                         items = navItems(
                             includeBrowse = !isLargePhone,
                             includeUsers = true,
-                            includeLogs = !isLargePhone,
                             // Large phones: credentials live under Profile only.
                             includeCreds = !isLargePhone
                         ),

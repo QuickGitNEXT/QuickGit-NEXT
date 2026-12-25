@@ -80,7 +80,15 @@ enum class ColorStyle {
     CATPPUCCIN,
     GRUVBOX,
     TOKYO_NIGHT,
-    ONE_DARK;
+    ONE_DARK,
+    ROSE_PINE,
+    EVERFOREST,
+    KANAGAWA,
+    MONOKAI,
+    GITHUB,
+    AYU,
+    NIGHT_OWL,
+    SYNTHWAVE;
 
     companion object {
         fun fromStorage(value: String?): ColorStyle =

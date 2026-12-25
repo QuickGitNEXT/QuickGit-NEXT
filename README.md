@@ -95,7 +95,7 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 #### Shared polish
 - **Material 3** expressive surfaces, floating bars, and circular icon chips
 - Snappy tab transitions on the floating nav
-- **Debug logs** UI (build-flagged), reachable from Settings when enabled
+- **Logs** viewer in Settings (all builds)
 - Custom **QuickGitNEXT** loading animation on large-phone flows
 
 ### Desktop (native)
@@ -131,9 +131,7 @@ Requirements: **JDK 17+**, Android SDK, project Gradle wrapper.
 
 ```bash
 # From the project root
-./gradlew :app:assembleStoreRelease
-# Debug / logging variant also available, e.g.:
-./gradlew :app:assembleLoggingRelease
+./gradlew :app:assembleRelease
 ```
 
 Sync in Android Studio or use the wrapper on the CLI. Target **API 26+** (phones, tablets, Chromebooks, Googlebook OS).

@@ -396,6 +396,8 @@ private fun RunDetailContent(
             pageHeader.show(
                 title = run.displayTitle.ifBlank { run.name },
                 subtitle = "Run #${run.runNumber}",
+                // This shell draws no top bar here, so the host renders the arrow.
+                onBack = onBack,
                 endActions = {
                     if (state.watching) {
                         IconButton(onClick = { vm.stopWatching() }) {

@@ -116,7 +116,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Previous Android-related tag: ${PREV:-none}"
 
-  # ── Android phone (store + debug) + Wear ─────────────────────────────────
+  # ── Android phone + Wear ─────────────────────────────────
   build-android:
     needs: version
     runs-on: ubuntu-latest
@@ -182,7 +182,7 @@ jobs:
           echo "SIGNING_KEY_PASSWORD=$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "Keystore decoded ($(wc -c < "$RUNNER_TEMP/quickgitnext-release.jks") bytes), alias=$SIGNING_KEY_ALIAS"
 
-      - name: Build phone store + logging (debug) release APKs and Wear release APK
+      - name: Build phone and Wear release APKs
         env:
           # Packaging + lintVital + L8 can peak above the default 2G heap on CI runners.
           GRADLE_OPTS: -Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.daemon=false
@@ -192,8 +192,7 @@ jobs:
           attempts=3
           n=1
           until gradle \
-            :app:assembleStoreRelease \
-            :app:assembleLoggingRelease \
+            :app:assembleRelease \
             :wear:assembleRelease \
             --no-daemon \
             --stacktrace
@@ -211,16 +210,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          STORE_APK=$(find app/build/outputs/apk/store/release -name '*.apk' 2>/dev/null | head -n 1 || true)
-          DEBUG_APK=$(find app/build/outputs/apk/logging/release -name '*.apk' 2>/dev/null | head -n 1 || true)
+          PHONE_APK=$(find app/build/outputs/apk/release -name '*.apk' 2>/dev/null | head -n 1 || true)
           WEAR_APK=$(find wear/build/outputs/apk/release -name '*.apk' 2>/dev/null | head -n 1 || true)
-          if [ -z "$STORE_APK" ] || [ ! -f "$STORE_APK" ]; then
-            echo "Store release APK not found under app/build/outputs/apk/store/release" >&2
-            find app/build/outputs -type f -name '*.apk' 2>/dev/null || true
-            exit 1
-          fi
-          if [ -z "$DEBUG_APK" ] || [ ! -f "$DEBUG_APK" ]; then
-            echo "Debug release APK not found under app/build/outputs/apk/logging/release" >&2
+          if [ -z "$PHONE_APK" ] || [ ! -f "$PHONE_APK" ]; then
+            echo "Phone release APK not found under app/build/outputs/apk/release" >&2
             find app/build/outputs -type f -name '*.apk' 2>/dev/null || true
             exit 1
           fi
@@ -228,8 +221,7 @@ jobs:
             echo "Wear release APK not found under wear/build/outputs/apk/release" >&2
             exit 1
           fi
-          cp "$STORE_APK" "dist/quickgitnext-${{ needs.version.outputs.name }}.apk"
-          cp "$DEBUG_APK" "dist/quickgitnext-${{ needs.version.outputs.name }}-debug.apk"
+          cp "$PHONE_APK" "dist/quickgitnext-${{ needs.version.outputs.name }}.apk"
           cp "$WEAR_APK" "dist/quickgitnext-wear-${{ needs.version.outputs.name }}.apk"
           ls -la dist/
 
@@ -265,7 +257,6 @@ jobs:
         run: |
           ls -la dist/
           test -f "dist/quickgitnext-${{ needs.version.outputs.name }}.apk"
-          test -f "dist/quickgitnext-${{ needs.version.outputs.name }}-debug.apk"
           test -f "dist/quickgitnext-wear-${{ needs.version.outputs.name }}.apk"
 
       - name: Tag the release commit
@@ -309,7 +300,6 @@ jobs:
             ---
 
             ### Artifacts
-            - `quickgitnext-${{ needs.version.outputs.name }}.apk` — phone / tablet / Chromebook **release** (no Logs UI)
-            - `quickgitnext-${{ needs.version.outputs.name }}-debug.apk` — phone / tablet / Chromebook **debug** (includes Logs UI; id `com.quickgitnext.app.debug`)
+            - `quickgitnext-${{ needs.version.outputs.name }}.apk` — phone / tablet / Chromebook (logs are under Settings)
             - `quickgitnext-wear-${{ needs.version.outputs.name }}.apk` — Wear OS
           files: ${{ steps.files.outputs.list }}

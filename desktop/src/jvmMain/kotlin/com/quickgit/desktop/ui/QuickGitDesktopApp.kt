@@ -239,8 +239,7 @@ fun QuickGitDesktopApp(
             DesktopChromeDest(Icons.Default.TravelExplore, "Browse", popupScreen == DesktopScreen.BrowseAccount, { navigate(DesktopScreen.BrowseAccount) }),
             DesktopChromeDest(Icons.Default.Search, "Search", popupScreen == DesktopScreen.UserSearch, { navigate(DesktopScreen.UserSearch) }),
             DesktopChromeDest(Icons.Default.Person, "Profiles", popupScreen == DesktopScreen.Profile, { navigate(DesktopScreen.Profile) }),
-            DesktopChromeDest(Icons.Default.Settings, "Settings", popupScreen == DesktopScreen.Settings, { navigate(DesktopScreen.Settings) }),
-            DesktopChromeDest(Icons.Default.Info, "Logs", popupScreen == DesktopScreen.Logs, { navigate(DesktopScreen.Logs) }),
+            DesktopChromeDest(Icons.Default.Settings, "Settings", popupScreen == DesktopScreen.Settings || popupScreen == DesktopScreen.Logs, { navigate(DesktopScreen.Settings) }),
             DesktopChromeDest(Icons.Default.VpnKey, "Credentials", popupScreen == DesktopScreen.Credentials, { navigate(DesktopScreen.Credentials) }),
         )
     }
@@ -369,6 +368,12 @@ fun QuickGitDesktopApp(
                                     .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Logs is a sub-page of Settings, so it gets a way back.
+                                if (screen == DesktopScreen.Logs) {
+                                    IconButton(onClick = { navigate(DesktopScreen.Settings) }) {
+                                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                                    }
+                                }
                                 Text(
                                     popupTitle(screen),
                                     style = MaterialTheme.typography.titleMedium,
@@ -428,7 +433,8 @@ fun QuickGitDesktopApp(
                                         repoManager = repoManager,
                                         credentialStore = credentialStore,
                                         updateManager = updateManager,
-                                        onMessage = ::showMessage
+                                        onMessage = ::showMessage,
+                                        onOpenLogs = { navigate(DesktopScreen.Logs) }
                                     )
                                     DesktopScreen.Credentials -> CredentialsUnlockGate(
                                         credentialStore = credentialStore,
@@ -7921,7 +7927,8 @@ fun SettingsScreen(
     repoManager: DesktopRepoManager,
     credentialStore: DesktopCredentialStore,
     updateManager: DesktopAppUpdateManager,
-    onMessage: (String) -> Unit
+    onMessage: (String) -> Unit,
+    onOpenLogs: () -> Unit
 ) {
     var reposRoot by remember { mutableStateOf(repoManager.getReposRoot().absolutePath) }
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -8018,6 +8025,15 @@ fun SettingsScreen(
         }
 
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Text("Logs", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "App operation logs for troubleshooting clone, push, and auth issues.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = onOpenLogs) { Text("Open logs") }
+
+        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
         Text(
             "Themes apply across the desktop shell. Accent follows the system. " +
@@ -8029,7 +8045,7 @@ fun SettingsScreen(
         var colorStyle by remember {
             mutableStateOf(com.quickgit.desktop.data.DesktopAppearancePrefs.getColorStyle())
         }
-        listOf(
+        val themeOptions = listOf(
             com.quickgit.desktop.data.DesktopColorStyle.ACCENT to "Accent colour (system / platform)",
             com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black",
             com.quickgit.desktop.data.DesktopColorStyle.BLUE to "Blue",
@@ -8039,29 +8055,46 @@ fun SettingsScreen(
             com.quickgit.desktop.data.DesktopColorStyle.CATPPUCCIN to "Catppuccin",
             com.quickgit.desktop.data.DesktopColorStyle.GRUVBOX to "Gruvbox",
             com.quickgit.desktop.data.DesktopColorStyle.TOKYO_NIGHT to "Tokyo Night",
-            com.quickgit.desktop.data.DesktopColorStyle.ONE_DARK to "One Dark"
-        ).forEach { (style, label) ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
-                        colorStyle = style
-                    }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
+            com.quickgit.desktop.data.DesktopColorStyle.ONE_DARK to "One Dark",
+            com.quickgit.desktop.data.DesktopColorStyle.ROSE_PINE to "Rosé Pine",
+            com.quickgit.desktop.data.DesktopColorStyle.EVERFOREST to "Everforest",
+            com.quickgit.desktop.data.DesktopColorStyle.KANAGAWA to "Kanagawa",
+            com.quickgit.desktop.data.DesktopColorStyle.MONOKAI to "Monokai",
+            com.quickgit.desktop.data.DesktopColorStyle.GITHUB to "GitHub",
+            com.quickgit.desktop.data.DesktopColorStyle.AYU to "Ayu",
+            com.quickgit.desktop.data.DesktopColorStyle.NIGHT_OWL to "Night Owl",
+            com.quickgit.desktop.data.DesktopColorStyle.SYNTHWAVE to "Synthwave '84"
+        )
+        var themeMenuOpen by remember { mutableStateOf(false) }
+        Box {
+            OutlinedButton(
+                onClick = { themeMenuOpen = true },
+                modifier = Modifier.widthIn(min = 280.dp)
             ) {
-                RadioButton(
-                    selected = colorStyle == style,
-                    onClick = {
-                        com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
-                        colorStyle = style
-                    }
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(label, style = MaterialTheme.typography.bodyLarge)
+                Text(themeOptions.firstOrNull { it.first == colorStyle }?.second ?: "Theme")
+                Spacer(Modifier.width(12.dp))
+                Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose theme")
+            }
+            DropdownMenu(
+                expanded = themeMenuOpen,
+                onDismissRequest = { themeMenuOpen = false }
+            ) {
+                themeOptions.forEach { (style, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            themeMenuOpen = false
+                            com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
+                            colorStyle = style
+                        },
+                        trailingIcon = if (style == colorStyle) {
+                            { Icon(Icons.Default.Check, contentDescription = "Selected") }
+                        } else null
+                    )
+                }
             }
         }
+
         Spacer(Modifier.height(8.dp))
         Text("Layout", style = MaterialTheme.typography.titleSmall)
         Text(

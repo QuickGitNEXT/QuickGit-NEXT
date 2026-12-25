@@ -211,8 +211,8 @@ class AppUpdateManager(
     /**
      * Prefer the production phone APK over debug/wear builds.
      * Release assets look like:
-     *   quickgitnext-x.y.z.apk          ← store / production (wanted)
-     *   quickgitnext-x.y.z-debug.apk    ← logging/debug channel (skip)
+     *   quickgitnext-x.y.z.apk          ← phone release (wanted)
+     *   quickgitnext-x.y.z-debug.apk    ← older releases only (skip)
      *   quickgitnext-wear-x.y.z.apk     ← Wear OS (skip)
      */
     private fun pickPhoneReleaseApk(assets: List<ReleaseAsset>): ReleaseAsset? {

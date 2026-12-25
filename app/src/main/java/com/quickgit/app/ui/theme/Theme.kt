@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -15,6 +16,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import com.quickgit.app.ui.security.isChromebookDevice
@@ -600,6 +602,31 @@ private val OneDarkDarkColors = darkColorScheme(
 
 
 
+/** Expands a compact [NamedPalette] into a full Material 3 colour scheme. */
+private fun namedScheme(p: NamedPalette, dark: Boolean): ColorScheme {
+    // Dark variants use bright accents, so text on them takes the background colour.
+    val onAccent = if (dark) p.background else Color.White
+    fun tint(accent: Color) = lerp(p.background, accent, if (dark) 0.28f else 0.18f)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = p.primary, onPrimary = onAccent,
+        primaryContainer = tint(p.primary), onPrimaryContainer = p.foreground,
+        secondary = p.secondary, onSecondary = onAccent,
+        secondaryContainer = tint(p.secondary), onSecondaryContainer = p.foreground,
+        tertiary = p.tertiary, onTertiary = onAccent,
+        tertiaryContainer = tint(p.tertiary), onTertiaryContainer = p.foreground,
+        error = p.error, onError = onAccent,
+        errorContainer = tint(p.error), onErrorContainer = p.foreground,
+        background = p.background, onBackground = p.foreground,
+        surface = p.background, onSurface = p.foreground,
+        surfaceVariant = p.container, onSurfaceVariant = p.muted,
+        surfaceContainerLowest = p.background, surfaceContainerLow = p.background,
+        surfaceContainer = p.container, surfaceContainerHigh = p.containerHigh,
+        surfaceContainerHighest = p.containerHigh,
+        outline = p.outline, outlineVariant = p.containerHigh, surfaceTint = p.primary
+    )
+}
+
 /**
  * M3 Expressive–inspired shapes: larger corner radii than default M3.
  * MotionScheme.expressive() needs material3 1.5+ (AGP/compileSdk beyond this project).
@@ -697,7 +724,10 @@ fun QuickGitTheme(
         "GRUVBOX" -> if (darkTheme) GruvboxDarkColors else GruvboxLightColors
         "TOKYO_NIGHT" -> if (darkTheme) TokyoNightDarkColors else TokyoNightLightColors
         "ONE_DARK" -> if (darkTheme) OneDarkDarkColors else OneDarkLightColors
-        else -> when {
+        // Table-driven themes (NamedPalettes.kt). Unknown names fall back to the accent scheme.
+        else -> NamedPalettes[style]?.let { (dark, light) ->
+            namedScheme(if (darkTheme) dark else light, darkTheme)
+        } ?: when {
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }

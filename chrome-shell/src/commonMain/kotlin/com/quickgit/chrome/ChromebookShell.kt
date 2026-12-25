@@ -95,15 +95,19 @@ class ChromePageHeaderController {
     val title = mutableStateOf("")
     val subtitle = mutableStateOf<String?>(null)
     val endActions = mutableStateOf<(@Composable () -> Unit)?>(null)
+    /** Closes the promoted page; the host draws a back arrow when set. */
+    val onBack = mutableStateOf<(() -> Unit)?>(null)
 
     fun show(
         title: String,
         subtitle: String? = null,
-        endActions: (@Composable () -> Unit)? = null
+        endActions: (@Composable () -> Unit)? = null,
+        onBack: (() -> Unit)? = null
     ) {
         this.title.value = title
         this.subtitle.value = subtitle
         this.endActions.value = endActions
+        this.onBack.value = onBack
         active.value = true
     }
 
@@ -112,6 +116,7 @@ class ChromePageHeaderController {
         title.value = ""
         subtitle.value = null
         endActions.value = null
+        onBack.value = null
     }
 }
 

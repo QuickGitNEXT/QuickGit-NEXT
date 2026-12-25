@@ -36,6 +36,7 @@ data class LogEntry(
  */
 object AppLog {
     private const val MAX_ENTRIES = 2000
+    private val URL_CREDENTIALS = Regex("""([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s@]+@""")
     private val lock = Any()
     private val nextId = java.util.concurrent.atomic.AtomicLong(1)
 
@@ -118,6 +119,9 @@ object AppLog {
     }
 
     private fun add(tag: String, level: LogLevel, message: String) {
+        // Logs are copied, saved and written to disk, so strip credentials that were
+        // embedded in a remote URL (https://user:token@host) before storing.
+        val message = message.replace(URL_CREDENTIALS, "$1***@")
         val entry = LogEntry(nextId.getAndIncrement(), System.currentTimeMillis(), tag, level, message)
         synchronized(lock) {
             _entries.value = (_entries.value + entry).takeLast(MAX_ENTRIES)
