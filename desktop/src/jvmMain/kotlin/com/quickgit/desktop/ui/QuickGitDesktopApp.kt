@@ -2,6 +2,11 @@ package com.quickgit.desktop.ui
 
 import com.quickgit.chrome.ui.SyntaxHighlight
 import com.quickgit.chrome.theme.SharedThemePicker
+import com.quickgit.chrome.ChromeToolbarAction
+import com.quickgit.chrome.ChromeMenuAction
+import com.quickgit.chrome.ChromeTextButton
+import com.quickgit.chrome.ChromeOutlinedButton
+import com.quickgit.chrome.ChromeButton
 
 import com.quickgit.desktop.ui.theme.DesktopPlatformStyle
 import com.quickgit.desktop.ui.theme.PlatformTheme
@@ -1205,24 +1210,39 @@ fun RepoDetailScreen(
             subtitle = if (chromebookMode) null else repoPath,
             onBack = if (chromebookMode) null else onBack,
             trailing = {
-                // Text label matches the Git Actions control (not an icon-only button).
-                OutlinedButton(
-                    onClick = { setTabIndex(8) },
-                    enabled = !busy
-                ) {
-                    Text(
-                        "History",
-                        color = if (tabIndex == 8) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface
+                if (chromebookMode) {
+                    ChromeToolbarAction(
+                        label = "History",
+                        onClick = { setTabIndex(8) },
+                        enabled = !busy,
+                        selected = tabIndex == 8
                     )
+                } else {
+                    OutlinedButton(
+                        onClick = { setTabIndex(8) },
+                        enabled = !busy
+                    ) {
+                        Text(
+                            "History",
+                            color = if (tabIndex == 8) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         ) {
-            // Single Git Actions entry (same model as Googlebook / Android tablet chrome)
-            OutlinedButton(
-                onClick = { gitActionsStep = "root" },
-                enabled = !busy
-            ) { Text("Git Actions") }
+            if (chromebookMode) {
+                ChromeToolbarAction(
+                    label = "Git",
+                    onClick = { gitActionsStep = "root" },
+                    enabled = !busy
+                )
+            } else {
+                OutlinedButton(
+                    onClick = { gitActionsStep = "root" },
+                    enabled = !busy
+                ) { Text("Git Actions") }
+            }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
@@ -1235,15 +1255,10 @@ fun RepoDetailScreen(
                 title = { Text("Git Actions") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(
-                            onClick = { gitActionsStep = "pull" },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Pull") }
-                        FilledTonalButton(
-                            onClick = { gitActionsStep = "push" },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Push") }
-                        FilledTonalButton(
+                        ChromeMenuAction("Pull", onClick = { gitActionsStep = "pull" })
+                        ChromeMenuAction("Push", onClick = { gitActionsStep = "push" })
+                        ChromeMenuAction(
+                            "Status",
                             onClick = {
                                 gitActionsStep = null
                                 scope.launch {
@@ -1270,20 +1285,23 @@ fun RepoDetailScreen(
                                     }
                                     showStatusOptions = true
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Status") }
-                        FilledTonalButton(
+                            }
+                        )
+                        ChromeMenuAction(
+                            "LFS",
                             onClick = {
                                 gitActionsStep = null
                                 showLfsOptions = true
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("LFS") }
+                            }
+                        )
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                    if (chromebookMode) {
+                        ChromeTextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                    } else {
+                        TextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                    }
                 }
             )
         }

@@ -1,6 +1,13 @@
 package com.quickgit.app.ui.screens
 
 import com.quickgit.chrome.NextFloatingNavMetrics
+import com.quickgit.chrome.ChromeToolbarAction
+import com.quickgit.chrome.ChromeToolbarIconButton
+import com.quickgit.chrome.ChromeMenuAction
+import com.quickgit.chrome.ChromeButton
+import com.quickgit.chrome.ChromeTonalButton
+import com.quickgit.chrome.ChromeOutlinedButton
+import com.quickgit.chrome.ChromeTextButton
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -262,22 +269,20 @@ fun RepoDetailScreenDesktop(
                         // arrow to return to the run list, next to its centered title.
                         val pageBack = chromePageHeader.onBack.value
                         if (tabIndex == 5 && chromePageHeader.active.value && pageBack != null) {
-                            IconButton(onClick = pageBack, modifier = titleBtn) {
-                                Icon(
-                                    Icons.Default.ArrowBack,
-                                    contentDescription = "Back to runs",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back to runs",
+                                onClick = pageBack,
+                                size = if (phoneIconButtons) 40.dp else 36.dp
+                            )
                         }
                         if (tabIndex != 5) {
-                            IconButton(onClick = onBack, modifier = titleBtn) {
-                                Icon(
-                                    Icons.Default.ArrowBack,
-                                    contentDescription = "Back",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                onClick = onBack,
+                                size = if (phoneIconButtons) 40.dp else 36.dp
+                            )
                             Column(
                                 Modifier
                                     .padding(start = 2.dp)
@@ -367,52 +372,74 @@ fun RepoDetailScreenDesktop(
                     if (useChromeShell && chromePageHeader.active.value) {
                         chromePageHeader.endActions.value?.invoke()
                     }
-                    // Chromebook shell: stage / discard / Git Actions sit left of History
+                    // Chromebook shell: compact Chrome chips — Stage · Unstage · Discard | Git · History
                     if (useChromeShell && tabIndex == 0 && !chromePageHeader.active.value) {
                         if (phoneIconButtons) {
-                            // Same four actions, icon-only (order and behaviour unchanged).
-                            IconButton(
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.AddCircleOutline,
+                                contentDescription = "Stage all",
                                 onClick = { vm.stageAll() },
                                 enabled = !state.busy,
-                                modifier = titleBtn
-                            ) { Icon(Icons.Default.AddCircleOutline, contentDescription = "Stage all") }
-                            IconButton(
+                                size = 40.dp
+                            )
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.RemoveCircleOutline,
+                                contentDescription = "Unstage all",
                                 onClick = { vm.unstageAll() },
                                 enabled = !state.busy,
-                                modifier = titleBtn
-                            ) { Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Unstage all") }
-                            IconButton(
+                                size = 40.dp
+                            )
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.DeleteSweep,
+                                contentDescription = "Discard all",
                                 onClick = { vm.discardAll() },
                                 enabled = !state.busy,
-                                modifier = titleBtn
-                            ) { Icon(Icons.Default.DeleteSweep, contentDescription = "Discard all") }
-                            IconButton(
+                                size = 40.dp
+                            )
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Git Actions",
                                 onClick = { gitActionsStep = "root" },
                                 enabled = !state.busy,
-                                modifier = titleBtn
-                            ) { Icon(Icons.Default.MoreVert, contentDescription = "Git Actions") }
+                                size = 40.dp
+                            )
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.History,
+                                contentDescription = "History",
+                                onClick = { showHistory = true },
+                                size = 40.dp
+                            )
                         } else {
-                        TextButton(
-                            onClick = { vm.stageAll() },
-                            enabled = !state.busy
-                        ) { Text("Stage all") }
-                        TextButton(
-                            onClick = { vm.unstageAll() },
-                            enabled = !state.busy
-                        ) { Text("Unstage all") }
-                        TextButton(
-                            onClick = { vm.discardAll() },
-                            enabled = !state.busy
-                        ) { Text("Discard") }
-                        TextButton(
-                            onClick = { gitActionsStep = "root" },
-                            enabled = !state.busy
-                        ) { Text("Git Actions") }
+                            ChromeToolbarAction(
+                                label = "Stage",
+                                onClick = { vm.stageAll() },
+                                enabled = !state.busy
+                            )
+                            ChromeToolbarAction(
+                                label = "Unstage",
+                                onClick = { vm.unstageAll() },
+                                enabled = !state.busy
+                            )
+                            ChromeToolbarAction(
+                                label = "Discard",
+                                onClick = { vm.discardAll() },
+                                enabled = !state.busy,
+                                destructive = true
+                            )
+                            VerticalDivider(
+                                modifier = Modifier.height(24.dp).padding(horizontal = 4.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                            ChromeToolbarAction(
+                                label = "Git",
+                                onClick = { gitActionsStep = "root" },
+                                enabled = !state.busy
+                            )
+                            ChromeToolbarAction(
+                                label = "History",
+                                onClick = { showHistory = true }
+                            )
                         }
-                        // Label matches the Git Actions control (text, not icon-only).
-                        TextButton(
-                            onClick = { showHistory = true }
-                        ) { Text("History") }
                     } else if (tabIndex == 0) {
                         TextButton(
                             onClick = { showHistory = true }
@@ -678,33 +705,25 @@ fun RepoDetailScreenDesktop(
             onDismissRequest = { gitActionsStep = null },
             title = { Text("Git Actions") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        onClick = { gitActionsStep = "pull" },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Pull") }
-                    FilledTonalButton(
-                        onClick = { gitActionsStep = "push" },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Push") }
-                    FilledTonalButton(
-                        onClick = {
-                            gitActionsStep = null
-                            showStatusOptions = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Status") }
-                    FilledTonalButton(
-                        onClick = {
-                            gitActionsStep = null
-                            showLfsOptions = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("LFS") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChromeMenuAction("Pull", onClick = { gitActionsStep = "pull" }, leadingIcon = Icons.Default.ArrowDownward)
+                    ChromeMenuAction("Push", onClick = { gitActionsStep = "push" }, leadingIcon = Icons.Default.ArrowUpward)
+                    ChromeMenuAction("Status", onClick = {
+                        gitActionsStep = null
+                        showStatusOptions = true
+                    }, leadingIcon = Icons.Default.Info)
+                    ChromeMenuAction("LFS", onClick = {
+                        gitActionsStep = null
+                        showLfsOptions = true
+                    }, leadingIcon = Icons.Default.Storage)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                if (useChromeShell) {
+                    ChromeTextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                } else {
+                    TextButton(onClick = { gitActionsStep = null }) { Text("Close") }
+                }
             }
         )
     }
@@ -713,27 +732,19 @@ fun RepoDetailScreenDesktop(
             onDismissRequest = { gitActionsStep = "root" },
             title = { Text("Pull") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pull() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Git pull") }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pullRebase() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Pull with rebase") }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.fetchLfs() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("LFS pull only") }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pullWithLfs() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Git pull + LFS") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChromeMenuAction("Git pull", onClick = { gitActionsStep = null; vm.pull() })
+                    ChromeMenuAction("Pull with rebase", onClick = { gitActionsStep = null; vm.pullRebase() })
+                    ChromeMenuAction("LFS pull only", onClick = { gitActionsStep = null; vm.fetchLfs() })
+                    ChromeMenuAction("Git pull + LFS", onClick = { gitActionsStep = null; vm.pullWithLfs() })
                 }
             },
             confirmButton = {
-                TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                if (useChromeShell) {
+                    ChromeTextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                } else {
+                    TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                }
             }
         )
     }
@@ -742,54 +753,41 @@ fun RepoDetailScreenDesktop(
             onDismissRequest = { gitActionsStep = "root" },
             title = { Text("Push") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.push(force = false) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Git push") }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pushRebase() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Push with rebase") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChromeMenuAction("Git push", onClick = { gitActionsStep = null; vm.push(force = false) })
+                    ChromeMenuAction("Push with rebase", onClick = { gitActionsStep = null; vm.pushRebase() })
                     if (state.isGerritRemote) {
-                        TextButton(
-                            onClick = { gitActionsStep = null; vm.pushForReview() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Push for review") }
+                        ChromeMenuAction("Push for review", onClick = { gitActionsStep = null; vm.pushForReview() })
                     }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pushLfs() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("LFS push only") }
-                    TextButton(
-                        onClick = { gitActionsStep = null; vm.pushWithLfs() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Git push + LFS") }
+                    ChromeMenuAction("LFS push only", onClick = { gitActionsStep = null; vm.pushLfs() })
+                    ChromeMenuAction("Git push + LFS", onClick = { gitActionsStep = null; vm.pushWithLfs() })
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    TextButton(
+                    ChromeMenuAction(
+                        "Force with lease…",
                         onClick = {
                             gitActionsStep = null
                             forcePushUseLease = true
                             showForcePushConfirm = true
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Force with lease…", color = com.quickgit.app.ui.theme.GitRed)
-                    }
-                    TextButton(
+                        destructive = true
+                    )
+                    ChromeMenuAction(
+                        "Force push…",
                         onClick = {
                             gitActionsStep = null
                             forcePushUseLease = false
                             showForcePushConfirm = true
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Force (no lease)…", color = com.quickgit.app.ui.theme.GitRed)
-                    }
+                        destructive = true
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                if (useChromeShell) {
+                    ChromeTextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                } else {
+                    TextButton(onClick = { gitActionsStep = "root" }) { Text("Back") }
+                }
             }
         )
     }
@@ -819,20 +817,18 @@ fun RepoDetailScreenDesktop(
             onDismissRequest = { showLfsOptions = false },
             title = { Text("Git LFS") },
             text = {
-                Column {
-                    TextButton(onClick = { showLfsOptions = false; showLfsTrack = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Track pattern…")
-                    }
-                    TextButton(onClick = { showLfsOptions = false; vm.fetchLfs() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("LFS fetch/pull")
-                    }
-                    TextButton(onClick = { showLfsOptions = false; vm.pushLfs() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("LFS push")
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChromeMenuAction("Track pattern…", onClick = { showLfsOptions = false; showLfsTrack = true })
+                    ChromeMenuAction("LFS fetch/pull", onClick = { showLfsOptions = false; vm.fetchLfs() })
+                    ChromeMenuAction("LFS push", onClick = { showLfsOptions = false; vm.pushLfs() })
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showLfsOptions = false }) { Text("Close") }
+                if (useChromeShell) {
+                    ChromeTextButton(onClick = { showLfsOptions = false }) { Text("Close") }
+                } else {
+                    TextButton(onClick = { showLfsOptions = false }) { Text("Close") }
+                }
             }
         )
     }
@@ -1049,6 +1045,7 @@ private fun WikiTabDesktop(repoPath: String, snackbarHost: SnackbarHostState) {
 @Composable
 private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
     val state by vm.state.collectAsState()
+    val chromeShell = LocalChromeOsShellActive.current
     var coName by remember { mutableStateOf("") }
     var coEmail by remember { mutableStateOf("") }
     // The co-author section stays collapsed until the user taps "Add co-author".
@@ -1130,13 +1127,21 @@ private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
             )
             // Hidden behind a button so the commit area stays compact by default.
             if (!coAuthorOpen && state.coAuthors.isEmpty()) {
-                TextButton(onClick = { coAuthorOpen = true }) { Text("Add co-author") }
+                if (chromeShell) {
+                    ChromeTextButton(onClick = { coAuthorOpen = true }) { Text("Add co-author") }
+                } else {
+                    TextButton(onClick = { coAuthorOpen = true }) { Text("Add co-author") }
+                }
             } else {
                 Text("Co-authors", style = MaterialTheme.typography.labelLarge)
                 state.coAuthors.forEach { entry ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(entry, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { vm.removeCoAuthor(entry) }) { Text("Remove") }
+                        if (chromeShell) {
+                            ChromeTextButton(onClick = { vm.removeCoAuthor(entry) }) { Text("Remove") }
+                        } else {
+                            TextButton(onClick = { vm.removeCoAuthor(entry) }) { Text("Remove") }
+                        }
                     }
                 }
                 OutlinedTextField(
@@ -1170,23 +1175,44 @@ private fun ChangesTabDesktop(vm: RepoDetailViewModel) {
                         }
                     }
                 }
-                TextButton(
-                    onClick = {
-                        vm.addCoAuthor(coName, coEmail, save = true)
-                        coName = ""
-                        coEmail = ""
-                    },
-                    enabled = coEmail.isNotBlank()
-                ) { Text("Add & save co-author") }
+                if (chromeShell) {
+                    ChromeTextButton(
+                        onClick = {
+                            vm.addCoAuthor(coName, coEmail, save = true)
+                            coName = ""
+                            coEmail = ""
+                        },
+                        enabled = coEmail.isNotBlank()
+                    ) { Text("Add & save co-author") }
+                } else {
+                    TextButton(
+                        onClick = {
+                            vm.addCoAuthor(coName, coEmail, save = true)
+                            coName = ""
+                            coEmail = ""
+                        },
+                        enabled = coEmail.isNotBlank()
+                    ) { Text("Add & save co-author") }
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
-        Button(
-            onClick = vm::commit,
-            enabled = state.commitMessage.isNotBlank() && staged.isNotEmpty() && !state.busy,
-            modifier = Modifier.align(Alignment.End)
-        ) {
-            Text(if (staged.isEmpty()) "Commit (nothing staged)" else "Commit (${staged.size})")
+        if (chromeShell) {
+            ChromeButton(
+                onClick = vm::commit,
+                enabled = state.commitMessage.isNotBlank() && staged.isNotEmpty() && !state.busy,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(if (staged.isEmpty()) "Commit (nothing staged)" else "Commit (${staged.size})")
+            }
+        } else {
+            Button(
+                onClick = vm::commit,
+                enabled = state.commitMessage.isNotBlank() && staged.isNotEmpty() && !state.busy,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(if (staged.isEmpty()) "Commit (nothing staged)" else "Commit (${staged.size})")
+            }
         }
     }
 }

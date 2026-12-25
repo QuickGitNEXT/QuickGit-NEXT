@@ -349,6 +349,7 @@ fun ChromebookShell(
                                         onClick = it,
                                         size = 36.dp
                                     )
+                                }
                                 onWindowMaximize?.let {
                                     ChromeToolbarIconButton(
                                         imageVector = Icons.Default.CropSquare,
@@ -356,6 +357,7 @@ fun ChromebookShell(
                                         onClick = it,
                                         size = 36.dp
                                     )
+                                }
                                 onWindowClose?.let {
                                     ChromeToolbarIconButton(
                                         imageVector = Icons.Default.Close,
@@ -363,6 +365,7 @@ fun ChromebookShell(
                                         onClick = it,
                                         size = 36.dp
                                     )
+                                }
                             }
                         }
                     }

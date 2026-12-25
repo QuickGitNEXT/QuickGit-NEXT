@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -177,5 +179,105 @@ fun ChromeToolbarIconButton(
             contentDescription = contentDescription,
             modifier = Modifier.size(iconSize)
         )
+    }
+}
+
+/**
+ * Compact toolbar action used on Changes / Files / repo chrome bars.
+ * Looks like a Chrome OS header chip: tonal surface, 8dp corners, tight padding.
+ */
+@Composable
+fun ChromeToolbarAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    selected: Boolean = false
+) {
+    val container = when {
+        selected -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+    }
+    val content = when {
+        destructive -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = ChromeControlMetrics.ButtonShape,
+        color = container,
+        contentColor = content,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier.defaultMinSize(minHeight = ChromeControlMetrics.ButtonMinHeight)
+    ) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.padding(
+                horizontal = ChromeControlMetrics.ButtonHorizontalPadding,
+                vertical = ChromeControlMetrics.ButtonVerticalPadding
+            ),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            androidx.compose.material3.Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * Full-width menu row for Git Actions / Pull / Push / LFS sheets.
+ * Clean list row instead of stacked Material buttons.
+ */
+@Composable
+fun ChromeMenuAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    leadingIcon: ImageVector? = null
+) {
+    val contentColor = if (destructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = ChromeControlMetrics.ButtonShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = contentColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier.defaultMinSize(minHeight = 44.dp).fillMaxWidth()
+    ) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = contentColor
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+            }
+            androidx.compose.material3.Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor
+            )
+        }
     }
 }
