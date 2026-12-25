@@ -9,7 +9,7 @@ plugins {
 android {
     namespace = "com.quickgit.app"
     // Credential Manager 1.6.x and AndroidX Core 1.15.x require API 35 at compile time.
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.quickgitnext.app"
@@ -129,6 +129,7 @@ dependencies {
     // Biometric / device-credential gate for Credentials on phones & tablets
     implementation("androidx.biometric:biometric:1.1.0")
     // WebView helpers; WebAuthn is bridged to Android Credential Manager when supported.
+    implementation("androidx.browser:browser:1.10.0")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
