@@ -1871,9 +1871,10 @@ fun ChangesTab(repoPath: String, repoManager: DesktopRepoManager, onMessage: (St
                             enabled = selected.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) { Text("Discard") }
-                        IconButton(onClick = { reload() }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", modifier = Modifier.size(18.dp))
-                        }
+                        OutlinedButton(
+                            onClick = { reload() },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) { Text("Refresh") }
                     }
                     when {
                         loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
