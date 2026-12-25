@@ -38,12 +38,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.quickgit.app.ui.components.SyntaxHighlight
+import com.quickgit.chrome.ui.SyntaxHighlight
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
-import com.quickgit.app.ui.components.rememberSyntaxPalette
+import com.quickgit.chrome.ui.rememberSyntaxPalette
 import com.quickgit.app.ui.theme.GitGreen
 import com.quickgit.app.viewmodel.EditorViewModel
 import kotlinx.coroutines.Job

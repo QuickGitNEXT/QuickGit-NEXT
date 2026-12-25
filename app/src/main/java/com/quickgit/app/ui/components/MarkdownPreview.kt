@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
+import com.quickgit.chrome.ui.SyntaxHighlight
+import com.quickgit.chrome.ui.rememberSyntaxPalette
 import com.quickgit.markdown.MarkdownHost
 import com.quickgit.markdown.MarkdownView
 import java.io.File

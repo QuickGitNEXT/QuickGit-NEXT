@@ -1,5 +1,7 @@
 package com.quickgit.desktop.ui
 
+import com.quickgit.chrome.ui.SyntaxHighlight
+
 import com.quickgit.desktop.ui.theme.DesktopPlatformStyle
 import com.quickgit.desktop.ui.theme.PlatformTheme
 
@@ -3433,7 +3435,7 @@ private fun highlightSourceCode(
 ): AnnotatedString {
     val lang = SyntaxHighlight.languageFromPath(fileName)
     val palette = SyntaxHighlight.defaultPalette(base = baseColor, dark = dark)
-    return SyntaxHighlight.highlight(source, lang, palette)
+    return SyntaxHighlight.highlight(source, lang, palette, maxLength = 200_000)
 }
 
 @Composable

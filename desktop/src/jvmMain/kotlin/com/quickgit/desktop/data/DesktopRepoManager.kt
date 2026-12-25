@@ -3,6 +3,7 @@ package com.quickgit.desktop.data
 import com.quickgit.gitcore.StatusSnapshotCache
 import com.quickgit.gitcore.limitDiffText
 import com.quickgit.gitcore.repoFingerprint
+import com.quickgit.shared.lfs.LfsSupport
 import com.quickgit.gitcore.DIFF_MAX_LINES
 
 import org.eclipse.jgit.api.CreateBranchCommand

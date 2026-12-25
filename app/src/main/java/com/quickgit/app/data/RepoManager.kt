@@ -3,6 +3,7 @@ package com.quickgit.app.data
 import com.quickgit.gitcore.StatusSnapshotCache
 import com.quickgit.gitcore.limitDiffText
 import com.quickgit.gitcore.repoFingerprint
+import com.quickgit.shared.lfs.LfsSupport
 
 import android.content.Context
 import android.content.SharedPreferences

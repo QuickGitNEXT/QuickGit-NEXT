@@ -1,5 +1,8 @@
 package com.quickgit.app.ui.theme
 
+import com.quickgit.chrome.theme.NamedPalette
+import com.quickgit.chrome.theme.NamedPalettes
+
 import android.app.Activity
 import android.app.ActivityManager
 import android.os.Build

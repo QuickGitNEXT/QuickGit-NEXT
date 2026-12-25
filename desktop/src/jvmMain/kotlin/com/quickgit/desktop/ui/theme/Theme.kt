@@ -1,5 +1,8 @@
 package com.quickgit.desktop.ui.theme
 
+import com.quickgit.chrome.theme.NamedPalette
+import com.quickgit.chrome.theme.NamedPalettes
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme

@@ -37,12 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.quickgit.app.ui.components.SyntaxHighlight
+import com.quickgit.chrome.ui.SyntaxHighlight
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.BrandLoadingPlaceholder
 import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.AppScreenTitle
-import com.quickgit.app.ui.components.rememberSyntaxPalette
+import com.quickgit.chrome.ui.rememberSyntaxPalette
 import com.quickgit.app.viewmodel.RemoteFileViewModel
 
 /** Read-only view of a single file's content, fetched straight from GitHub — no clone. */

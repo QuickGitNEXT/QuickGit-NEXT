@@ -50,8 +50,13 @@ android {
         }
     }
 
-    // Markdown renderer shared with the desktop module.
-    sourceSets["main"].java.srcDir(rootProject.file("shared-markdown-ui/src"))
+    // Markdown renderer shared with the desktop module. Register it with the
+    // Android Kotlin source set so it is compiled as Kotlin on Android and desktop.
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDir(rootProject.file("shared-markdown-ui/src"))
+        }
+    }
 
     buildFeatures {
         compose = true

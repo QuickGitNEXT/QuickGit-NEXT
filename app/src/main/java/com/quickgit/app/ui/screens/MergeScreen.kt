@@ -21,8 +21,8 @@ import com.quickgit.app.ui.components.BrandLoadingIndicator
 import com.quickgit.app.ui.components.PullToRefreshBox
 import com.quickgit.app.ui.components.FloatingCircleIconButton
 import com.quickgit.app.ui.components.AppScreenTitle
-import com.quickgit.app.ui.components.SyntaxHighlight
-import com.quickgit.app.ui.components.rememberSyntaxPalette
+import com.quickgit.chrome.ui.SyntaxHighlight
+import com.quickgit.chrome.ui.rememberSyntaxPalette
 import com.quickgit.app.ui.theme.GitAmber
 import com.quickgit.app.viewmodel.MergeViewModel
 

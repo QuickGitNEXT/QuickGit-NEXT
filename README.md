@@ -21,6 +21,24 @@ Built with **Kotlin**, **Jetpack Compose** (Android), and **Compose Multiplatfor
 
 ---
 
+## Shared Android / desktop code
+
+The Android and desktop apps consume the same platform-neutral implementation wherever the
+runtime APIs allow it:
+
+- `shared-data` owns GitHub, GitLab and Gerrit API clients, shared data models, Markdown parsing,
+  shared logging, and the Git LFS client.
+- `git-core` owns reusable Git status, repository fingerprinting, and bounded diff helpers.
+- `chrome-shell` owns shared Compose UI primitives, syntax highlighting, and the named theme palette
+  table used by both Android and desktop.
+- `shared-markdown-ui/src` contains the shared Markdown renderer; Android and desktop register the
+  same Kotlin sources in their respective source sets while keeping image loading and link handling
+  platform-specific.
+
+Keep device storage, Android lifecycle / intents, desktop file dialogs, native image decoding,
+credentials backends, and window integration in the platform modules. When adding shared behavior,
+prefer the existing shared modules rather than copying a platform implementation.
+
 ## Features
 
 ### Repositories & local git
