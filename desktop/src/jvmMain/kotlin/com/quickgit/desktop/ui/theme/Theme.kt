@@ -1332,200 +1332,301 @@ fun QuickGitTheme(
             typography = desktopTypography(compact = false)
         }
     }
-    // Follow GNOME/Ubuntu (and KDE) system accent for buttons, chips, links
-    val accent = detectSystemAccentColor()
-    if (accent != null) {
-        colors = colors.withAccent(accent, darkTheme)
-        chrome = chrome.copy(
-            selection = accent.copy(alpha = if (darkTheme) 0.28f else 0.20f),
-            info = accent
-        )
-    }
-    CompositionLocalProvider(LocalLinuxColors provides chrome) {
-        
     val style = when {
         amoled -> "AMOLED"
         else -> colorStyle.uppercase()
     }
-    when (style) {
-        "AMOLED" -> {
+
+    // System accent only for ACCENT mode — named themes must not be overwritten.
+    if (style == "ACCENT") {
+        val accent = detectSystemAccentColor()
+        if (accent != null) {
+            colors = colors.withAccent(accent, darkTheme)
+            chrome = chrome.copy(
+                selection = accent.copy(alpha = if (darkTheme) 0.28f else 0.20f),
+                info = accent
+            )
+        }
+    } else {
+        fun applyPalette(
+            primary: Color,
+            onPrimary: Color,
+            primaryContainer: Color,
+            onPrimaryContainer: Color,
+            secondary: Color,
+            onSecondary: Color,
+            background: Color,
+            onBackground: Color,
+            surface: Color,
+            onSurface: Color,
+            surfaceVariant: Color,
+            onSurfaceVariant: Color,
+            surfaceContainer: Color,
+            surfaceContainerHigh: Color,
+            outline: Color,
+            headerBar: Color,
+            headerBarOn: Color,
+            sidebar: Color,
+            sidebarOn: Color,
+            codeBg: Color,
+            codeOn: Color,
+            codeGutter: Color
+        ) {
             colors = colors.copy(
-                background = Color(0xFF000000),
-                onBackground = Color(0xFFE8EAED),
-                surface = Color(0xFF000000),
-                onSurface = Color(0xFFE8EAED),
-                surfaceVariant = Color(0xFF1A1A1A),
-                onSurfaceVariant = Color(0xFFB0B3B8),
-                surfaceContainerLowest = Color(0xFF000000),
-                surfaceContainerLow = Color(0xFF0A0A0A),
-                surfaceContainer = Color(0xFF121212),
-                surfaceContainerHigh = Color(0xFF1A1A1A),
-                surfaceContainerHighest = Color(0xFF242424),
-                outline = Color(0xFF3C4043),
-                outlineVariant = Color(0xFF2A2A2A)
+                primary = primary,
+                onPrimary = onPrimary,
+                primaryContainer = primaryContainer,
+                onPrimaryContainer = onPrimaryContainer,
+                secondary = secondary,
+                onSecondary = onSecondary,
+                secondaryContainer = primaryContainer,
+                onSecondaryContainer = onPrimaryContainer,
+                background = background,
+                onBackground = onBackground,
+                surface = surface,
+                onSurface = onSurface,
+                surfaceVariant = surfaceVariant,
+                onSurfaceVariant = onSurfaceVariant,
+                surfaceContainerLowest = background,
+                surfaceContainerLow = surface,
+                surfaceContainer = surfaceContainer,
+                surfaceContainerHigh = surfaceContainerHigh,
+                surfaceContainerHighest = surfaceContainerHigh,
+                outline = outline,
+                outlineVariant = surfaceVariant,
+                surfaceTint = primary
             )
             chrome = chrome.copy(
-                headerBar = Color(0xFF000000),
-                headerBarOn = Color(0xFFE8EAED),
-                sidebar = Color(0xFF0A0A0A),
-                sidebarOn = Color(0xFFE8EAED),
-                codeBackground = Color(0xFF000000),
-                codeOn = Color(0xFFE8EAED),
-                codeGutter = Color(0xFF121212)
+                headerBar = headerBar,
+                headerBarOn = headerBarOn,
+                sidebar = sidebar,
+                sidebarOn = sidebarOn,
+                codeBackground = codeBg,
+                codeOn = codeOn,
+                codeGutter = codeGutter,
+                info = primary,
+                selection = primary.copy(alpha = if (darkTheme) 0.28f else 0.20f)
             )
         }
-        "BLUE" -> {
-            if (darkTheme) {
-                colors = colors.copy(
-                    primary = Color(0xFF9ECAFF),
-                    onPrimary = Color(0xFF003258),
-                    primaryContainer = Color(0xFF00497D),
-                    onPrimaryContainer = Color(0xFFD1E4FF),
-                    secondary = Color(0xFFBBC7DB),
-                    onSecondary = Color(0xFF253140),
-                    background = Color(0xFF0F1419),
-                    onBackground = Color(0xFFE1E2E8),
-                    surface = Color(0xFF0F1419),
-                    onSurface = Color(0xFFE1E2E8),
-                    surfaceVariant = Color(0xFF41474D),
-                    onSurfaceVariant = Color(0xFFC1C7CE),
-                    surfaceContainerLowest = Color(0xFF0A0E12),
-                    surfaceContainerLow = Color(0xFF171C22),
-                    surfaceContainer = Color(0xFF1B2026),
-                    surfaceContainerHigh = Color(0xFF252B32),
-                    surfaceContainerHighest = Color(0xFF30363D),
-                    outline = Color(0xFF8B9198),
-                    surfaceTint = Color(0xFF9ECAFF)
-                )
-                chrome = chrome.copy(
-                    headerBar = Color(0xFF0F1419),
-                    headerBarOn = Color(0xFFE1E2E8),
-                    sidebar = Color(0xFF171C22),
-                    sidebarOn = Color(0xFFE1E2E8),
-                    codeBackground = Color(0xFF0A0E12),
-                    codeOn = Color(0xFFE1E2E8),
-                    codeGutter = Color(0xFF1B2026),
-                    info = Color(0xFF9ECAFF)
-                )
-            } else {
-                colors = colors.copy(
-                    primary = Color(0xFF1565C0),
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0xFFD1E4FF),
-                    onPrimaryContainer = Color(0xFF001D36),
-                    secondary = Color(0xFF535F70),
-                    onSecondary = Color.White,
-                    background = Color(0xFFF8F9FF),
-                    onBackground = Color(0xFF191C20),
-                    surface = Color(0xFFF8F9FF),
-                    onSurface = Color(0xFF191C20),
-                    surfaceVariant = Color(0xFFDDE2EB),
-                    onSurfaceVariant = Color(0xFF41474D),
-                    surfaceContainerLowest = Color(0xFFFFFFFF),
-                    surfaceContainerLow = Color(0xFFF2F4FA),
-                    surfaceContainer = Color(0xFFECF0F7),
-                    surfaceContainerHigh = Color(0xFFE6EAF2),
-                    surfaceContainerHighest = Color(0xFFE0E5EE),
-                    outline = Color(0xFF71787E),
-                    surfaceTint = Color(0xFF1565C0)
-                )
-                chrome = chrome.copy(
-                    headerBar = Color(0xFFECF0F7),
-                    headerBarOn = Color(0xFF191C20),
-                    sidebar = Color(0xFFF2F4FA),
-                    sidebarOn = Color(0xFF191C20),
-                    codeBackground = Color(0xFFFFFFFF),
-                    codeOn = Color(0xFF191C20),
-                    codeGutter = Color(0xFFECF0F7),
-                    info = Color(0xFF1565C0)
-                )
-            }
-        }
-        "SOLARIZED" -> {
-            // Solarized (Ethan Schoonover)
-            val base03 = Color(0xFF002B36)
-            val base02 = Color(0xFF073642)
-            val base01 = Color(0xFF586E75)
-            val base00 = Color(0xFF657B83)
-            val base0 = Color(0xFF839496)
-            val base1 = Color(0xFF93A1A1)
-            val base2 = Color(0xFFEEE8D5)
-            val base3 = Color(0xFFFDF6E3)
-            val blue = Color(0xFF268BD2)
-            val cyan = Color(0xFF2AA198)
-            val violet = Color(0xFF6C71C4)
-            val red = Color(0xFFDC322F)
-            if (darkTheme) {
-                colors = colors.copy(
-                    primary = blue,
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0xFF0A4A6E),
-                    onPrimaryContainer = base2,
-                    secondary = cyan,
-                    onSecondary = base03,
-                    background = base03,
-                    onBackground = base0,
-                    surface = base03,
-                    onSurface = base0,
-                    surfaceVariant = base02,
-                    onSurfaceVariant = base1,
-                    surfaceContainerLowest = Color(0xFF001E26),
-                    surfaceContainerLow = base03,
-                    surfaceContainer = base02,
-                    surfaceContainerHigh = Color(0xFF0A3A44),
-                    surfaceContainerHighest = Color(0xFF124A56),
-                    outline = base01,
-                    error = red,
-                    surfaceTint = blue
-                )
-                chrome = chrome.copy(
-                    headerBar = base03,
-                    headerBarOn = base0,
-                    sidebar = base02,
-                    sidebarOn = base0,
-                    codeBackground = base03,
-                    codeOn = base0,
-                    codeGutter = base02,
-                    info = blue
-                )
-            } else {
-                colors = colors.copy(
-                    primary = blue,
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0xFFD0E6F7),
-                    onPrimaryContainer = base03,
-                    secondary = cyan,
-                    onSecondary = Color.White,
-                    background = base3,
-                    onBackground = base00,
-                    surface = base3,
-                    onSurface = base00,
-                    surfaceVariant = base2,
-                    onSurfaceVariant = base01,
-                    surfaceContainerLowest = Color(0xFFFFFCF5),
-                    surfaceContainerLow = base3,
-                    surfaceContainer = base2,
-                    surfaceContainerHigh = Color(0xFFE6DFC8),
-                    surfaceContainerHighest = Color(0xFFDDD6BD),
-                    outline = base1,
-                    error = red,
-                    surfaceTint = blue
-                )
-                chrome = chrome.copy(
-                    headerBar = base2,
-                    headerBarOn = base00,
-                    sidebar = base3,
-                    sidebarOn = base00,
-                    codeBackground = base3,
-                    codeOn = base00,
-                    codeGutter = base2,
-                    info = blue
-                )
-            }
+        when (style) {
+            "AMOLED" -> applyPalette(
+                primary = Color(0xFF6FA8FF), onPrimary = Color(0xFF003063),
+                primaryContainer = Color(0xFF00468C), onPrimaryContainer = Color(0xFFD6E3FF),
+                secondary = Color(0xFF56D364), onSecondary = Color(0xFF003919),
+                background = Color(0xFF000000), onBackground = Color(0xFFE8EAED),
+                surface = Color(0xFF000000), onSurface = Color(0xFFE8EAED),
+                surfaceVariant = Color(0xFF1A1A1A), onSurfaceVariant = Color(0xFFB0B3B8),
+                surfaceContainer = Color(0xFF121212), surfaceContainerHigh = Color(0xFF1A1A1A),
+                outline = Color(0xFF3C4043),
+                headerBar = Color(0xFF000000), headerBarOn = Color(0xFFE8EAED),
+                sidebar = Color(0xFF0A0A0A), sidebarOn = Color(0xFFE8EAED),
+                codeBg = Color(0xFF000000), codeOn = Color(0xFFE8EAED), codeGutter = Color(0xFF121212)
+            )
+            "BLUE" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF8AB4F8), onPrimary = Color(0xFF062E6F),
+                primaryContainer = Color(0xFF174EA6), onPrimaryContainer = Color(0xFFD2E3FC),
+                secondary = Color(0xFFAECBFA), onSecondary = Color(0xFF062E6F),
+                background = Color(0xFF0B1B33), onBackground = Color(0xFFD2E3FC),
+                surface = Color(0xFF0F2444), onSurface = Color(0xFFD2E3FC),
+                surfaceVariant = Color(0xFF1A3A66), onSurfaceVariant = Color(0xFFAECBFA),
+                surfaceContainer = Color(0xFF0F2444), surfaceContainerHigh = Color(0xFF1A3A66),
+                outline = Color(0xFF8AB4F8),
+                headerBar = Color(0xFF0B1B33), headerBarOn = Color(0xFFD2E3FC),
+                sidebar = Color(0xFF0F2444), sidebarOn = Color(0xFFD2E3FC),
+                codeBg = Color(0xFF071222), codeOn = Color(0xFFD2E3FC), codeGutter = Color(0xFF0F2444)
+            ) else applyPalette(
+                primary = Color(0xFF0B57D0), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD3E3FD), onPrimaryContainer = Color(0xFF041E49),
+                secondary = Color(0xFF1A73E8), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFE8F0FE), onBackground = Color(0xFF041E49),
+                surface = Color(0xFFF0F4FF), onSurface = Color(0xFF041E49),
+                surfaceVariant = Color(0xFFC2D7F8), onSurfaceVariant = Color(0xFF174EA6),
+                surfaceContainer = Color(0xFFD3E3FD), surfaceContainerHigh = Color(0xFFC2D7F8),
+                outline = Color(0xFF5F6368),
+                headerBar = Color(0xFFD3E3FD), headerBarOn = Color(0xFF041E49),
+                sidebar = Color(0xFFE8F0FE), sidebarOn = Color(0xFF041E49),
+                codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF041E49), codeGutter = Color(0xFFD3E3FD)
+            )
+            "SOLARIZED" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF268BD2), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFF0A4A6E), onPrimaryContainer = Color(0xFFEEE8D5),
+                secondary = Color(0xFF2AA198), onSecondary = Color(0xFF002B36),
+                background = Color(0xFF002B36), onBackground = Color(0xFF839496),
+                surface = Color(0xFF002B36), onSurface = Color(0xFF839496),
+                surfaceVariant = Color(0xFF073642), onSurfaceVariant = Color(0xFF93A1A1),
+                surfaceContainer = Color(0xFF073642), surfaceContainerHigh = Color(0xFF0A3A44),
+                outline = Color(0xFF586E75),
+                headerBar = Color(0xFF002B36), headerBarOn = Color(0xFF839496),
+                sidebar = Color(0xFF073642), sidebarOn = Color(0xFF839496),
+                codeBg = Color(0xFF002B36), codeOn = Color(0xFF839496), codeGutter = Color(0xFF073642)
+            ) else applyPalette(
+                primary = Color(0xFF268BD2), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD0E6F7), onPrimaryContainer = Color(0xFF002B36),
+                secondary = Color(0xFF2AA198), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFFDF6E3), onBackground = Color(0xFF657B83),
+                surface = Color(0xFFFDF6E3), onSurface = Color(0xFF657B83),
+                surfaceVariant = Color(0xFFEEE8D5), onSurfaceVariant = Color(0xFF586E75),
+                surfaceContainer = Color(0xFFEEE8D5), surfaceContainerHigh = Color(0xFFE6DFC8),
+                outline = Color(0xFF93A1A1),
+                headerBar = Color(0xFFEEE8D5), headerBarOn = Color(0xFF657B83),
+                sidebar = Color(0xFFFDF6E3), sidebarOn = Color(0xFF657B83),
+                codeBg = Color(0xFFFDF6E3), codeOn = Color(0xFF657B83), codeGutter = Color(0xFFEEE8D5)
+            )
+            "NORD" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF88C0D0), onPrimary = Color(0xFF2E3440),
+                primaryContainer = Color(0xFF5E81AC), onPrimaryContainer = Color(0xFFECEFF4),
+                secondary = Color(0xFF81A1C1), onSecondary = Color(0xFF2E3440),
+                background = Color(0xFF2E3440), onBackground = Color(0xFFD8DEE9),
+                surface = Color(0xFF2E3440), onSurface = Color(0xFFD8DEE9),
+                surfaceVariant = Color(0xFF3B4252), onSurfaceVariant = Color(0xFFD8DEE9),
+                surfaceContainer = Color(0xFF3B4252), surfaceContainerHigh = Color(0xFF434C5E),
+                outline = Color(0xFF4C566A),
+                headerBar = Color(0xFF2E3440), headerBarOn = Color(0xFFD8DEE9),
+                sidebar = Color(0xFF3B4252), sidebarOn = Color(0xFFD8DEE9),
+                codeBg = Color(0xFF242933), codeOn = Color(0xFFD8DEE9), codeGutter = Color(0xFF3B4252)
+            ) else applyPalette(
+                primary = Color(0xFF5E81AC), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD6E3F5), onPrimaryContainer = Color(0xFF2E3440),
+                secondary = Color(0xFF81A1C1), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFECEFF4), onBackground = Color(0xFF2E3440),
+                surface = Color(0xFFECEFF4), onSurface = Color(0xFF2E3440),
+                surfaceVariant = Color(0xFFE5E9F0), onSurfaceVariant = Color(0xFF4C566A),
+                surfaceContainer = Color(0xFFE5E9F0), surfaceContainerHigh = Color(0xFFD8DEE9),
+                outline = Color(0xFF4C566A),
+                headerBar = Color(0xFFE5E9F0), headerBarOn = Color(0xFF2E3440),
+                sidebar = Color(0xFFECEFF4), sidebarOn = Color(0xFF2E3440),
+                codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF2E3440), codeGutter = Color(0xFFE5E9F0)
+            )
+            "DRACULA" -> if (darkTheme) applyPalette(
+                primary = Color(0xFFBD93F9), onPrimary = Color(0xFF282A36),
+                primaryContainer = Color(0xFF5A3F8C), onPrimaryContainer = Color(0xFFF8F8F2),
+                secondary = Color(0xFFFF79C6), onSecondary = Color(0xFF282A36),
+                background = Color(0xFF282A36), onBackground = Color(0xFFF8F8F2),
+                surface = Color(0xFF282A36), onSurface = Color(0xFFF8F8F2),
+                surfaceVariant = Color(0xFF44475A), onSurfaceVariant = Color(0xFF6272A4),
+                surfaceContainer = Color(0xFF44475A), surfaceContainerHigh = Color(0xFF505368),
+                outline = Color(0xFF6272A4),
+                headerBar = Color(0xFF282A36), headerBarOn = Color(0xFFF8F8F2),
+                sidebar = Color(0xFF44475A), sidebarOn = Color(0xFFF8F8F2),
+                codeBg = Color(0xFF1E1F29), codeOn = Color(0xFFF8F8F2), codeGutter = Color(0xFF44475A)
+            ) else applyPalette(
+                primary = Color(0xFF7C5CBF), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFE8DEFF), onPrimaryContainer = Color(0xFF2A1A4A),
+                secondary = Color(0xFFC44E99), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFF7F5FB), onBackground = Color(0xFF1E1F29),
+                surface = Color(0xFFF7F5FB), onSurface = Color(0xFF1E1F29),
+                surfaceVariant = Color(0xFFE8E4F0), onSurfaceVariant = Color(0xFF4A4760),
+                surfaceContainer = Color(0xFFEDE9F5), surfaceContainerHigh = Color(0xFFE2DCEF),
+                outline = Color(0xFF7A7590),
+                headerBar = Color(0xFFEDE9F5), headerBarOn = Color(0xFF1E1F29),
+                sidebar = Color(0xFFF7F5FB), sidebarOn = Color(0xFF1E1F29),
+                codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF1E1F29), codeGutter = Color(0xFFEDE9F5)
+            )
+            "CATPPUCCIN" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF89B4FA), onPrimary = Color(0xFF0B2545),
+                primaryContainer = Color(0xFF3B5F8F), onPrimaryContainer = Color(0xFFCDD6F4),
+                secondary = Color(0xFFCBA6F7), onSecondary = Color(0xFF2A1A40),
+                background = Color(0xFF1E1E2E), onBackground = Color(0xFFCDD6F4),
+                surface = Color(0xFF1E1E2E), onSurface = Color(0xFFCDD6F4),
+                surfaceVariant = Color(0xFF313244), onSurfaceVariant = Color(0xFFA6ADC8),
+                surfaceContainer = Color(0xFF313244), surfaceContainerHigh = Color(0xFF45475A),
+                outline = Color(0xFF6C7086),
+                headerBar = Color(0xFF1E1E2E), headerBarOn = Color(0xFFCDD6F4),
+                sidebar = Color(0xFF313244), sidebarOn = Color(0xFFCDD6F4),
+                codeBg = Color(0xFF11111B), codeOn = Color(0xFFCDD6F4), codeGutter = Color(0xFF313244)
+            ) else applyPalette(
+                primary = Color(0xFF1E66F5), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF001A41),
+                secondary = Color(0xFF8839EF), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFEFF1F5), onBackground = Color(0xFF4C4F69),
+                surface = Color(0xFFEFF1F5), onSurface = Color(0xFF4C4F69),
+                surfaceVariant = Color(0xFFE6E9EF), onSurfaceVariant = Color(0xFF5C5F77),
+                surfaceContainer = Color(0xFFE6E9EF), surfaceContainerHigh = Color(0xFFCCD0DA),
+                outline = Color(0xFF8C8FA1),
+                headerBar = Color(0xFFE6E9EF), headerBarOn = Color(0xFF4C4F69),
+                sidebar = Color(0xFFEFF1F5), sidebarOn = Color(0xFF4C4F69),
+                codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF4C4F69), codeGutter = Color(0xFFE6E9EF)
+            )
+            "GRUVBOX" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF83A598), onPrimary = Color(0xFF282828),
+                primaryContainer = Color(0xFF2A4A4C), onPrimaryContainer = Color(0xFFEBDBB2),
+                secondary = Color(0xFF8EC07C), onSecondary = Color(0xFF282828),
+                background = Color(0xFF282828), onBackground = Color(0xFFEBDBB2),
+                surface = Color(0xFF282828), onSurface = Color(0xFFEBDBB2),
+                surfaceVariant = Color(0xFF3C3836), onSurfaceVariant = Color(0xFFA89984),
+                surfaceContainer = Color(0xFF3C3836), surfaceContainerHigh = Color(0xFF504945),
+                outline = Color(0xFF928374),
+                headerBar = Color(0xFF282828), headerBarOn = Color(0xFFEBDBB2),
+                sidebar = Color(0xFF3C3836), sidebarOn = Color(0xFFEBDBB2),
+                codeBg = Color(0xFF1D2021), codeOn = Color(0xFFEBDBB2), codeGutter = Color(0xFF3C3836)
+            ) else applyPalette(
+                primary = Color(0xFF458588), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD0E8E9), onPrimaryContainer = Color(0xFF0F2A2B),
+                secondary = Color(0xFF689D6A), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFFBF1C7), onBackground = Color(0xFF3C3836),
+                surface = Color(0xFFFBF1C7), onSurface = Color(0xFF3C3836),
+                surfaceVariant = Color(0xFFEBDBB2), onSurfaceVariant = Color(0xFF504945),
+                surfaceContainer = Color(0xFFF2E5BC), surfaceContainerHigh = Color(0xFFEBDBB2),
+                outline = Color(0xFF7C6F64),
+                headerBar = Color(0xFFEBDBB2), headerBarOn = Color(0xFF3C3836),
+                sidebar = Color(0xFFFBF1C7), sidebarOn = Color(0xFF3C3836),
+                codeBg = Color(0xFFFFF8E1), codeOn = Color(0xFF3C3836), codeGutter = Color(0xFFEBDBB2)
+            )
+            "TOKYO_NIGHT" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF7AA2F7), onPrimary = Color(0xFF16161E),
+                primaryContainer = Color(0xFF2A4A8C), onPrimaryContainer = Color(0xFFA9B1D6),
+                secondary = Color(0xFFBB9AF7), onSecondary = Color(0xFF16161E),
+                background = Color(0xFF1A1B26), onBackground = Color(0xFFA9B1D6),
+                surface = Color(0xFF1A1B26), onSurface = Color(0xFFA9B1D6),
+                surfaceVariant = Color(0xFF24283B), onSurfaceVariant = Color(0xFF565F89),
+                surfaceContainer = Color(0xFF24283B), surfaceContainerHigh = Color(0xFF2F334D),
+                outline = Color(0xFF565F89),
+                headerBar = Color(0xFF1A1B26), headerBarOn = Color(0xFFA9B1D6),
+                sidebar = Color(0xFF24283B), sidebarOn = Color(0xFFA9B1D6),
+                codeBg = Color(0xFF16161E), codeOn = Color(0xFFA9B1D6), codeGutter = Color(0xFF24283B)
+            ) else applyPalette(
+                primary = Color(0xFF2E7DE9), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF001A41),
+                secondary = Color(0xFF9854F1), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFE1E2E7), onBackground = Color(0xFF3760BF),
+                surface = Color(0xFFE1E2E7), onSurface = Color(0xFF3760BF),
+                surfaceVariant = Color(0xFFC4C8DA), onSurfaceVariant = Color(0xFF565A6E),
+                surfaceContainer = Color(0xFFC4C8DA), surfaceContainerHigh = Color(0xFFB4B8CB),
+                outline = Color(0xFF6B7089),
+                headerBar = Color(0xFFC4C8DA), headerBarOn = Color(0xFF3760BF),
+                sidebar = Color(0xFFE1E2E7), sidebarOn = Color(0xFF3760BF),
+                codeBg = Color(0xFFD5D6DB), codeOn = Color(0xFF3760BF), codeGutter = Color(0xFFC4C8DA)
+            )
+            "ONE_DARK" -> if (darkTheme) applyPalette(
+                primary = Color(0xFF61AFEF), onPrimary = Color(0xFF282C34),
+                primaryContainer = Color(0xFF2A5A8C), onPrimaryContainer = Color(0xFFABB2BF),
+                secondary = Color(0xFFC678DD), onSecondary = Color(0xFF282C34),
+                background = Color(0xFF282C34), onBackground = Color(0xFFABB2BF),
+                surface = Color(0xFF282C34), onSurface = Color(0xFFABB2BF),
+                surfaceVariant = Color(0xFF3E4451), onSurfaceVariant = Color(0xFF7F848E),
+                surfaceContainer = Color(0xFF3E4451), surfaceContainerHigh = Color(0xFF4B5263),
+                outline = Color(0xFF7F848E),
+                headerBar = Color(0xFF282C34), headerBarOn = Color(0xFFABB2BF),
+                sidebar = Color(0xFF3E4451), sidebarOn = Color(0xFFABB2BF),
+                codeBg = Color(0xFF21252B), codeOn = Color(0xFFABB2BF), codeGutter = Color(0xFF3E4451)
+            ) else applyPalette(
+                primary = Color(0xFF4078F2), onPrimary = Color(0xFFFFFFFF),
+                primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF001A41),
+                secondary = Color(0xFFA626A4), onSecondary = Color(0xFFFFFFFF),
+                background = Color(0xFFFAFAFA), onBackground = Color(0xFF383A42),
+                surface = Color(0xFFFAFAFA), onSurface = Color(0xFF383A42),
+                surfaceVariant = Color(0xFFE5E5E6), onSurfaceVariant = Color(0xFF696C77),
+                surfaceContainer = Color(0xFFE5E5E6), surfaceContainerHigh = Color(0xFFD4D4D5),
+                outline = Color(0xFF9D9D9F),
+                headerBar = Color(0xFFE5E5E6), headerBarOn = Color(0xFF383A42),
+                sidebar = Color(0xFFFAFAFA), sidebarOn = Color(0xFF383A42),
+                codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF383A42), codeGutter = Color(0xFFE5E5E6)
+            )
         }
     }
 
-MaterialTheme(
+    CompositionLocalProvider(LocalLinuxColors provides chrome) {
+        MaterialTheme(
             colorScheme = colors,
             typography = typography,
             shapes = shapes,

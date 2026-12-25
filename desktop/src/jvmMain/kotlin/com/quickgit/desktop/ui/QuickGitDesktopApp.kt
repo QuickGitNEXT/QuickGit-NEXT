@@ -8020,9 +8020,8 @@ fun SettingsScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Four themes for every layout. Accent follows the system; AMOLED is pure black; " +
-                "Blue is a fixed blue palette; Solarized uses the classic dual light/dark palette. " +
-                "Light/dark still follows the system for Blue and Solarized.",
+            "Themes apply across the desktop shell. Accent follows the system. " +
+                "Named themes use their light/dark pair from the system setting; AMOLED stays pure black.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -8034,7 +8033,13 @@ fun SettingsScreen(
             com.quickgit.desktop.data.DesktopColorStyle.ACCENT to "Accent colour (system / platform)",
             com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black",
             com.quickgit.desktop.data.DesktopColorStyle.BLUE to "Blue",
-            com.quickgit.desktop.data.DesktopColorStyle.SOLARIZED to "Solarized"
+            com.quickgit.desktop.data.DesktopColorStyle.SOLARIZED to "Solarized",
+            com.quickgit.desktop.data.DesktopColorStyle.NORD to "Nord",
+            com.quickgit.desktop.data.DesktopColorStyle.DRACULA to "Dracula",
+            com.quickgit.desktop.data.DesktopColorStyle.CATPPUCCIN to "Catppuccin",
+            com.quickgit.desktop.data.DesktopColorStyle.GRUVBOX to "Gruvbox",
+            com.quickgit.desktop.data.DesktopColorStyle.TOKYO_NIGHT to "Tokyo Night",
+            com.quickgit.desktop.data.DesktopColorStyle.ONE_DARK to "One Dark"
         ).forEach { (style, label) ->
             Row(
                 Modifier

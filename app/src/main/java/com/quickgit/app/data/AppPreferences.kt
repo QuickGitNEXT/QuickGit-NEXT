@@ -74,7 +74,13 @@ enum class ColorStyle {
     ACCENT,
     AMOLED,
     BLUE,
-    SOLARIZED;
+    SOLARIZED,
+    NORD,
+    DRACULA,
+    CATPPUCCIN,
+    GRUVBOX,
+    TOKYO_NIGHT,
+    ONE_DARK;
 
     companion object {
         fun fromStorage(value: String?): ColorStyle =

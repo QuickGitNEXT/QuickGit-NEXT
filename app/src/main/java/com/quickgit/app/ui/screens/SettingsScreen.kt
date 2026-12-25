@@ -110,9 +110,9 @@ fun SettingsScreen(
             Text("Appearance", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Four themes for every layout (Classic, NEXT, Chrome, Chromebook). " +
-                    "Accent follows Material You; AMOLED is pure black; Blue is a fixed blue palette; " +
-                    "Solarized uses the classic dual light/dark Solarized colours.",
+                "Themes apply to Classic, NEXT, Chrome, and Chromebook. " +
+                    "Accent follows Material You. Named themes use their light/dark pair from system setting. " +
+                    "AMOLED stays pure black.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -121,7 +121,13 @@ fun SettingsScreen(
                 ColorStyle.ACCENT to "Accent colour (Material You / system)",
                 ColorStyle.AMOLED to "AMOLED black",
                 ColorStyle.BLUE to "Blue",
-                ColorStyle.SOLARIZED to "Solarized"
+                ColorStyle.SOLARIZED to "Solarized",
+                ColorStyle.NORD to "Nord",
+                ColorStyle.DRACULA to "Dracula",
+                ColorStyle.CATPPUCCIN to "Catppuccin",
+                ColorStyle.GRUVBOX to "Gruvbox",
+                ColorStyle.TOKYO_NIGHT to "Tokyo Night",
+                ColorStyle.ONE_DARK to "One Dark"
             ).forEach { (style, label) ->
                 Row(
                     Modifier
