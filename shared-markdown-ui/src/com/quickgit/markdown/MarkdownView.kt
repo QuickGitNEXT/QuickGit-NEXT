@@ -168,7 +168,8 @@ private fun Inline(spans: List<MdSpan>, style: TextStyle, host: MarkdownHost) {
         val pending = mutableListOf<MdSpan>()
         val groups = mutableListOf<Any>()
         fun flush() {
-            if (pending.any { it.text.isNotBlank() }) groups += pending.toList()
+            // add() keeps the run as one group; += on a List would try to splice it in.
+            if (pending.any { it.text.isNotBlank() }) groups.add(pending.toList())
             pending.clear()
         }
         spans.forEach { if (it.image == null) pending += it else { flush(); groups += it } }
