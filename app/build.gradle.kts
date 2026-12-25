@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "com.quickgit.app"
-    compileSdk = 34
+    // Credential Manager 1.6.x and AndroidX Core 1.15.x require API 35 at compile time.
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.quickgitnext.app"
