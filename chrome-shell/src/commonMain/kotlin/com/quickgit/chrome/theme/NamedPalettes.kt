@@ -23,7 +23,7 @@ data class NamedPalette(
 )
 
 /** Compact ARGB palette factory used by the extended named theme collection. */
-private fun palette(
+internal fun palette(
     background: Long, container: Long, containerHigh: Long, foreground: Long, muted: Long,
     outline: Long, primary: Long, secondary: Long, tertiary: Long, error: Long
 ): NamedPalette = NamedPalette(
@@ -345,4 +345,4 @@ val NamedPalettes: Map<String, Pair<NamedPalette, NamedPalette>> = mapOf(
         palette(0xFF262115L, 0xFF24221CL, 0xFF2B2A26L, 0xFFEFEEEBL, 0xFFB9B5A6L, 0xFF7F765CL, 0xFFEACE7BL, 0xFFA9DD88L, 0xFF8DE8C5L, 0xFFE87C73L) to
         palette(0xFFFAF9F7L, 0xFFF5F3EEL, 0xFFE9E6DCL, 0xFF353022L, 0xFF7E7558L, 0xFFB4AB93L, 0xFFAF8B1DL, 0xFF569F28L, 0xFF25A775L, 0xFFBA2E21L)
     )
-)
+) + ExtraPalettes
