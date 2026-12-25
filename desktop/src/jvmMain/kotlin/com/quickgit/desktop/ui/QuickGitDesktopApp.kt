@@ -8082,11 +8082,10 @@ fun SettingsScreen(
         OutlinedButton(onClick = onOpenLogs) { Text("Open logs") }
 
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+        Text("Appearance & layout", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Choose a colour style for the whole app. Search by name, browse themes by mood, " +
-                "and preview each palette before applying it. Named themes automatically adapt " +
-                "to your system light/dark setting; AMOLED stays pure black.",
+            "Themes and UI chrome live in one popup. Open it to search colour styles, " +
+                "browse by mood, and pick NEXT / Chromebook / Classic layout.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -8094,51 +8093,134 @@ fun SettingsScreen(
         var colorStyle by remember {
             mutableStateOf(com.quickgit.desktop.data.DesktopAppearancePrefs.getColorStyle())
         }
-        SharedThemePicker(
-            selectedTheme = colorStyle.name,
-            onThemeSelected = { key ->
-                com.quickgit.desktop.data.DesktopColorStyle.entries.firstOrNull { it.name == key }?.let { style ->
-                    com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
-                    colorStyle = style
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Text("Layout", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "NEXT: the floating bottom navigation used on Android phones and tablets. " +
-                "Chromebook: browser tabs, Home + ☰, watermark (Android Chromebook mode). " +
-                "Classic: menu bar only. Auto uses Chromebook.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         val uiPrefs = com.quickgit.desktop.data.DesktopUiPrefs
         val layoutSetting = remember { mutableStateOf(uiPrefs.modeSetting()) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                null to "Auto",
-                com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT to "NEXT",
-                com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME to "Chromebook",
-                com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC to "Classic"
-            ).forEach { (mode, label) ->
-                FilterChip(
-                    selected = layoutSetting.value == mode,
-                    onClick = {
-                        layoutSetting.value = mode
-                        uiPrefs.setMode(mode)
-                        onMessage("Layout: $label — reopen the home window to apply")
-                    },
-                    label = { Text(label) }
+        var showAppearancePopup by remember { mutableStateOf(false) }
+        val layoutLabel = when (layoutSetting.value) {
+            null -> "Auto"
+            com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT -> "NEXT"
+            com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME -> "Chromebook"
+            com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC -> "Classic"
+        }
+        OutlinedButton(onClick = { showAppearancePopup = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Palette, contentDescription = null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                Text("Themes & layout")
+                Text(
+                    "${colorStyle.name.replace('_', ' ')} · $layoutLabel · active ${uiPrefs.mode().name.lowercase()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        Text(
-            "Active now: ${uiPrefs.mode().name.lowercase()} (restart after changing)",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (showAppearancePopup) {
+            DesktopThemesAndLayoutPopup(
+                selectedTheme = colorStyle.name,
+                onThemeSelected = { key ->
+                    com.quickgit.desktop.data.DesktopColorStyle.entries.firstOrNull { it.name == key }?.let { style ->
+                        com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
+                        colorStyle = style
+                    }
+                },
+                layoutSetting = layoutSetting.value,
+                onLayoutSelected = { mode, label ->
+                    layoutSetting.value = mode
+                    uiPrefs.setMode(mode)
+                    onMessage("Layout: $label — reopen the home window to apply")
+                },
+                activeModeName = uiPrefs.mode().name.lowercase(),
+                onDismiss = { showAppearancePopup = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DesktopThemesAndLayoutPopup(
+    selectedTheme: String,
+    onThemeSelected: (String) -> Unit,
+    layoutSetting: com.quickgit.desktop.data.DesktopUiPrefs.Mode?,
+    onLayoutSelected: (com.quickgit.desktop.data.DesktopUiPrefs.Mode?, String) -> Unit,
+    activeModeName: String,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(min = 420.dp, max = 720.dp)
+                .fillMaxWidth(0.9f)
+                .fillMaxHeight(0.88f),
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 8.dp,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Themes & layout", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Colour styles and window chrome in one place",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = onDismiss) { Text("Done") }
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    SharedThemePicker(
+                        selectedTheme = selectedTheme,
+                        onThemeSelected = onThemeSelected,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text("Layout", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "NEXT: the floating bottom navigation used on Android phones and tablets. " +
+                            "Chromebook: browser tabs, Home + ☰, watermark (Android Chromebook mode). " +
+                            "Classic: menu bar only. Auto uses Chromebook.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            null to "Auto",
+                            com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT to "NEXT",
+                            com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME to "Chromebook",
+                            com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC to "Classic"
+                        ).forEach { (mode, label) ->
+                            FilterChip(
+                                selected = layoutSetting == mode,
+                                onClick = { onLayoutSelected(mode, label) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                    Text(
+                        "Active now: $activeModeName (restart after changing)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
     }
 }
 

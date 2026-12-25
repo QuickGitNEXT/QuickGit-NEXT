@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.quickgit.app.data.AppUpdateConfig
 import com.quickgit.app.data.ColorStyle
 import com.quickgit.chrome.theme.SharedThemePicker
@@ -108,27 +111,15 @@ fun SettingsScreen(
 
 
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
-            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Text("Appearance & layout", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Choose a colour style for the whole app. Search by name, browse themes by mood, " +
-                    "and preview each palette before applying it. Named themes automatically adapt " +
-                    "to your system light/dark setting; AMOLED stays pure black.",
+                "Themes and UI chrome live in one place. Open the picker to search colour styles, " +
+                    "browse by mood, and choose navigation layout for this device.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            SharedThemePicker(
-                selectedTheme = state.colorStyle.name,
-                onThemeSelected = { key ->
-                    ColorStyle.entries.firstOrNull { it.name == key }?.let(vm::setColorStyle)
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 20.dp))
-            Text("Layout", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(4.dp))
             val wsc = LocalWindowSizeClass.current
             val isWide = wsc.isTabletOrWider
             val isChromebook = context.isChromebookDevice()
@@ -136,67 +127,49 @@ fun SettingsScreen(
             // current window, so a phone rotated to landscape (Medium width) still shows the
             // phone options — including the Chromebook one — instead of the tablet list.
             val isPhoneClass = context.resources.configuration.smallestScreenWidthDp < 600
-            if (isChromebook || (isWide && !isPhoneClass)) {
-                Text(
-                    "Choose chrome for tablets and Chromebooks. " +
-                        "NEXT mode uses the floating bottom navigation (same as phones and desktop); " +
-                        "Chromebook mode uses the top ChromeOS-style toolbar and repo tabs.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                val wideOptions = listOf(
-                    WideUiMode.AUTO to "Auto (Chromebook / Googlebook → Chromebook UI; 12″+ tablet → Chromebook UI; else NEXT)",
-                    WideUiMode.NEXT to "NEXT mode (floating nav)",
-                    WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome + repo tabs)"
-                )
-                wideOptions.forEach { (mode, label) ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { vm.setWideUiMode(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = state.wideUiMode == mode,
-                            onClick = { vm.setWideUiMode(mode) }
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
-                    }
+            val layoutSummary = if (isChromebook || (isWide && !isPhoneClass)) {
+                when (state.wideUiMode) {
+                    WideUiMode.AUTO -> "Auto layout"
+                    WideUiMode.NEXT -> "NEXT (floating nav)"
+                    WideUiMode.CHROMEBOOK -> "Chromebook chrome"
                 }
             } else {
-                Text(
-                    "Phone navigation style. Auto picks by screen size. " +
-                        "NEXT uses the floating bottom bar; Classic uses the original phone chrome; " +
-                        "Chrome uses the top toolbar with repo tabs and a menu, like tablets.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                val phoneOptions = listOf(
-                    PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
-                    PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
-                    PhoneNavMode.COMPACT to "Classic",
-                    PhoneNavMode.CHROME to "Chrome mode (top chrome, repo tabs)"
-                )
-                phoneOptions.forEach { (mode, label) ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { vm.setPhoneNavMode(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = state.phoneNavMode == mode,
-                            onClick = { vm.setPhoneNavMode(mode) }
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
-                    }
+                when (state.phoneNavMode) {
+                    PhoneNavMode.AUTO -> "Auto nav"
+                    PhoneNavMode.LARGE -> "NEXT (floating nav)"
+                    PhoneNavMode.COMPACT -> "Classic"
+                    PhoneNavMode.CHROME -> "Chrome mode"
                 }
+            }
+            var showAppearancePopup by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = { showAppearancePopup = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Palette, contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Themes & layout")
+                    Text(
+                        "${state.colorStyle.name.replace('_', ' ')} · $layoutSummary",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (showAppearancePopup) {
+                ThemesAndLayoutPopup(
+                    selectedTheme = state.colorStyle.name,
+                    onThemeSelected = { key ->
+                        ColorStyle.entries.firstOrNull { it.name == key }?.let(vm::setColorStyle)
+                    },
+                    isWideLayout = isChromebook || (isWide && !isPhoneClass),
+                    wideUiMode = state.wideUiMode,
+                    onWideUiMode = vm::setWideUiMode,
+                    phoneNavMode = state.phoneNavMode,
+                    onPhoneNavMode = vm::setPhoneNavMode,
+                    onDismiss = { showAppearancePopup = false }
+                )
             }
 
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
@@ -285,5 +258,137 @@ fun SettingsScreen(
         }
 
         } // AdaptiveContent
+    }
+}
+
+/**
+ * Single popup that holds both the shared theme catalogue and the device layout radios.
+ * Keeps SettingsScreen compact while still exposing the full picker.
+ */
+@Composable
+private fun ThemesAndLayoutPopup(
+    selectedTheme: String,
+    onThemeSelected: (String) -> Unit,
+    isWideLayout: Boolean,
+    wideUiMode: WideUiMode,
+    onWideUiMode: (WideUiMode) -> Unit,
+    phoneNavMode: PhoneNavMode,
+    onPhoneNavMode: (PhoneNavMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .fillMaxHeight(0.9f),
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Themes & layout",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            "Colour styles and navigation chrome in one place",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = onDismiss) { Text("Done") }
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    SharedThemePicker(
+                        selectedTheme = selectedTheme,
+                        onThemeSelected = onThemeSelected,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    HorizontalDivider(Modifier.padding(vertical = 20.dp))
+                    Text("Layout", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    if (isWideLayout) {
+                        Text(
+                            "Choose chrome for tablets and Chromebooks. " +
+                                "NEXT mode uses the floating bottom navigation (same as phones and desktop); " +
+                                "Chromebook mode uses the top ChromeOS-style toolbar and repo tabs.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        val wideOptions = listOf(
+                            WideUiMode.AUTO to "Auto (Chromebook / Googlebook → Chromebook UI; 12″+ tablet → Chromebook UI; else NEXT)",
+                            WideUiMode.NEXT to "NEXT mode (floating nav)",
+                            WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome + repo tabs)"
+                        )
+                        wideOptions.forEach { (mode, label) ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onWideUiMode(mode) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = wideUiMode == mode,
+                                    onClick = { onWideUiMode(mode) }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(label, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    } else {
+                        Text(
+                            "Phone navigation style. Auto picks by screen size. " +
+                                "NEXT uses the floating bottom bar; Classic uses the original phone chrome; " +
+                                "Chrome uses the top toolbar with repo tabs and a menu, like tablets.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        val phoneOptions = listOf(
+                            PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
+                            PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
+                            PhoneNavMode.COMPACT to "Classic",
+                            PhoneNavMode.CHROME to "Chrome mode (top chrome, repo tabs)"
+                        )
+                        phoneOptions.forEach { (mode, label) ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onPhoneNavMode(mode) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = phoneNavMode == mode,
+                                    onClick = { onPhoneNavMode(mode) }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(label, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
     }
 }
