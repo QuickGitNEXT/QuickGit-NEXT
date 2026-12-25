@@ -1,9 +1,13 @@
 package com.quickgit.app.ui.components
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
-import android.util.Base64
+import android.provider.Settings
+import android.widget.Toast
 import android.view.View
 import android.view.autofill.AutofillManager
 import android.webkit.CookieManager
@@ -23,12 +27,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,18 +55,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import android.net.Uri
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * In-app WebView browser for GitHub pages (Action runs, jobs, login, …).
  *
- * Authentication helpers:
- * - Linked QuickGitNEXT username/token (Bearer on API/XHR, HTTP Basic)
- * - **Android Autofill** so password managers (Google Password Manager, Proton Pass,
- *   Bitwarden, 1Password, etc.) can fill username/password fields
- * - **Passkeys / WebAuthn** via the system WebView + Credential Manager (Android 14+
- *   / current System WebView recommended)
- * - Cookies kept for subsequent visits
+ * Login support:
+ * - Android Autofill Framework integration for compatible password managers
+ *   (Google Password Manager, Bitwarden, 1Password, Proton Pass, etc.). The selected
+ *   system Autofill provider fills login forms and can offer to save credentials.
+ * - Passkey/WebAuthn flows are delegated to the installed Android System WebView and
+ *   the credential provider; support depends on Android/WebView/provider versions.
+ * - First-party cookies persist between visits.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,28 +86,45 @@ fun InAppBrowser(
     var progress by remember { mutableStateOf(0) }
     var pageTitle by remember { mutableStateOf(title) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-
-    // Initial document load can send the app token; subsequent navigations stay
-    // in-WebView so login forms, password managers, and passkey ceremonies work.
-    val initialAuthHeaders = remember(token) {
-        if (token.isNullOrBlank()) emptyMap()
-        else mapOf("Authorization" to "Bearer $token")
+    var currentUrl by remember { mutableStateOf(url) }
+    var showBrowserMenu by remember { mutableStateOf(false) }
+    var showFind by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
+    val trustedInitialHost = remember(url) {
+        runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
     }
+
+    fun openExternalBrowser() {
+        val parsed = runCatching { Uri.parse(currentUrl) }.getOrNull() ?: return
+        if (parsed.scheme != "https" || parsed.host.isNullOrBlank()) return
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, parsed))
+        }.onFailure {
+            snackbarHost.currentSnackbarData?.dismiss()
+        }
+    }
+
+    fun openAutofillSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_AUTOFILL_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            Toast.makeText(context, "Open Android Settings → Passwords & accounts → Autofill service", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Never attach an app token to a top-level page request: redirects can cross origins.
+    // The GitHub API helper below is restricted to the exact GitHub web origin.
 
     fun injectAuthScript(view: WebView?) {
         if (view == null || token.isNullOrBlank()) return
+        val pageHost = runCatching { Uri.parse(view.url ?: "").host?.lowercase() }.getOrNull()
+        if (trustedInitialHost != "github.com" || pageHost != trustedInitialHost) return
         val safeToken = token
             .replace("\\", "\\\\")
             .replace("'", "\\'")
             .replace("\n", "")
             .replace("\r", "")
-        val safeUser = (username ?: "x-access-token")
-            .replace("\\", "\\\\")
-            .replace("'", "\\'")
-        val basic = Base64.encodeToString(
-            "$safeUser:$safeToken".toByteArray(Charsets.UTF_8),
-            Base64.NO_WRAP
-        )
         // Only attach Bearer to API-ish hosts; do not touch credential form posts.
         val script = """
             (function() {
@@ -105,8 +137,7 @@ fun InAppBrowser(
                   var u = new URL(url, location.href);
                   var h = u.hostname;
                   // Prefer API hosts so login HTML / passkey endpoints stay untouched
-                  return h === 'api.github.com' ||
-                         h.endsWith('.githubusercontent.com');
+                  return h === 'api.github.com';
                 } catch (e) { return false; }
               }
               var origFetch = window.fetch;
@@ -146,9 +177,9 @@ fun InAppBrowser(
         try {
             val afm = context.getSystemService(AutofillManager::class.java) ?: return
             if (afm.isEnabled) {
-                // Re-evaluate structure after SPA/login DOM updates
+                // Notify the active Autofill service when the page's virtual form tree changes.
+                // Explicit fill requests are exposed as a user-initiated browser action below.
                 afm.notifyValueChanged(view)
-                afm.requestAutofill(view)
             }
         } catch (_: Exception) {
         }
@@ -199,6 +230,61 @@ fun InAppBrowser(
                     IconButton(onClick = { webView?.reload() }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reload")
                     }
+                    IconButton(onClick = { showBrowserMenu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Browser options")
+                    }
+                    DropdownMenu(
+                        expanded = showBrowserMenu,
+                        onDismissRequest = { showBrowserMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Fill or save password") },
+                            leadingIcon = { Icon(Icons.Default.Password, null) },
+                            onClick = {
+                                showBrowserMenu = false
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    val autofill = context.getSystemService(AutofillManager::class.java)
+                                    val view = webView
+                                    if (autofill?.isEnabled == true && view != null) {
+                                        autofill.requestAutofill(view)
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "Enable a password manager as Android's Autofill service first",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        openAutofillSettings()
+                                    }
+                                } else {
+                                    Toast.makeText(context, "Android Autofill requires Android 8 or later", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Password manager settings") },
+                            leadingIcon = { Icon(Icons.Default.Password, null) },
+                            onClick = { showBrowserMenu = false; openAutofillSettings() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Find in page") },
+                            leadingIcon = { Icon(Icons.Default.Search, null) },
+                            onClick = { showBrowserMenu = false; showFind = true }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copy page link") },
+                            leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                            onClick = {
+                                showBrowserMenu = false
+                                (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? ClipboardManager)
+                                    ?.setPrimaryClip(ClipData.newPlainText("Page link", currentUrl))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Open in system browser") },
+                            leadingIcon = { Icon(Icons.Default.OpenInBrowser, null) },
+                            onClick = { showBrowserMenu = false; openExternalBrowser() }
+                        )
+                    }
                     IconButton(onClick = onClose) {
                         Icon(Icons.Default.Close, contentDescription = "Close")
                     }
@@ -207,10 +293,45 @@ fun InAppBrowser(
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    text = currentUrl,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { openExternalBrowser() }) { Text("Open") }
+            }
+            if (showFind) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = findQuery,
+                        onValueChange = { findQuery = it; webView?.findAllAsync(it) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text("Find on page") }
+                    )
+                    TextButton(onClick = { webView?.findNext(true) }) { Text("Next") }
+                    TextButton(onClick = {
+                        webView?.clearMatches()
+                        findQuery = ""
+                        showFind = false
+                    }) { Text("Done") }
+                }
+            }
             if (token.isNullOrBlank()) {
                 Text(
-                    "No GitHub token in the app. Sign in on this page with a password manager " +
-                        "(Google, Proton Pass, …) or a passkey. Cookies are kept for next time.",
+                    "Sign in with your password manager or a passkey. Enable Google Password Manager, " +
+                        "Bitwarden, 1Password or Proton Pass under Android Autofill settings; after a " +
+                        "successful login your provider may offer to save it. Cookies are kept for next time.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -236,14 +357,12 @@ fun InAppBrowser(
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
                         settings.loadsImagesAutomatically = true
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         // Required for many passkey / OAuth popup-style flows
                         settings.javaScriptCanOpenWindowsAutomatically = true
                         settings.setSupportMultipleWindows(true)
                         settings.useWideViewPort = true
                         settings.loadWithOverviewMode = true
-                        @Suppress("DEPRECATION")
-                        settings.saveFormData = true
                         settings.mediaPlaybackRequiresUserGesture = true
                         // Prefer a modern UA so GitHub enables passkey UI
                         settings.userAgentString =
@@ -255,7 +374,7 @@ fun InAppBrowser(
                             settings.safeBrowsingEnabled = true
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                         }
                         CookieManager.getInstance().setAcceptCookie(true)
 
@@ -269,14 +388,9 @@ fun InAppBrowser(
                                 if (!t.isNullOrBlank()) pageTitle = t
                             }
 
-                            /** Camera/mic if a site requests them during auth. */
+                            /** Never grant camera/microphone to a web page without an explicit app flow. */
                             override fun onPermissionRequest(request: PermissionRequest?) {
-                                if (request == null) return
-                                try {
-                                    request.grant(request.resources)
-                                } catch (_: Exception) {
-                                    request.deny()
-                                }
+                                request?.deny()
                             }
 
                             /**
@@ -298,11 +412,13 @@ fun InAppBrowser(
 
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                if (!url.isNullOrBlank()) currentUrl = url
                                 loading = true
                                 injectAuthScript(view)
                             }
 
                             override fun onPageFinished(view: WebView?, url: String?) {
+                                if (!url.isNullOrBlank()) currentUrl = url
                                 loading = false
                                 injectAuthScript(view)
                                 CookieManager.getInstance().flush()
@@ -311,7 +427,7 @@ fun InAppBrowser(
                             }
 
                             /**
-                             * Stay in-WebView for http(s) navigations.
+                             * Stay in-WebView for HTTPS navigations.
                              * Do **not** re-load with custom headers — that breaks form POST,
                              * password managers, and WebAuthn/passkey redirects.
                              */
@@ -319,12 +435,12 @@ fun InAppBrowser(
                                 view: WebView?,
                                 request: WebResourceRequest?
                             ): Boolean {
-                                val next = request?.url?.toString() ?: return false
-                                val scheme = request.url?.scheme?.lowercase()
-                                if (scheme == "http" || scheme == "https") {
-                                    return false // let WebView handle it normally
+                                val requestedUri = request?.url ?: return false
+                                val scheme = requestedUri.scheme?.lowercase()
+                                if (scheme == "https") {
+                                    return false // secure pages stay in-WebView
                                 }
-                                // Ignore non-http schemes (intent:, market:, …) for safety
+                                // Block cleartext and non-web schemes (intent:, market:, …).
                                 return true
                             }
 
@@ -334,11 +450,11 @@ fun InAppBrowser(
                                 host: String?,
                                 realm: String?
                             ) {
-                                if (!token.isNullOrBlank() && handler != null) {
-                                    handler.proceed(
-                                        username?.ifBlank { null } ?: "x-access-token",
-                                        token
-                                    )
+                                // Never send a stored token to a host reached through a redirect.
+                                if (!token.isNullOrBlank() && handler != null &&
+                                    !host.isNullOrBlank() && host.equals(trustedInitialHost, ignoreCase = true)
+                                ) {
+                                    handler.proceed(username?.ifBlank { null } ?: "x-access-token", token)
                                 } else {
                                     handler?.cancel()
                                 }
@@ -346,11 +462,11 @@ fun InAppBrowser(
                         }
 
                         webView = this
-                        // First load may include token header for private pages
-                        if (initialAuthHeaders.isNotEmpty()) {
-                            loadUrl(url, initialAuthHeaders)
-                        } else {
+                        val initialUri = runCatching { Uri.parse(url) }.getOrNull()
+                        if (initialUri?.scheme == "https" && !initialUri.host.isNullOrBlank()) {
                             loadUrl(url)
+                        } else {
+                            Toast.makeText(ctx, "Only secure HTTPS pages can be opened here", Toast.LENGTH_LONG).show()
                         }
                     }
                 },

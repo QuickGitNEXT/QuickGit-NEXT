@@ -5286,6 +5286,13 @@ fun WorkflowsTab(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                OutlinedButton(onClick = {
+                    val target = runCatching { java.net.URI(run.htmlUrl) }.getOrNull()
+                    if (target != null && target.scheme == "https" && target.host?.equals("github.com", true) == true) {
+                        runCatching { java.awt.Desktop.getDesktop().browse(target) }
+                            .onFailure { onMessage("Could not open system browser: ${it.message}") }
+                    } else onMessage("Workflow URL is not a trusted GitHub HTTPS link")
+                }) { Text("Open live run") }
                 val or = ownerRepo
                 if (or != null && !busy) {
                     if (run.status == "in_progress" || run.status == "queued") {
