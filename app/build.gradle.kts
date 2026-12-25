@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "com.quickgit.app"
-    compileSdk = 34
+    // Credential Manager 1.6.x and AndroidX Core 1.15.x require API 35 at compile time.
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.quickgitnext.app"
@@ -127,10 +128,11 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // Biometric / device-credential gate for Credentials on phones & tablets
     implementation("androidx.biometric:biometric:1.1.0")
-    // WebView helpers; Autofill + passkeys use system WebView + Autofill Framework
-    implementation("androidx.webkit:webkit:1.11.0")
-    implementation("androidx.credentials:credentials:1.2.2")
-    implementation("androidx.credentials:credentials-play-services-auth:1.2.2")
+    // WebView helpers; WebAuthn is bridged to Android Credential Manager when supported.
+    implementation("androidx.browser:browser:1.10.0")
+    implementation("androidx.webkit:webkit:1.14.0")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // Wear OS Data Layer (phone ↔ watch repo list sync)
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
