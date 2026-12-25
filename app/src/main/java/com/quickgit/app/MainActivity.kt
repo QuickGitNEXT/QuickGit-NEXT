@@ -21,6 +21,8 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import com.quickgit.app.data.AppLog
 import com.quickgit.app.data.ColorStyle
+import com.quickgit.app.data.PhoneNavMode
+import com.quickgit.app.data.WideUiMode
 import com.quickgit.app.data.GitProgressNotifier
 import com.quickgit.app.navigation.QuickGitNavGraph
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
@@ -55,11 +57,17 @@ class MainActivity : FragmentActivity() {
             // Recalculated on every recomposition when the window is resized
             // (tablets, Chromebook freeform, multi-window, foldables).
             val windowSizeClass = calculateWindowSizeClass(this)
-            val colorStyle by (application as QuickGitApp).appPreferences.colorStyle
-                .collectAsState(initial = ColorStyle.ACCENT)
+            val prefs = (application as QuickGitApp).appPreferences
+            val colorStyle by prefs.colorStyle.collectAsState(initial = ColorStyle.ACCENT)
+            val phoneNavMode by prefs.phoneNavMode.collectAsState(initial = PhoneNavMode.AUTO)
+            val wideUiMode by prefs.wideUiMode.collectAsState(initial = WideUiMode.AUTO)
+            val chromeUi = isChromebookDevice() ||
+                phoneNavMode == PhoneNavMode.CHROME ||
+                wideUiMode == WideUiMode.CHROMEBOOK
             QuickGitTheme(
                 colorStyle = colorStyle.name,
-                amoled = colorStyle == ColorStyle.AMOLED
+                amoled = colorStyle == ColorStyle.AMOLED,
+                chromeUi = chromeUi
             ) {
                 CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {
                     Surface(modifier = Modifier.fillMaxSize()) {

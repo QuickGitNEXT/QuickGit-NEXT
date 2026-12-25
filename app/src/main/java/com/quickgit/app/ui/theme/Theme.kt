@@ -642,6 +642,15 @@ private val ExpressiveShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp)
 )
 
+/** Chrome OS / Chromebook / Googlebook — tighter radii for denser chrome controls. */
+private val ChromeShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
+)
+
 private val ExpressiveTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -707,10 +716,16 @@ fun QuickGitTheme(
     colorStyle: String = "ACCENT",
     /** @deprecated Prefer [colorStyle] = "AMOLED". Kept for call-site compatibility. */
     amoled: Boolean = false,
+    /**
+     * When true (Chromebook mode layout, or hardware Chromebook/Googlebook), use
+     * Chrome-density shapes so buttons, chips, and fields match the shell chrome.
+     */
+    chromeUi: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val chromebook = context.isChromebookDevice()
+    val useChromeShapes = chromebook || chromeUi
     val style = when {
         amoled -> "AMOLED"
         else -> colorStyle.uppercase()
@@ -784,7 +799,7 @@ fun QuickGitTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = ExpressiveTypography,
-        shapes = ExpressiveShapes,
+        shapes = if (useChromeShapes) ChromeShapes else ExpressiveShapes,
         content = content
     )
 }

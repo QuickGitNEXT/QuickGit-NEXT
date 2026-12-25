@@ -3,6 +3,7 @@ package com.quickgit.app.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -13,10 +14,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quickgit.chrome.LocalChromeShellActive
 
 /**
  * Single top-bar action/back control as a floating circular chip.
- * Background matches the floating navigation bar surface.
+ * On Chromebook shell / Chrome mode, uses a flatter tonal chip so it matches
+ * the Chrome OS toolbar controls instead of the elevated phone nav style.
  */
 @Composable
 fun FloatingCircleIconButton(
@@ -27,14 +30,18 @@ fun FloatingCircleIconButton(
     size: Dp = 44.dp,
     enabled: Boolean = true
 ) {
+    val chromeShell = LocalChromeShellActive.current
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = CircleShape,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
-        // Same surface treatment as [FloatingTabletNavBar]
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        shape = if (chromeShell) RoundedCornerShape(8.dp) else CircleShape,
+        tonalElevation = if (chromeShell) 0.dp else 3.dp,
+        shadowElevation = if (chromeShell) 0.dp else 6.dp,
+        color = if (chromeShell) {
+            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
+        },
         modifier = modifier.size(size).alpha(if (enabled) 1f else 0.45f)
     ) {
         Box(contentAlignment = Alignment.Center) {

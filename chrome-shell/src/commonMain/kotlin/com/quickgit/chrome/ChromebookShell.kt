@@ -235,14 +235,13 @@ fun ChromebookShell(
                                     dense = phoneLayout
                                 )
                             }
-                            IconButton(onClick = onNewTab, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = "New tab",
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            ChromeToolbarIconButton(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "New tab",
+                                onClick = onNewTab,
+                                size = 32.dp,
+                                iconSize = 18.dp
+                            )
                         }
 
                         // Right cluster: Home → ☰ → window controls (☰ left of window buttons)
@@ -251,26 +250,21 @@ fun ChromebookShell(
                             horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             if (onHome != null) {
-                                IconButton(onClick = onHome, modifier = Modifier.size(40.dp)) {
-                                    Icon(
-                                        Icons.Default.Home,
-                                        contentDescription = "Repositories",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                ChromeToolbarIconButton(
+                                    imageVector = Icons.Default.Home,
+                                    contentDescription = "Repositories",
+                                    onClick = onHome,
+                                    size = 40.dp
+                                )
                             }
 
                             Box {
-                                IconButton(
+                                ChromeToolbarIconButton(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = "Menu",
                                     onClick = { menuOpen = true },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Menu,
-                                        contentDescription = "Menu",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                    size = 40.dp
+                                )
                                 DropdownMenu(
                                     expanded = menuOpen,
                                     onDismissRequest = { menuOpen = false }
@@ -349,32 +343,26 @@ fun ChromebookShell(
                             if (hasWindowControls) {
                                 Spacer(Modifier.width(4.dp))
                                 onWindowMinimize?.let {
-                                    IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                        Icon(
-                                            Icons.Default.Minimize,
-                                            contentDescription = "Minimize",
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                    ChromeToolbarIconButton(
+                                        imageVector = Icons.Default.Minimize,
+                                        contentDescription = "Minimize",
+                                        onClick = it,
+                                        size = 36.dp
+                                    )
                                 onWindowMaximize?.let {
-                                    IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                        Icon(
-                                            Icons.Default.CropSquare,
-                                            contentDescription = "Maximize",
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                    ChromeToolbarIconButton(
+                                        imageVector = Icons.Default.CropSquare,
+                                        contentDescription = "Maximize",
+                                        onClick = it,
+                                        size = 36.dp
+                                    )
                                 onWindowClose?.let {
-                                    IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            contentDescription = "Close",
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                    ChromeToolbarIconButton(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Close",
+                                        onClick = it,
+                                        size = 36.dp
+                                    )
                             }
                         }
                     }
@@ -439,9 +427,13 @@ private fun ChromeTabChip(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "Close tab", modifier = Modifier.size(16.dp), tint = fg)
-        }
+        ChromeToolbarIconButton(
+            imageVector = Icons.Default.Close,
+            contentDescription = "Close tab",
+            onClick = onClose,
+            size = 28.dp,
+            iconSize = 16.dp
+        )
     }
 }
 

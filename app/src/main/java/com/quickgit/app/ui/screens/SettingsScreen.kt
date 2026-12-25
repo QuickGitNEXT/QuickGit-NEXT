@@ -315,13 +315,6 @@ private fun ThemesAndLayoutPopup(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    SharedThemePicker(
-                        selectedTheme = selectedTheme,
-                        onThemeSelected = onThemeSelected,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    HorizontalDivider(Modifier.padding(vertical = 20.dp))
                     Text("Layout", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
                     if (isWideLayout) {
@@ -386,6 +379,12 @@ private fun ThemesAndLayoutPopup(
                             }
                         }
                     }
+                    HorizontalDivider(Modifier.padding(vertical = 20.dp))
+                    SharedThemePicker(
+                        selectedTheme = selectedTheme,
+                        onThemeSelected = onThemeSelected,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
             }

@@ -8182,12 +8182,6 @@ private fun DesktopThemesAndLayoutPopup(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    SharedThemePicker(
-                        selectedTheme = selectedTheme,
-                        onThemeSelected = onThemeSelected,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(16.dp))
                     Text("Layout", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "NEXT: the floating bottom navigation used on Android phones and tablets. " +
@@ -8216,6 +8210,14 @@ private fun DesktopThemesAndLayoutPopup(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
+                    Spacer(Modifier.height(12.dp))
+                    SharedThemePicker(
+                        selectedTheme = selectedTheme,
+                        onThemeSelected = onThemeSelected,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
                 }
