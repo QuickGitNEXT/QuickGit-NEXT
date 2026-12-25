@@ -1196,15 +1196,15 @@ fun RepoDetailScreen(
             subtitle = if (chromebookMode) null else repoPath,
             onBack = if (chromebookMode) null else onBack,
             trailing = {
-                IconButton(
+                // Text label matches the Git Actions control (not an icon-only button).
+                OutlinedButton(
                     onClick = { setTabIndex(8) },
                     enabled = !busy
                 ) {
-                    Icon(
-                        Icons.Default.History,
-                        contentDescription = "History",
-                        tint = if (tabIndex == 8) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        "History",
+                        color = if (tabIndex == 8) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

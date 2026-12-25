@@ -399,19 +399,14 @@ fun RepoDetailScreenDesktop(
                             enabled = !state.busy
                         ) { Text("Git Actions") }
                         }
-                        IconButton(onClick = { showHistory = true }, modifier = titleBtn) {
-                            Icon(
-                                Icons.Default.History,
-                                contentDescription = "History",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else if (tabIndex == 0) {
-                        FloatingCircleIconButton(
-                            imageVector = Icons.Default.History,
-                            contentDescription = "History",
+                        // Label matches the Git Actions control (text, not icon-only).
+                        TextButton(
                             onClick = { showHistory = true }
-                        )
+                        ) { Text("History") }
+                    } else if (tabIndex == 0) {
+                        TextButton(
+                            onClick = { showHistory = true }
+                        ) { Text("History") }
                     }
                 }
             }
@@ -475,6 +470,9 @@ fun RepoDetailScreenDesktop(
                             onClick = { gitActionsStep = "root" },
                             enabled = !state.busy
                         ) { Text("Git Actions") }
+                        OutlinedButton(
+                            onClick = { showHistory = true }
+                        ) { Text("History") }
                     }
                 }
             }
