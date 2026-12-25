@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.quickgit.app.data.AccountManager
 import com.quickgit.app.data.AppLog
 import com.quickgit.app.data.AppPreferences
+import com.quickgit.app.data.ColorStyle
 import com.quickgit.app.data.PhoneNavMode
 import com.quickgit.app.data.WideUiMode
 import com.quickgit.app.data.CredentialStore
@@ -60,6 +61,7 @@ data class SettingsUiState(
     /** Left NavigationRail layout (matches Linux desktop). Auto / Always / Never. */
     val phoneNavMode: PhoneNavMode = PhoneNavMode.AUTO,
     val wideUiMode: WideUiMode = WideUiMode.AUTO,
+    val colorStyle: ColorStyle = ColorStyle.ACCENT,
     /** All managed GitHub / GitLab / Gerrit accounts. */
     val managedAccounts: List<AccountManager.Account> = emptyList(),
     val activeAccountIds: Map<AccountManager.Provider, String> = emptyMap()
@@ -186,7 +188,8 @@ class SettingsViewModel(
     private fun refreshDesktopLayout() {
         _state.value = _state.value.copy(
             phoneNavMode = appPreferences.phoneNavMode.value,
-            wideUiMode = appPreferences.wideUiMode.value
+            wideUiMode = appPreferences.wideUiMode.value,
+            colorStyle = appPreferences.colorStyle.value
         )
     }
 
@@ -198,6 +201,11 @@ class SettingsViewModel(
     fun setWideUiMode(mode: WideUiMode) {
         appPreferences.setWideUiMode(mode)
         _state.value = _state.value.copy(wideUiMode = mode)
+    }
+
+    fun setColorStyle(style: ColorStyle) {
+        appPreferences.setColorStyle(style)
+        _state.value = _state.value.copy(colorStyle = style)
     }
 
     private fun refreshAppVersion() {

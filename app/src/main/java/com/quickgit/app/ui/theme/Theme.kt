@@ -127,6 +127,66 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF8D9199)
 )
 
+/** True black OLED theme — #000 backgrounds, near-black elevated surfaces. */
+private val AmoledColors = darkColorScheme(
+    primary = Color(0xFF6FA8FF),
+    onPrimary = Color(0xFF003063),
+    primaryContainer = Color(0xFF00468C),
+    onPrimaryContainer = Color(0xFFD6E3FF),
+    secondary = Color(0xFF56D364),
+    onSecondary = Color(0xFF003919),
+    secondaryContainer = Color(0xFF005227),
+    onSecondaryContainer = Color(0xFFB8F1C5),
+    tertiary = Color(0xFFF5BE48),
+    onTertiary = Color(0xFF402D00),
+    tertiaryContainer = Color(0xFF5C4300),
+    onTertiaryContainer = Color(0xFFFFDF9A),
+    error = Color(0xFFFF7B72),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFE8EAED),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFE8EAED),
+    surfaceVariant = Color(0xFF1A1A1A),
+    onSurfaceVariant = Color(0xFFB0B3B8),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+    surfaceContainerHighest = Color(0xFF242424),
+    outline = Color(0xFF3C4043),
+    outlineVariant = Color(0xFF2A2A2A),
+    inverseSurface = Color(0xFFE8EAED),
+    inverseOnSurface = Color(0xFF000000),
+    surfaceTint = Color(0xFF6FA8FF)
+)
+
+/** Chrome / Chromebook AMOLED — true black + Chrome blue accents. */
+private val ChromeAmoledColors = darkColorScheme(
+    primary = ChromeBlueLight,
+    onPrimary = Color(0xFF062E6F),
+    primaryContainer = Color(0xFF174EA6),
+    onPrimaryContainer = Color(0xFFD2E3FC),
+    secondary = Color(0xFF9AA0A6),
+    onSecondary = Color(0xFF000000),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFE8EAED),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFE8EAED),
+    surfaceVariant = Color(0xFF1A1A1A),
+    onSurfaceVariant = Color(0xFF9AA0A6),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+    surfaceContainerHighest = Color(0xFF242424),
+    outline = Color(0xFF3C4043),
+    outlineVariant = Color(0xFF2A2A2A),
+    surfaceTint = ChromeBlueLight
+)
+
 /**
  * M3 Expressive–inspired shapes: larger corner radii than default M3.
  * MotionScheme.expressive() needs material3 1.5+ (AGP/compileSdk beyond this project).
@@ -197,15 +257,18 @@ private val ExpressiveTypography = Typography(
 fun QuickGitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
+    /** When true, pure-black OLED surfaces (overrides dynamic light/dark surfaces). */
+    amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val chromebook = context.isChromebookDevice()
-    // Prefer Material You / M3E dynamic accent on all devices, including Googlebook OS /
-    // Chromebook freeform windows, so the system caption and shell accent edge follow
-    // the user's wallpaper-derived primary. Fall back to Chrome-styled static schemes
-    // only when dynamic color is unavailable or disabled.
+    // AMOLED: true black for all shells (Classic / NEXT / Chrome / Chromebook).
+    // Otherwise prefer Material You dynamic accent, then static Chrome/brand schemes.
+    val effectiveDark = darkTheme || amoled
     val colorScheme = when {
+        amoled && chromebook -> ChromeAmoledColors
+        amoled -> AmoledColors
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
@@ -225,8 +288,8 @@ fun QuickGitTheme(
             window.statusBarColor = titleBarArgb
             window.navigationBarColor = colorScheme.surface.toArgb()
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
+                isAppearanceLightStatusBars = !effectiveDark
+                isAppearanceLightNavigationBars = !effectiveDark
             }
             // Chrome OS / Googlebook paints the system caption from TaskDescription.
             // Use surfaceContainer for both primary and background so the OS band

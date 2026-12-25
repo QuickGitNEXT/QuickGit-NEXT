@@ -38,6 +38,8 @@ import com.quickgit.desktop.data.DesktopUpdateCheckResult
 import com.quickgit.desktop.data.DesktopInstallResult
 import com.quickgit.desktop.ui.DesktopScreen
 import com.quickgit.desktop.ui.QuickGitDesktopApp
+import com.quickgit.desktop.data.DesktopAppearancePrefs
+import com.quickgit.desktop.data.DesktopColorStyle
 import com.quickgit.desktop.ui.theme.QuickGitTheme
 import com.quickgit.desktop.ui.theme.detectSystemAccentColor
 import com.quickgit.desktop.data.DesktopUiPrefs
@@ -481,6 +483,16 @@ fun bootstrap(args: Array<String> = emptyArray()) {
             val updateManager = remember { DesktopAppUpdateManager(credentialStore) }
 
             var darkTheme by remember { mutableStateOf(detectSystemDarkTheme()) }
+            var colorStyle by remember { mutableStateOf(DesktopAppearancePrefs.getColorStyle()) }
+            var amoled by remember { mutableStateOf(colorStyle == DesktopColorStyle.AMOLED) }
+            DisposableEffect(Unit) {
+                val listener: (DesktopColorStyle) -> Unit = { style ->
+                    colorStyle = style
+                    amoled = style == DesktopColorStyle.AMOLED
+                }
+                DesktopAppearancePrefs.addListener(listener)
+                onDispose { DesktopAppearancePrefs.removeListener(listener) }
+            }
             var accentKey by remember { mutableStateOf(detectSystemAccentColor()?.value ?: 0u) }
             SideEffect {
                 System.setProperty("quickgitnext.runtime.dark", darkTheme.toString())
@@ -497,8 +509,9 @@ fun bootstrap(args: Array<String> = emptyArray()) {
                     if (nextAccent != accentKey) accentKey = nextAccent
                 }
             }
-            key(darkTheme, accentKey) {
+            key(darkTheme, accentKey, amoled) {
                 QuickGitTheme(
+                    amoled = amoled,
                     chromeBrowserTheme = chromebookMode,
                     darkTheme = darkTheme
                 ) {

@@ -13,11 +13,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import com.quickgit.app.data.AppLog
+import com.quickgit.app.data.ColorStyle
 import com.quickgit.app.data.GitProgressNotifier
 import com.quickgit.app.navigation.QuickGitNavGraph
 import com.quickgit.app.ui.adaptive.LocalWindowSizeClass
@@ -52,7 +55,11 @@ class MainActivity : FragmentActivity() {
             // Recalculated on every recomposition when the window is resized
             // (tablets, Chromebook freeform, multi-window, foldables).
             val windowSizeClass = calculateWindowSizeClass(this)
-            QuickGitTheme {
+            val colorStyle by (application as QuickGitApp).appPreferences.colorStyle
+                .collectAsState(initial = ColorStyle.ACCENT)
+            QuickGitTheme(
+                amoled = colorStyle == ColorStyle.AMOLED
+            ) {
                 CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         AutoUpdateHost {

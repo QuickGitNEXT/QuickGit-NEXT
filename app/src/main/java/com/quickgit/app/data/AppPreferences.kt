@@ -63,9 +63,34 @@ enum class DesktopLayoutMode {
     }
 }
 
+/**
+ * Color / surface style for the whole app (Classic, NEXT, Chrome, Chromebook):
+ * - [ACCENT] — Material You / system accent (default)
+ * - [AMOLED] — pure black surfaces for OLED; keeps brand primary accents
+ */
+enum class ColorStyle {
+    ACCENT,
+    AMOLED;
+
+    companion object {
+        fun fromStorage(value: String?): ColorStyle =
+            entries.find { it.name.equals(value, ignoreCase = true) } ?: ACCENT
+    }
+}
+
 class AppPreferences(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _colorStyle = MutableStateFlow(
+        ColorStyle.fromStorage(prefs.getString(KEY_COLOR_STYLE, null))
+    )
+    val colorStyle: StateFlow<ColorStyle> = _colorStyle.asStateFlow()
+
+    fun setColorStyle(style: ColorStyle) {
+        prefs.edit().putString(KEY_COLOR_STYLE, style.name).apply()
+        _colorStyle.value = style
+    }
 
     private val _phoneNavMode = MutableStateFlow(
         PhoneNavMode.fromStorage(prefs.getString(KEY_PHONE_NAV, null))
@@ -135,5 +160,6 @@ class AppPreferences(context: Context) {
         private const val KEY_DESKTOP_LAYOUT = "desktop_layout_mode"
         private const val KEY_PHONE_NAV = "phone_nav_mode"
         private const val KEY_WIDE_UI = "wide_ui_mode"
+        private const val KEY_COLOR_STYLE = "color_style"
     }
 }

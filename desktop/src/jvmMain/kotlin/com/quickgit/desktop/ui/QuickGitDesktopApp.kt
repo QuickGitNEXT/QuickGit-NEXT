@@ -8020,10 +8020,40 @@ fun SettingsScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Theme follows the system light/dark setting and desktop accent colour.",
+            "Theme follows the system light/dark setting. Choose accent colour (desktop / Material accents) " +
+                "or AMOLED pure black surfaces.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(Modifier.height(8.dp))
+        var colorStyle by remember {
+            mutableStateOf(com.quickgit.desktop.data.DesktopAppearancePrefs.getColorStyle())
+        }
+        listOf(
+            com.quickgit.desktop.data.DesktopColorStyle.ACCENT to "Accent colour (system / platform)",
+            com.quickgit.desktop.data.DesktopColorStyle.AMOLED to "AMOLED black"
+        ).forEach { (style, label) ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
+                        colorStyle = style
+                    }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = colorStyle == style,
+                    onClick = {
+                        com.quickgit.desktop.data.DesktopAppearancePrefs.setColorStyle(style)
+                        colorStyle = style
+                    }
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text("Layout", style = MaterialTheme.typography.titleSmall)
         Text(

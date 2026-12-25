@@ -1245,6 +1245,8 @@ fun QuickGitTheme(
     platform: DesktopPlatformStyle = detectDesktopPlatformStyle(),
     /** Chromebook / Chrome browser look (blue theme). */
     chromeBrowserTheme: Boolean = false,
+    /** Pure black OLED surfaces (overrides platform greys). */
+    amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     var colors: ColorScheme
@@ -1338,7 +1340,35 @@ fun QuickGitTheme(
         )
     }
     CompositionLocalProvider(LocalLinuxColors provides chrome) {
-        MaterialTheme(
+        
+    if (amoled) {
+        colors = colors.copy(
+            background = Color(0xFF000000),
+            onBackground = Color(0xFFE8EAED),
+            surface = Color(0xFF000000),
+            onSurface = Color(0xFFE8EAED),
+            surfaceVariant = Color(0xFF1A1A1A),
+            onSurfaceVariant = Color(0xFFB0B3B8),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF0A0A0A),
+            surfaceContainer = Color(0xFF121212),
+            surfaceContainerHigh = Color(0xFF1A1A1A),
+            surfaceContainerHighest = Color(0xFF242424),
+            outline = Color(0xFF3C4043),
+            outlineVariant = Color(0xFF2A2A2A)
+        )
+        chrome = chrome.copy(
+            headerBar = Color(0xFF000000),
+            headerBarOn = Color(0xFFE8EAED),
+            sidebar = Color(0xFF0A0A0A),
+            sidebarOn = Color(0xFFE8EAED),
+            codeBackground = Color(0xFF000000),
+            codeOn = Color(0xFFE8EAED),
+            codeGutter = Color(0xFF121212)
+        )
+    }
+
+MaterialTheme(
             colorScheme = colors,
             typography = typography,
             shapes = shapes,

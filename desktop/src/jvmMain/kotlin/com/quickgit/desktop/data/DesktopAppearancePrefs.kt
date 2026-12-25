@@ -1,0 +1,50 @@
+package com.quickgit.desktop.data
+
+import java.io.File
+import java.util.Properties
+import java.util.concurrent.CopyOnWriteArrayList
+
+enum class DesktopColorStyle {
+    ACCENT,
+    AMOLED;
+
+    companion object {
+        fun fromStorage(value: String?): DesktopColorStyle =
+            entries.find { it.name.equals(value, ignoreCase = true) } ?: ACCENT
+    }
+}
+
+object DesktopAppearancePrefs {
+    private val file: File by lazy {
+        val home = System.getProperty("user.home") ?: "."
+        File(home, ".config/quickgitnext/appearance.properties").also { it.parentFile?.mkdirs() }
+    }
+
+    private val listeners = CopyOnWriteArrayList<(DesktopColorStyle) -> Unit>()
+
+    private fun load(): Properties = Properties().also { p ->
+        if (file.isFile) runCatching { file.inputStream().use { p.load(it) } }
+    }
+
+    private fun save(p: Properties) {
+        runCatching { file.outputStream().use { p.store(it, "QuickGitNEXT appearance") } }
+    }
+
+    fun getColorStyle(): DesktopColorStyle =
+        DesktopColorStyle.fromStorage(load().getProperty("color_style"))
+
+    fun setColorStyle(style: DesktopColorStyle) {
+        val p = load()
+        p.setProperty("color_style", style.name)
+        save(p)
+        listeners.forEach { runCatching { it(style) } }
+    }
+
+    fun addListener(listener: (DesktopColorStyle) -> Unit) {
+        listeners += listener
+    }
+
+    fun removeListener(listener: (DesktopColorStyle) -> Unit) {
+        listeners -= listener
+    }
+}

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.quickgit.app.BuildConfig
 import com.quickgit.app.data.AppUpdateConfig
+import com.quickgit.app.data.ColorStyle
 import com.quickgit.app.data.PhoneNavMode
 import com.quickgit.app.data.WideUiMode
 import com.quickgit.app.ui.adaptive.AdaptiveContent
@@ -104,6 +105,36 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
 
+
+            HorizontalDivider(Modifier.padding(vertical = 20.dp))
+            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Accent uses Material You / system colours. AMOLED black uses pure black " +
+                    "surfaces for OLED screens (Classic, NEXT, Chrome, and Chromebook).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            listOf(
+                ColorStyle.ACCENT to "Accent colour (Material You / system)",
+                ColorStyle.AMOLED to "AMOLED black"
+            ).forEach { (style, label) ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { vm.setColorStyle(style) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = state.colorStyle == style,
+                        onClick = { vm.setColorStyle(style) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
 
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
             Text("Layout", style = MaterialTheme.typography.titleMedium)
