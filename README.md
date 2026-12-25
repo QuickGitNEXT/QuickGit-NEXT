@@ -210,3 +210,12 @@ Desktop releases: `.github/workflows/release-desktop.yml`.
 ## License & contributing
 
 See repository license and contribution guidelines if present. Feature requests and bug reports are welcome via GitHub Issues on the QuickGitNEXT project.
+
+
+### Workflow browser and password managers
+
+The Android live-workflow browser uses the Android Autofill Framework rather than storing website passwords in QuickGitNEXT. Select a password manager (for example Google Password Manager, Bitwarden, 1Password or Proton Pass) as the device's Autofill service in Android Settings. On a login page, use **Browser options → Fill or save password** to request a fill; after a successful login, the selected provider may offer to save the username and password. Passkey support depends on the installed Android System WebView and credential provider.
+
+The workflow browser keeps HTTPS pages in the app, supports page search, copy-link and opening the current page in the system browser. It blocks cleartext HTTP navigation, third-party cookies and automatic camera/microphone permission grants. The app token is not attached to redirectable top-level page requests and is only made available to GitHub's own web origin for GitHub API requests.
+
+On desktop, **Open live run** launches the verified GitHub HTTPS run page in the operating system's default browser. This intentionally delegates password filling and saving to the browser/OS password manager already configured by the user; QuickGitNEXT does not copy website passwords into its own credential store.
