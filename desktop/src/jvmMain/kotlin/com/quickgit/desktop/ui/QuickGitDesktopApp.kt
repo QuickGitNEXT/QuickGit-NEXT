@@ -8101,7 +8101,17 @@ fun SettingsScreen(
             com.quickgit.desktop.data.DesktopColorStyle.GITHUB to "GitHub",
             com.quickgit.desktop.data.DesktopColorStyle.AYU to "Ayu",
             com.quickgit.desktop.data.DesktopColorStyle.NIGHT_OWL to "Night Owl",
-            com.quickgit.desktop.data.DesktopColorStyle.SYNTHWAVE to "Synthwave '84"
+            com.quickgit.desktop.data.DesktopColorStyle.SYNTHWAVE to "Synthwave '84",
+            com.quickgit.desktop.data.DesktopColorStyle.PALENIGHT to "Material Palenight",
+            com.quickgit.desktop.data.DesktopColorStyle.COBALT2 to "Cobalt2",
+            com.quickgit.desktop.data.DesktopColorStyle.HORIZON to "Horizon",
+            com.quickgit.desktop.data.DesktopColorStyle.ZENBURN to "Zenburn",
+            com.quickgit.desktop.data.DesktopColorStyle.ICEBERG to "Iceberg",
+            com.quickgit.desktop.data.DesktopColorStyle.POIMANDRES to "Poimandres",
+            com.quickgit.desktop.data.DesktopColorStyle.OXOCARBON to "Oxocarbon",
+            com.quickgit.desktop.data.DesktopColorStyle.FLEXOKI to "Flexoki",
+            com.quickgit.desktop.data.DesktopColorStyle.TOMORROW to "Tomorrow",
+            com.quickgit.desktop.data.DesktopColorStyle.SHADES_OF_PURPLE to "Shades of Purple"
         )
         var themeMenuOpen by remember { mutableStateOf(false) }
         Box {

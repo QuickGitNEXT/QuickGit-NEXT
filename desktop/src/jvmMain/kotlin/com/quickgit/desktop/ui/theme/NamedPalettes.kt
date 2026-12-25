@@ -55,5 +55,45 @@ internal val NamedPalettes: Map<String, Pair<NamedPalette, NamedPalette>> = mapO
     "SYNTHWAVE" to (
         NamedPalette(Color(0xFF262335), Color(0xFF34294F), Color(0xFF463465), Color(0xFFF4EEFF), Color(0xFFB6B1C4), Color(0xFF848BBD), Color(0xFFFF7EDB), Color(0xFF36F9F6), Color(0xFFFEDE5D), Color(0xFFFE4450)) to
         NamedPalette(Color(0xFFFBF5FF), Color(0xFFF1E6FA), Color(0xFFE7D8F3), Color(0xFF2A2139), Color(0xFF625674), Color(0xFF8F84A8), Color(0xFFB0228C), Color(0xFF00737A), Color(0xFF8A6500), Color(0xFFC4142A))
+    ),
+    "PALENIGHT" to (
+        NamedPalette(Color(0xFF292D3E), Color(0xFF323750), Color(0xFF3A3F58), Color(0xFFBFC7D5), Color(0xFF959DCB), Color(0xFF676E95), Color(0xFFC792EA), Color(0xFF82AAFF), Color(0xFFFFCB6B), Color(0xFFF07178)) to
+        NamedPalette(Color(0xFFFAFAFA), Color(0xFFF0F0F4), Color(0xFFE4E4EC), Color(0xFF3B3F54), Color(0xFF5F637A), Color(0xFF9396AD), Color(0xFF7C4DBE), Color(0xFF3D63B8), Color(0xFF8A6100), Color(0xFFC0392B))
+    ),
+    "COBALT2" to (
+        NamedPalette(Color(0xFF193549), Color(0xFF1F4662), Color(0xFF25537A), Color(0xFFFFFFFF), Color(0xFFAAC4D8), Color(0xFF5C88A8), Color(0xFFFFC600), Color(0xFF9EFFFF), Color(0xFFFF9D00), Color(0xFFFF628C)) to
+        NamedPalette(Color(0xFFF5FAFF), Color(0xFFE6F0FA), Color(0xFFD8E8F5), Color(0xFF193549), Color(0xFF4A6478), Color(0xFF869BAC), Color(0xFF7A5C00), Color(0xFF006A8A), Color(0xFFA34F00), Color(0xFFC2185B))
+    ),
+    "HORIZON" to (
+        NamedPalette(Color(0xFF1C1E26), Color(0xFF232530), Color(0xFF2E303E), Color(0xFFE0E0E0), Color(0xFF9DA0A8), Color(0xFF6C6F93), Color(0xFFE95678), Color(0xFF29D398), Color(0xFFFAB795), Color(0xFFF43E5C)) to
+        NamedPalette(Color(0xFFFDF0ED), Color(0xFFFADAD1), Color(0xFFF6CEC3), Color(0xFF2E303E), Color(0xFF5E5A66), Color(0xFF9A8F94), Color(0xFFB02A4E), Color(0xFF0F7A57), Color(0xFF9A4F20), Color(0xFFC4142A))
+    ),
+    "ZENBURN" to (
+        NamedPalette(Color(0xFF3F3F3F), Color(0xFF4A4A4A), Color(0xFF555555), Color(0xFFDCDCCC), Color(0xFFB8B8A8), Color(0xFF7F9F7F), Color(0xFF8CD0D3), Color(0xFF7F9F7F), Color(0xFFF0DFAF), Color(0xFFDCA3A3)) to
+        NamedPalette(Color(0xFFF4F4E8), Color(0xFFEAEADA), Color(0xFFDFDFCD), Color(0xFF3F3F3F), Color(0xFF5F5F55), Color(0xFF8F8F80), Color(0xFF2F6F73), Color(0xFF456B45), Color(0xFF7A5F14), Color(0xFF9C3D3D))
+    ),
+    "ICEBERG" to (
+        NamedPalette(Color(0xFF161821), Color(0xFF1E2132), Color(0xFF272C42), Color(0xFFC6C8D1), Color(0xFF9A9EB5), Color(0xFF6B7089), Color(0xFF84A0C6), Color(0xFFB4BE82), Color(0xFFE2A478), Color(0xFFE27878)) to
+        NamedPalette(Color(0xFFE8E9EC), Color(0xFFDCDFE7), Color(0xFFCDD1DC), Color(0xFF33374C), Color(0xFF565A72), Color(0xFF8389A3), Color(0xFF2D539E), Color(0xFF52701F), Color(0xFFA84F12), Color(0xFFB83C44))
+    ),
+    "POIMANDRES" to (
+        NamedPalette(Color(0xFF1B1E28), Color(0xFF252B37), Color(0xFF303340), Color(0xFFE4F0FB), Color(0xFFA6ACCD), Color(0xFF506477), Color(0xFF5DE4C7), Color(0xFFADD7FF), Color(0xFFFFFAC2), Color(0xFFD0679D)) to
+        NamedPalette(Color(0xFFFAFCFF), Color(0xFFEEF2F8), Color(0xFFE2E8F2), Color(0xFF303340), Color(0xFF565D7A), Color(0xFF8A93AD), Color(0xFF00735E), Color(0xFF2F6394), Color(0xFF7A6A00), Color(0xFFA8366F))
+    ),
+    "OXOCARBON" to (
+        NamedPalette(Color(0xFF161616), Color(0xFF262626), Color(0xFF393939), Color(0xFFF2F4F8), Color(0xFFB6B8BB), Color(0xFF6F6F6F), Color(0xFF78A9FF), Color(0xFF3DDBD9), Color(0xFFBE95FF), Color(0xFFEE5396)) to
+        NamedPalette(Color(0xFFFFFFFF), Color(0xFFF2F4F8), Color(0xFFDDE1E6), Color(0xFF161616), Color(0xFF525252), Color(0xFF8D8D8D), Color(0xFF0F62FE), Color(0xFF007D79), Color(0xFF8A3FFC), Color(0xFFD02670))
+    ),
+    "FLEXOKI" to (
+        NamedPalette(Color(0xFF100F0F), Color(0xFF1C1B1A), Color(0xFF282726), Color(0xFFCECDC3), Color(0xFF9F9D96), Color(0xFF6F6E69), Color(0xFF4385BE), Color(0xFF879A39), Color(0xFFDA702C), Color(0xFFD14D41)) to
+        NamedPalette(Color(0xFFFFFCF0), Color(0xFFF2F0E5), Color(0xFFE6E4D9), Color(0xFF100F0F), Color(0xFF6F6E69), Color(0xFF9F9D96), Color(0xFF205EA6), Color(0xFF536907), Color(0xFFBC5215), Color(0xFFAF3029))
+    ),
+    "TOMORROW" to (
+        NamedPalette(Color(0xFF1D1F21), Color(0xFF282A2E), Color(0xFF373B41), Color(0xFFC5C8C6), Color(0xFF969896), Color(0xFF5C6370), Color(0xFF81A2BE), Color(0xFFB5BD68), Color(0xFFF0C674), Color(0xFFCC6666)) to
+        NamedPalette(Color(0xFFFFFFFF), Color(0xFFEFEFEF), Color(0xFFE0E0E0), Color(0xFF4D4D4C), Color(0xFF6B6D6B), Color(0xFF8E908C), Color(0xFF4271AE), Color(0xFF5F7300), Color(0xFF8F6600), Color(0xFFC82829))
+    ),
+    "SHADES_OF_PURPLE" to (
+        NamedPalette(Color(0xFF2D2B55), Color(0xFF3A3768), Color(0xFF46437A), Color(0xFFFFFFFF), Color(0xFFBEBBE8), Color(0xFF7E74A8), Color(0xFFFAD000), Color(0xFF9EFFFF), Color(0xFFFF9D00), Color(0xFFEC3A37)) to
+        NamedPalette(Color(0xFFF8F5FF), Color(0xFFEDE8FC), Color(0xFFE1D9F9), Color(0xFF2D2B55), Color(0xFF565380), Color(0xFF8C89B0), Color(0xFF6D45C9), Color(0xFF00707A), Color(0xFFA35A00), Color(0xFFC62828))
     )
 )

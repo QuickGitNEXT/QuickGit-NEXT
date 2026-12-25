@@ -136,7 +136,17 @@ fun SettingsScreen(
                 ColorStyle.GITHUB to "GitHub",
                 ColorStyle.AYU to "Ayu",
                 ColorStyle.NIGHT_OWL to "Night Owl",
-                ColorStyle.SYNTHWAVE to "Synthwave '84"
+                ColorStyle.SYNTHWAVE to "Synthwave '84",
+                ColorStyle.PALENIGHT to "Material Palenight",
+                ColorStyle.COBALT2 to "Cobalt2",
+                ColorStyle.HORIZON to "Horizon",
+                ColorStyle.ZENBURN to "Zenburn",
+                ColorStyle.ICEBERG to "Iceberg",
+                ColorStyle.POIMANDRES to "Poimandres",
+                ColorStyle.OXOCARBON to "Oxocarbon",
+                ColorStyle.FLEXOKI to "Flexoki",
+                ColorStyle.TOMORROW to "Tomorrow",
+                ColorStyle.SHADES_OF_PURPLE to "Shades of Purple"
             )
             var themeMenuOpen by remember { mutableStateOf(false) }
             Box(Modifier.fillMaxWidth()) {

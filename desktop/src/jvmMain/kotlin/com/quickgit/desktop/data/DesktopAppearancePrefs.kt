@@ -22,7 +22,17 @@ enum class DesktopColorStyle {
     GITHUB,
     AYU,
     NIGHT_OWL,
-    SYNTHWAVE;
+    SYNTHWAVE,
+    PALENIGHT,
+    COBALT2,
+    HORIZON,
+    ZENBURN,
+    ICEBERG,
+    POIMANDRES,
+    OXOCARBON,
+    FLEXOKI,
+    TOMORROW,
+    SHADES_OF_PURPLE;
 
     companion object {
         fun fromStorage(value: String?): DesktopColorStyle =
