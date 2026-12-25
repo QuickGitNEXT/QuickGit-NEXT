@@ -133,21 +133,20 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-  uses: android-actions/setup-android@v3
-  with:
-    packages: "platforms;android-36 build-tools;35.0.0"
+        uses: android-actions/setup-android@v3
+        with:
+        packages: "platforms;android-36 build-tools;35.0.0"
 
       - name: Setup Gradle
-  uses: gradle/actions/setup-gradle@v4
-  with:
-    gradle-version: 8.11.1
-
+        uses: gradle/actions/setup-gradle@v4
+        with:
+        gradle-version: 8.11.1
 
       - name: Stamp version into phone and Wear build files
         run: |
-          for f in app/build.gradle.kts wear/build.gradle.kts; do
-            sed -i "s/versionCode = [0-9]\+/versionCode = ${{ needs.version.outputs.code }}/" "$f"
-            sed -i "s/versionName = \"[^\"]*\"/versionName = \"${{ needs.version.outputs.name }}\"/" "$f"
+         for f in app/build.gradle.kts wear/build.gradle.kts; do
+         sed -i "s/versionCode = [0-9]\+/versionCode = ${{ needs.version.outputs.code }}/" "$f"
+         sed -i "s/versionName = \"[^\"]*\"/versionName = \"${{ needs.version.outputs.name }}\"/" "$f"
           done
 
       - name: Decode keystore
