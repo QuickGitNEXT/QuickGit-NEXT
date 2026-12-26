@@ -1631,11 +1631,14 @@ fun QuickGitTheme(
                 val p = if (darkTheme) dark else light
                 fun onForAccent(accent: Color): Color {
                     val r = accent.red; val g = accent.green; val b = accent.blue
-                    fun lin(c: Float) = if (c <= 0.04045f) c / 12.92f else {
-                        val t = (c + 0.055f) / 1.055f; t * t * t
-                    }
+                    fun lin(c: Float): Float =
+                        if (c <= 0.04045f) c / 12.92f
+                        else {
+                            val t = (c + 0.055f) / 1.055f
+                            t * t * t
+                        }
                     val y = 0.2126f * lin(r) + 0.7152f * lin(g) + 0.0722f * lin(b)
-                    if (y > 0.55f) Color(0xFF1B1B1B) else Color.White
+                    return if (y > 0.55f) Color(0xFF1B1B1B) else Color.White
                 }
                 val onAccent = onForAccent(p.primary)
                 applyPalette(
