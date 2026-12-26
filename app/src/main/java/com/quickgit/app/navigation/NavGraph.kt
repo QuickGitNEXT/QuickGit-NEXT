@@ -69,6 +69,7 @@ import com.quickgit.app.ui.components.FloatingTabletNavBar
 import com.quickgit.chrome.LocalMaterialModeActive
 import com.quickgit.chrome.LocalClassicModeActive
 import com.quickgit.chrome.ClassicA11BottomNav
+import com.quickgit.chrome.classicA11ContentBottomPadding
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -1025,14 +1026,16 @@ fun QuickGitNavGraph() {
             val classicPhone = context.resources.configuration.smallestScreenWidthDp < 600
             if (classicPhone) {
                 CompositionLocalProvider(LocalClassicModeActive provides true) {
+                    val contentBottom = classicA11ContentBottomPadding()
                     Box(Modifier.fillMaxSize()) {
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 56.dp)
+                                .padding(bottom = contentBottom)
                         ) {
                             NavContent()
                         }
+                        // Surface extends into the nav-bar inset; tabs sit above it.
                         ClassicA11BottomNav(
                             items = navItems(
                                 includeBrowse = false,

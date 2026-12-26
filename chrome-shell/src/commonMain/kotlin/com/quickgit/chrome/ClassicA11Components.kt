@@ -1,6 +1,10 @@
 package com.quickgit.chrome
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,8 +63,11 @@ fun ClassicA11BottomNav(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Draw above the system navigation / gesture bar so tabs are never obscured.
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars),
         color = scheme.surface,
         tonalElevation = 3.dp,
         shadowElevation = ClassicA11Metrics.Elevation
@@ -85,6 +92,13 @@ fun ClassicA11BottomNav(
             }
         }
     }
+}
+
+/** Content bottom inset: classic bar height + system navigation bar. */
+@Composable
+fun classicA11ContentBottomPadding(): androidx.compose.ui.unit.Dp {
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return ClassicA11Metrics.BarHeight + navBottom
 }
 
 @Composable
