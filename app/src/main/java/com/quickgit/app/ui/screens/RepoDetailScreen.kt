@@ -1,6 +1,7 @@
 package com.quickgit.app.ui.screens
 
 import com.quickgit.chrome.NextFloatingNavMetrics
+import com.quickgit.chrome.LocalClassicModeActive
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -125,7 +126,7 @@ fun RepoDetailScreen(
                     LocalContext.current.isLargePhoneForFloatingNav()
             }
 
-            // Classic compact: Back · title · History.
+            // Material Classic (A11): Back · title · History.
             // NEXT (large phone): Back · title · Issues top-right.
             Box(
                 Modifier
@@ -879,19 +880,39 @@ private fun SubPageButton(
     label: String,
     onClick: () -> Unit
 ) {
+    val classic = LocalClassicModeActive.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .widthIn(min = 56.dp)
-            .clickableSimple(onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .widthIn(min = if (classic) 64.dp else 56.dp)
+            .then(
+                if (classic) {
+                    Modifier
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                        )
+                        .clickableSimple(onClick)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                } else {
+                    Modifier
+                        .clickableSimple(onClick)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                }
+            )
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
+        Icon(
+            icon,
+            contentDescription = label,
+            modifier = Modifier.size(if (classic) 24.dp else 22.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(2.dp))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            maxLines = 1
+            maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

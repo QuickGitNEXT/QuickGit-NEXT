@@ -151,7 +151,7 @@ fun RepoListScreen(
                             }
                         )
                     } else if (!hideChromeNav) {
-                        // Classic compact: Profiles in the left corner
+                        // Material Classic (A11): Profiles in the left corner
                         Box {
                             IconButton(onClick = { accountMenuExpanded = true }) {
                                 val avatarUrl = account?.avatarUrl

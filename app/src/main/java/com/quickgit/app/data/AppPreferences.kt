@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Phone navigation density:
  * - [AUTO] — large phones (~6.3″+) and tablets 6–8″ → NEXT floating nav
  * - [LARGE] — NEXT: floating bottom nav (large phones + 6–8″ tablets)
- * - [COMPACT] — Classic: original in-screen phone chrome
+ * - [COMPACT] — Material Classic (A11): Android 11-style fixed bottom navigation on phones
  * - [CHROME] — Chrome mode: ChromeOS-style top shell (repo tabs + Home + ☰ menu) on phone-class
  *   devices; the same shell tablets get from [WideUiMode.CHROMEBOOK], with a denser tab
  *   strip. Ignored on tablets/Chromebooks (they use [WideUiMode]).

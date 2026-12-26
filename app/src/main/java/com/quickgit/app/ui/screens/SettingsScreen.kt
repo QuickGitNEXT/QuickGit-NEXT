@@ -137,7 +137,7 @@ fun SettingsScreen(
                 when (state.phoneNavMode) {
                     PhoneNavMode.AUTO -> "Auto nav"
                     PhoneNavMode.LARGE -> "Material (floating nav)"
-                    PhoneNavMode.COMPACT -> "Classic"
+                    PhoneNavMode.COMPACT -> "Material Classic (A11)"
                     PhoneNavMode.CHROME -> "Chrome mode"
                 }
             }
@@ -350,7 +350,7 @@ private fun ThemesAndLayoutPopup(
                     } else {
                         Text(
                             "Phone navigation style. Auto picks by screen size. " +
-                                "Material uses the M3 Expressive floating bar; Classic uses the original phone chrome; " +
+                                "Material uses the M3 Expressive floating bar; Material Classic (A11) uses Android 11-style bottom navigation; " +
                                 "Chrome uses the top toolbar with repo tabs and a menu, like tablets.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -359,7 +359,7 @@ private fun ThemesAndLayoutPopup(
                         val phoneOptions = listOf(
                             PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → Material)",
                             PhoneNavMode.LARGE to "Material (floating nav, incl. 6–8″ tablets)",
-                            PhoneNavMode.COMPACT to "Classic",
+                            PhoneNavMode.COMPACT to "Material Classic (A11)",
                             PhoneNavMode.CHROME to "Chrome mode (top chrome, repo tabs)"
                         )
                         phoneOptions.forEach { (mode, label) ->

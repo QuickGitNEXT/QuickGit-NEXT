@@ -67,6 +67,8 @@ import com.quickgit.app.ui.components.ChromeOsRepoTab
 import com.quickgit.app.ui.components.FloatingNavItem
 import com.quickgit.app.ui.components.FloatingTabletNavBar
 import com.quickgit.chrome.LocalMaterialModeActive
+import com.quickgit.chrome.LocalClassicModeActive
+import com.quickgit.chrome.ClassicA11BottomNav
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -1018,9 +1020,37 @@ fun QuickGitNavGraph() {
             } // Material mode CompositionLocalProvider
         }
         else -> {
-            Box(Modifier.fillMaxSize()) {
-                NavContent()
-                AppScreenWatermark()
+            // Material Classic (A11): Android 11-style fixed bottom navigation on phones.
+            // Tablets/desktop without floating bar keep content-only chrome.
+            val classicPhone = context.resources.configuration.smallestScreenWidthDp < 600
+            if (classicPhone) {
+                CompositionLocalProvider(LocalClassicModeActive provides true) {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 56.dp)
+                        ) {
+                            NavContent()
+                        }
+                        ClassicA11BottomNav(
+                            items = navItems(
+                                includeBrowse = false,
+                                includeUsers = false,
+                                includeCreds = false
+                            ),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                        )
+                        AppScreenWatermark()
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    NavContent()
+                    AppScreenWatermark()
+                }
             }
         }
     }
