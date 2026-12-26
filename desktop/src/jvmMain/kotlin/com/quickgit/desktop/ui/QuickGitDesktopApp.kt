@@ -1,6 +1,7 @@
 package com.quickgit.desktop.ui
 
 import com.quickgit.chrome.ui.SyntaxHighlight
+import com.quickgit.chrome.LocalMaterialModeActive
 import com.quickgit.chrome.theme.SharedThemePicker
 import com.quickgit.chrome.ChromeToolbarAction
 import com.quickgit.chrome.ChromeMenuAction
@@ -113,7 +114,7 @@ fun QuickGitDesktopApp(
     val scope = rememberCoroutineScope()
     // Chromebook shell (matches Android ChromeOS mode)
     var chromebookMode by remember { mutableStateOf(com.quickgit.desktop.data.DesktopUiPrefs.isChromebookMode()) }
-    // NEXT mode: the floating bottom nav shared with Android (Settings → Appearance).
+    // Material mode: the floating bottom nav shared with Android (Settings → Appearance).
     val nextMode = remember { com.quickgit.desktop.data.DesktopUiPrefs.isNextMode() }
     var chromeNextTabId by remember { mutableStateOf(2L) }
     val chromeTabs = remember {
@@ -318,8 +319,7 @@ fun QuickGitDesktopApp(
                     homeContent()
                 }
             } else if (nextMode) {
-                // NEXT mode: same shared NextFloatingNavBar as Android tablets.
-                // App destinations on the repo list; repo sections when a repo is open.
+                // Material mode: M3 Expressive floating nav shared with Android.
                 val nextItems = if (homeIsDetail) {
                     chromeSectionItems.mapIndexed { i, item ->
                         com.quickgit.chrome.NextNavItem(
@@ -334,15 +334,19 @@ fun QuickGitDesktopApp(
                         com.quickgit.chrome.NextNavItem(it.icon, it.label, it.selected, it.onClick)
                     }
                 }
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().padding(bottom = 68.dp)) {
-                        homeContent()
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.quickgit.chrome.LocalMaterialModeActive provides true
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().padding(bottom = 88.dp)) {
+                            homeContent()
+                        }
+                        com.quickgit.chrome.MaterialFloatingNavBar(
+                            items = nextItems,
+                            accent = com.quickgit.desktop.ui.theme.GitGreen,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
                     }
-                    com.quickgit.chrome.NextFloatingNavBar(
-                        items = nextItems,
-                        accent = com.quickgit.desktop.ui.theme.GitGreen,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
                 }
             } else {
                 homeContent()
@@ -1123,7 +1127,7 @@ fun RepoDetailScreen(
     onBack: () -> Unit,
     onMessage: (String) -> Unit,
     chromebookMode: Boolean = false,
-    /** NEXT mode: section selection lives in the shared floating bottom bar. */
+    /** Material mode: section selection lives in the shared floating bottom bar. */
     nextMode: Boolean = false,
     chromeTabIndex: Int = 0,
     onChromeTabIndexChange: (Int) -> Unit = {}
@@ -8116,7 +8120,7 @@ fun SettingsScreen(
         var showAppearancePopup by remember { mutableStateOf(false) }
         val layoutLabel = when (layoutSetting.value) {
             null -> "Auto"
-            com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT -> "NEXT"
+            com.quickgit.desktop.data.DesktopUiPrefs.Mode.MATERIAL -> "Material"
             com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME -> "Chromebook"
             com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC -> "Classic"
         }
@@ -8212,7 +8216,7 @@ private fun DesktopThemesAndLayoutPopup(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
                             null to "Auto",
-                            com.quickgit.desktop.data.DesktopUiPrefs.Mode.NEXT to "NEXT",
+                            com.quickgit.desktop.data.DesktopUiPrefs.Mode.MATERIAL to "Material",
                             com.quickgit.desktop.data.DesktopUiPrefs.Mode.CHROME to "Chromebook",
                             com.quickgit.desktop.data.DesktopUiPrefs.Mode.CLASSIC to "Classic"
                         ).forEach { (mode, label) ->

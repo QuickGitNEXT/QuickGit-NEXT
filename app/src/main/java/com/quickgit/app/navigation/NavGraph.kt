@@ -66,6 +66,7 @@ import com.quickgit.app.ui.components.ChromeOsRepoSectionController
 import com.quickgit.app.ui.components.ChromeOsRepoTab
 import com.quickgit.app.ui.components.FloatingNavItem
 import com.quickgit.app.ui.components.FloatingTabletNavBar
+import com.quickgit.chrome.LocalMaterialModeActive
 import com.quickgit.app.ui.components.LocalChromeOsPageHeader
 import com.quickgit.app.ui.components.LocalChromeOsShellActive
 import com.quickgit.app.ui.components.LocalChromeOsRepoSection
@@ -135,7 +136,7 @@ fun QuickGitNavGraph() {
     //       even in a narrow freeform window; tablets ~12″+ also get the shell.
     // Forced CHROMEBOOK mode always uses the shell; forced NEXT opts out.
     val useChromeOsShell = when {
-        wideUiMode == WideUiMode.NEXT -> false
+        wideUiMode == WideUiMode.MATERIAL -> false
         wideUiMode == WideUiMode.CHROMEBOOK -> true
         // Hardware Chromebook / Googlebook: always top chrome (never NEXT floating nav).
         isChromebook -> true
@@ -924,7 +925,7 @@ fun QuickGitNavGraph() {
                 }
             }
         }
-        // Android tablets / large phones: M3 floating bottom bar.
+        // Android tablets / large phones: Material (M3 Expressive) floating bottom bar.
         useFloatingBar -> {
             // Tablets: clear status / caption bar (multi-window pill). Large phones: keep edge-to-edge.
             val floatingRootMod = Modifier.fillMaxSize().then(
@@ -938,15 +939,16 @@ fun QuickGitNavGraph() {
                     Modifier
                 }
             )
+            CompositionLocalProvider(LocalMaterialModeActive provides true) {
             Box(floatingRootMod) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .padding(
                             bottom = when {
-                                largePhoneRepoSubRoute -> 80.dp
+                                largePhoneRepoSubRoute -> 88.dp
                                 hideFloatingBarOnRepoDetail -> 0.dp
-                                else -> 80.dp // compact FloatingTabletNavBar matches RepoDetailBottomBar
+                                else -> 88.dp // Material M3E bar height
                             }
                         )
                 ) {
@@ -1013,6 +1015,7 @@ fun QuickGitNavGraph() {
                 }
                 AppScreenWatermark()
             }
+            } // Material mode CompositionLocalProvider
         }
         else -> {
             Box(Modifier.fillMaxSize()) {

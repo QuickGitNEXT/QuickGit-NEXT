@@ -30,20 +30,20 @@ enum class PhoneNavMode {
  * Wide-device chrome (tablets & Chromebooks / Googlebook OS):
  * - [AUTO] — Chromebook / Googlebook / FEATURE_PC hosts always → ChromeOS top shell
  *   (repo tabs as window chrome), even in a narrow freeform window; tablets ≈12″+ →
- *   same shell; other wide devices → NEXT floating nav
- * - [NEXT] — force NEXT mode: the floating bottom nav, same as phones and desktop.
- *   (Formerly "Tablet mode"; stored value "TABLET" is still read as NEXT.)
+ *   same shell; other wide devices → Material floating nav
+ * - [MATERIAL] — force Material mode: M3 Expressive floating bottom nav (phones + desktop).
+ *   Formerly "NEXT" / "Tablet mode"; stored values "NEXT" and "TABLET" still read as MATERIAL.
  * - [CHROMEBOOK] — force ChromeOS top-chrome shell
  */
 enum class WideUiMode {
     AUTO,
-    NEXT,
+    MATERIAL,
     CHROMEBOOK;
 
     companion object {
         fun fromStorage(value: String?): WideUiMode =
-            // Pre-rename installs saved the floating-nav mode as "TABLET".
-            if (value.equals("TABLET", ignoreCase = true)) NEXT
+            // Pre-rename installs: TABLET / NEXT → Material floating nav.
+            if (value.equals("TABLET", ignoreCase = true) || value.equals("NEXT", ignoreCase = true)) MATERIAL
             else entries.find { it.name.equals(value, ignoreCase = true) } ?: AUTO
     }
 }
@@ -240,7 +240,7 @@ class AppPreferences(context: Context) {
                 if (prefs.contains(KEY_WIDE_UI)) stored
                 else when (DesktopLayoutMode.fromStorage(prefs.getString(KEY_DESKTOP_LAYOUT, null))) {
                     DesktopLayoutMode.ALWAYS -> WideUiMode.CHROMEBOOK
-                    DesktopLayoutMode.NEVER -> WideUiMode.NEXT
+                    DesktopLayoutMode.NEVER -> WideUiMode.MATERIAL
                     DesktopLayoutMode.AUTO -> WideUiMode.AUTO
                 }
             }
@@ -277,7 +277,7 @@ class AppPreferences(context: Context) {
             }
             DesktopLayoutMode.NEVER -> {
                 setPhoneNavMode(PhoneNavMode.COMPACT)
-                setWideUiMode(WideUiMode.NEXT)
+                setWideUiMode(WideUiMode.MATERIAL)
             }
         }
         _desktopLayoutMode.value = mode

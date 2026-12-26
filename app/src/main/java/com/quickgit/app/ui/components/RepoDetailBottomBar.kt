@@ -21,7 +21,7 @@ enum class RepoDetailBottomTab {
 }
 
 /**
- * Repo-section floating bar for NEXT mode (Android large phones / tablets).
+ * Repo-section floating bar for Material mode (Android large phones / tablets).
  * Visual chrome is the shared [NextFloatingNavBar] used on desktop NEXT as well.
  */
 @Composable

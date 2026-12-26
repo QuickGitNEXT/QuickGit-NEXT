@@ -23,15 +23,14 @@ object DesktopUiPrefs {
 
     /**
      * Desktop chrome:
-     * - [CHROME]  — Chromebook shell: browser tabs, Home + ☰ menu, watermark (default)
-     * - [NEXT]    — NEXT mode: the floating bottom navigation shared with Android,
-     *               shown on the repo list (repo detail keeps its own section switcher)
-     * - [CLASSIC] — classic desktop chrome, menu bar only
+     * - [CHROME]   — Chromebook shell: browser tabs, Home + ☰ menu, watermark (default)
+     * - [MATERIAL] — Material mode: M3 Expressive floating bottom nav shared with Android
+     * - [CLASSIC]  — classic desktop chrome, menu bar only
      */
-    enum class Mode { CHROME, NEXT, CLASSIC }
+    enum class Mode { CHROME, MATERIAL, CLASSIC }
 
     private fun parseMode(raw: String?): Mode? = when (raw?.trim()?.lowercase()) {
-        "next" -> Mode.NEXT
+        "material", "next" -> Mode.MATERIAL // "next" kept for older installs
         "chrome", "chromebook" -> Mode.CHROME
         "classic" -> Mode.CLASSIC
         else -> null // "auto", blank, unknown
@@ -57,7 +56,8 @@ object DesktopUiPrefs {
     /** Chromebook shell active (window decorations and the tab shell key off this). */
     fun isChromebookMode(): Boolean = mode() == Mode.CHROME
 
-    fun isNextMode(): Boolean = mode() == Mode.NEXT
+    fun isNextMode(): Boolean = mode() == Mode.MATERIAL // legacy name
+    fun isMaterialMode(): Boolean = mode() == Mode.MATERIAL
 
     /** null = Auto. Clears the legacy `chromebook_mode` key so the two can't disagree. */
     fun setMode(mode: Mode?) {

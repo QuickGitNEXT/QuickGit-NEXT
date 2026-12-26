@@ -130,13 +130,13 @@ fun SettingsScreen(
             val layoutSummary = if (isChromebook || (isWide && !isPhoneClass)) {
                 when (state.wideUiMode) {
                     WideUiMode.AUTO -> "Auto layout"
-                    WideUiMode.NEXT -> "NEXT (floating nav)"
+                    WideUiMode.MATERIAL -> "Material (floating nav)"
                     WideUiMode.CHROMEBOOK -> "Chromebook chrome"
                 }
             } else {
                 when (state.phoneNavMode) {
                     PhoneNavMode.AUTO -> "Auto nav"
-                    PhoneNavMode.LARGE -> "NEXT (floating nav)"
+                    PhoneNavMode.LARGE -> "Material (floating nav)"
                     PhoneNavMode.COMPACT -> "Classic"
                     PhoneNavMode.CHROME -> "Chrome mode"
                 }
@@ -320,7 +320,7 @@ private fun ThemesAndLayoutPopup(
                     if (isWideLayout) {
                         Text(
                             "Choose chrome for tablets and Chromebooks. " +
-                                "NEXT mode uses the floating bottom navigation (same as phones and desktop); " +
+                                "Material mode uses the M3 Expressive floating bottom navigation (same as phones and desktop); " +
                                 "Chromebook mode uses the top ChromeOS-style toolbar and repo tabs.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -328,7 +328,7 @@ private fun ThemesAndLayoutPopup(
                         Spacer(Modifier.height(12.dp))
                         val wideOptions = listOf(
                             WideUiMode.AUTO to "Auto (Chromebook / Googlebook → Chromebook UI; 12″+ tablet → Chromebook UI; else NEXT)",
-                            WideUiMode.NEXT to "NEXT mode (floating nav)",
+                            WideUiMode.MATERIAL to "Material (M3 Expressive floating nav)",
                             WideUiMode.CHROMEBOOK to "Chromebook mode (top chrome + repo tabs)"
                         )
                         wideOptions.forEach { (mode, label) ->
@@ -350,15 +350,15 @@ private fun ThemesAndLayoutPopup(
                     } else {
                         Text(
                             "Phone navigation style. Auto picks by screen size. " +
-                                "NEXT uses the floating bottom bar; Classic uses the original phone chrome; " +
+                                "Material uses the M3 Expressive floating bar; Classic uses the original phone chrome; " +
                                 "Chrome uses the top toolbar with repo tabs and a menu, like tablets.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(12.dp))
                         val phoneOptions = listOf(
-                            PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → NEXT)",
-                            PhoneNavMode.LARGE to "NEXT (floating nav, incl. 6–8″ tablets)",
+                            PhoneNavMode.AUTO to "Auto (large phones + 6–8″ tablets → Material)",
+                            PhoneNavMode.LARGE to "Material (floating nav, incl. 6–8″ tablets)",
                             PhoneNavMode.COMPACT to "Classic",
                             PhoneNavMode.CHROME to "Chrome mode (top chrome, repo tabs)"
                         )

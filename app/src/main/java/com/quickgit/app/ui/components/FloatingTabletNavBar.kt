@@ -55,8 +55,8 @@ fun Context.shouldUseChromebookShell(
     return when (wideUiMode) {
         // Forced Chromebook mode always uses the top shell (never the floating bottom bar).
         WideUiMode.CHROMEBOOK -> true
-        // User explicitly chose NEXT floating nav.
-        WideUiMode.NEXT -> false
+        // User explicitly chose Material floating nav.
+        WideUiMode.MATERIAL -> false
         // AUTO: real Chromebook / Googlebook / FEATURE_PC hosts always get the top
         // chrome shell — even in a narrow freeform window (preferWideChrome false).
         // Large tablets (~12″+) keep the previous AUTO behaviour.
@@ -94,12 +94,12 @@ fun Context.isTabletInLargeMobileRange(): Boolean {
     return diag >= 6f && diag < 8.5f
 }
 
-/** NEXT floating-nav experience: large phones or 6–8″ tablets. */
+/** Material floating-nav experience: large phones or 6–8″ tablets. */
 fun Context.usesLargeMobileNextUi(): Boolean =
     isTabletInLargeMobileRange() || isLargePhoneForFloatingNav()
 
 /**
- * NEXT mode floating bottom navigation on Android (large phones and tablets).
+ * Material mode floating bottom navigation on Android (large phones and tablets).
  * The bar itself is the shared [NextFloatingNavBar] also used on desktop NEXT;
  * this wrapper only supplies Android navigation-bar inset, theme accent, and blur.
  */
