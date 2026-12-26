@@ -1627,9 +1627,17 @@ fun QuickGitTheme(
                 codeBg = Color(0xFFFFFFFF), codeOn = Color(0xFF383A42), codeGutter = Color(0xFFE5E5E6)
             )
             // Table-driven themes (NamedPalettes.kt).
-            else -> NamedPalettes[style]?.let { (dark, light) ->
+            else -> com.quickgit.chrome.theme.NamedPalettes[style]?.let { (dark, light) ->
                 val p = if (darkTheme) dark else light
-                val onAccent = if (darkTheme) p.background else Color.White
+                fun onForAccent(accent: Color): Color {
+                    val r = accent.red; val g = accent.green; val b = accent.blue
+                    fun lin(c: Float) = if (c <= 0.04045f) c / 12.92f else {
+                        val t = (c + 0.055f) / 1.055f; t * t * t
+                    }
+                    val y = 0.2126f * lin(r) + 0.7152f * lin(g) + 0.0722f * lin(b)
+                    if (y > 0.55f) Color(0xFF1B1B1B) else Color.White
+                }
+                val onAccent = onForAccent(p.primary)
                 applyPalette(
                     primary = p.primary, onPrimary = onAccent,
                     primaryContainer = lerp(p.background, p.primary, if (darkTheme) 0.28f else 0.18f),

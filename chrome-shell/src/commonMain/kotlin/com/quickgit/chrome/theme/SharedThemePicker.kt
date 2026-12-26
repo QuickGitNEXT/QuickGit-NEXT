@@ -1,6 +1,7 @@
 package com.quickgit.chrome.theme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -286,7 +287,12 @@ private fun ThemeChoiceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = NamedPalettes[choice.id]?.first
+    // Show the variant that matches the current system light/dark setting so previews
+    // are honest for themes that differ strongly between modes.
+    val pair = NamedPalettes[choice.id]
+    val palette = if (pair != null) {
+        if (isSystemInDarkTheme()) pair.first else pair.second
+    } else null
     val colors = if (palette != null) {
         listOf(palette.background, palette.primary, palette.secondary, palette.tertiary)
     } else {

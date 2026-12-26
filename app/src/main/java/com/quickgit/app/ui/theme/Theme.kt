@@ -607,24 +607,38 @@ private val OneDarkDarkColors = darkColorScheme(
 
 /** Expands a compact [NamedPalette] into a full Material 3 colour scheme. */
 private fun namedScheme(p: NamedPalette, dark: Boolean): ColorScheme {
-    // Dark variants use bright accents, so text on them takes the background colour.
-    val onAccent = if (dark) p.background else Color.White
-    fun tint(accent: Color) = lerp(p.background, accent, if (dark) 0.28f else 0.18f)
+    // Contrast-aware ink on accent fills (light themes often use mid/light primaries).
+    fun onForAccent(accent: Color): Color {
+        val r = accent.red
+        val g = accent.green
+        val b = accent.blue
+        fun lin(c: Float) = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).let { it * it * it }
+        val y = 0.2126f * lin(r) + 0.7152f * lin(g) + 0.0722f * lin(b)
+        return if (y > 0.55f) Color(0xFF1B1B1B) else Color.White
+    }
+    val onPrimary = onForAccent(p.primary)
+    val onSecondary = onForAccent(p.secondary)
+    val onTertiary = onForAccent(p.tertiary)
+    val onError = onForAccent(p.error)
+    // Stronger container tint in light mode so named themes stay recognisable on white-ish surfaces.
+    fun tint(accent: Color) = lerp(p.background, accent, if (dark) 0.28f else 0.22f)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        primary = p.primary, onPrimary = onAccent,
+        primary = p.primary, onPrimary = onPrimary,
         primaryContainer = tint(p.primary), onPrimaryContainer = p.foreground,
-        secondary = p.secondary, onSecondary = onAccent,
+        secondary = p.secondary, onSecondary = onSecondary,
         secondaryContainer = tint(p.secondary), onSecondaryContainer = p.foreground,
-        tertiary = p.tertiary, onTertiary = onAccent,
+        tertiary = p.tertiary, onTertiary = onTertiary,
         tertiaryContainer = tint(p.tertiary), onTertiaryContainer = p.foreground,
-        error = p.error, onError = onAccent,
+        error = p.error, onError = onError,
         errorContainer = tint(p.error), onErrorContainer = p.foreground,
         background = p.background, onBackground = p.foreground,
         surface = p.background, onSurface = p.foreground,
         surfaceVariant = p.container, onSurfaceVariant = p.muted,
-        surfaceContainerLowest = p.background, surfaceContainerLow = p.background,
-        surfaceContainer = p.container, surfaceContainerHigh = p.containerHigh,
+        surfaceContainerLowest = p.background,
+        surfaceContainerLow = lerp(p.background, p.container, 0.5f),
+        surfaceContainer = p.container,
+        surfaceContainerHigh = p.containerHigh,
         surfaceContainerHighest = p.containerHigh,
         outline = p.outline, outlineVariant = p.containerHigh, surfaceTint = p.primary
     )
@@ -743,7 +757,7 @@ fun QuickGitTheme(
         "TOKYO_NIGHT" -> if (darkTheme) TokyoNightDarkColors else TokyoNightLightColors
         "ONE_DARK" -> if (darkTheme) OneDarkDarkColors else OneDarkLightColors
         // Table-driven themes (NamedPalettes.kt). Unknown names fall back to the accent scheme.
-        else -> NamedPalettes[style]?.let { (dark, light) ->
+        else -> com.quickgit.chrome.theme.NamedPalettes[style]?.let { (dark, light) ->
             namedScheme(if (darkTheme) dark else light, darkTheme)
         } ?: when {
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
