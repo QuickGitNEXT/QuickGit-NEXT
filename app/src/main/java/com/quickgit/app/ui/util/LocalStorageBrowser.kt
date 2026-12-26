@@ -9,9 +9,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
+import com.quickgit.app.ui.components.LocalChromeOsShellActive
+import com.quickgit.chrome.ChromeButton
+import com.quickgit.chrome.ChromeOutlinedButton
+import com.quickgit.chrome.ChromeTextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -113,7 +120,7 @@ fun LocalStorageBrowserDialog(
     val selectedFiles = selectedEntries.count { !it.isDirectory }
     val selectedFolders = selectedEntries.count { it.isDirectory }
     val selectedLabel = when {
-        selected.isEmpty() -> "Add"
+        selected.isEmpty() -> "Add selected"
         else -> buildString {
             append("Add ${selected.size}")
             val parts = mutableListOf<String>()
@@ -122,6 +129,16 @@ fun LocalStorageBrowserDialog(
             if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
         }
     }
+    val selectedLabelCompact = when {
+        selected.isEmpty() -> "Add selected"
+        selectedFiles > 0 && selectedFolders > 0 -> "Add ${selected.size}"
+        selectedFiles > 0 -> if (selectedFiles == 1) "Add 1 file" else "Add $selectedFiles files"
+        else -> if (selectedFolders == 1) "Add 1 folder" else "Add $selectedFolders folders"
+    }
+    val chromeShell = LocalChromeOsShellActive.current
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
+    // Phone Chrome mode (and any narrow phone): stack actions full-width so they fit.
+    val stackActions = chromeShell || narrow
 
     val showGrantHelp = !hasAllFiles || error?.contains("access", ignoreCase = true) == true ||
         error?.contains("permission", ignoreCase = true) == true
@@ -130,7 +147,11 @@ fun LocalStorageBrowserDialog(
         onDismissRequest = onDismiss,
         title = { Text("Browse device files") },
         text = {
-            Column(Modifier.fillMaxWidth().height(480.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 280.dp, max = if (stackActions) 420.dp else 480.dp)
+            ) {
                 if (showGrantHelp) {
                     Text(
                         "On phones and tablets, Android hides files under /storage/emulated/0 from apps. " +
@@ -302,30 +323,71 @@ fun LocalStorageBrowserDialog(
             }
         },
         confirmButton = {
-            Row {
-                if (onImportCurrentFolder != null) {
-                    TextButton(
-                        onClick = {
-                            onImportCurrentFolder(currentDir)
-                            onDismiss()
-                        },
-                        enabled = currentDir.isDirectory
-                    ) { Text("Upload this folder") }
+            val addAction = {
+                val items = entries.filter { selected.contains(it.key) }
+                if (items.isNotEmpty()) {
+                    onImportEntries(items)
+                    onDismiss()
                 }
-                TextButton(
-                    onClick = {
-                        val items = entries.filter { selected.contains(it.key) }
-                        if (items.isNotEmpty()) {
-                            onImportEntries(items)
-                            onDismiss()
+            }
+            val folderAction = {
+                onImportCurrentFolder?.invoke(currentDir)
+                onDismiss()
+            }
+            if (stackActions) {
+                // Full-width Chrome-style stack: primary Add, optional folder, Cancel.
+                // Avoids AlertDialog's single-row button strip overflowing on phones.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 480.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ChromeButton(
+                        onClick = addAction,
+                        enabled = selected.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(selectedLabelCompact, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (onImportCurrentFolder != null) {
+                        ChromeOutlinedButton(
+                            onClick = folderAction,
+                            enabled = currentDir.isDirectory,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Add this folder", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                    },
-                    enabled = selected.isNotEmpty()
-                ) { Text(selectedLabel) }
+                    }
+                    ChromeTextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onImportCurrentFolder != null) {
+                        ChromeOutlinedButton(
+                            onClick = folderAction,
+                            enabled = currentDir.isDirectory
+                        ) { Text("Add this folder") }
+                    }
+                    ChromeButton(
+                        onClick = addAction,
+                        enabled = selected.isNotEmpty()
+                    ) { Text(selectedLabelCompact) }
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            if (!stackActions) {
+                ChromeTextButton(onClick = onDismiss) { Text("Cancel") }
+            }
         }
     )
 }
