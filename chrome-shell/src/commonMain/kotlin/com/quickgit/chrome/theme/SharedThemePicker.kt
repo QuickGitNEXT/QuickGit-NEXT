@@ -46,15 +46,26 @@ private data class ThemeChoice(
     val name: String,
     val description: String,
     val category: String,
-    val fallbackColors: List<Color> = emptyList()
+    val fallbackColors: List<Color> = emptyList(),
+    /** When true, only listed in dark mode. When false-only light. null = both. */
+    val darkOnly: Boolean = false,
+    val lightOnly: Boolean = false
 )
 
 private fun swatches(vararg colors: Long): List<Color> = colors.map { Color(it) }
 
+/** Themes that only make sense on dark surfaces. */
+private val DarkOnlyIds = setOf("AMOLED", "OBSIDIAN", "CARBON_FIBER", "ABYSS", "ONYX", "INK")
+
+/** Themes aimed at paper / daylight UIs — hide in dark mode. */
+private val LightOnlyIds = setOf(
+    "PAPERWHITE", "PARCHMENT", "LINEN", "CHALKBOARD", "TYPEWRITER", "VANILLA_SKY"
+)
+
 /** One searchable theme catalogue and picker shared by Android and desktop settings. */
 private val ThemeChoices = listOf(
     ThemeChoice("ACCENT", "System accent", "Use the colours supplied by your device", "Essentials", swatches(0xFF6750A4, 0xFF8E7CC3, 0xFFB9A5D6, 0xFFE8DEF8)),
-    ThemeChoice("AMOLED", "AMOLED black", "Deep black surfaces for OLED displays", "Essentials", swatches(0xFF000000, 0xFF121212, 0xFF6FA8FF, 0xFF56D364)),
+    ThemeChoice("AMOLED", "AMOLED black", "Deep black surfaces for OLED displays", "Essentials", swatches(0xFF000000, 0xFF121212, 0xFF6FA8FF, 0xFF56D364), darkOnly = true),
     ThemeChoice("BLUE", "Blue", "A clean, confident blue interface", "Essentials", swatches(0xFF0B57D0, 0xFF8AB4F8, 0xFF174EA6, 0xFFD3E3FD)),
     ThemeChoice("SOLARIZED", "Solarized", "Balanced, low-glare classic palette", "Classic", swatches(0xFF002B36, 0xFF268BD2, 0xFFB58900, 0xFFFDF6E3)),
     ThemeChoice("NORD", "Nord", "Cool arctic blues and soft greys", "Cool", swatches(0xFF2E3440, 0xFF5E81AC, 0xFF88C0D0, 0xFFECEFF4)),
@@ -96,7 +107,7 @@ private val ThemeChoices = listOf(
     ThemeChoice("OBSIDIAN", "Obsidian", "Minimal graphite with restrained highlights", "Minimal"),
     ThemeChoice("COPPER", "Copper", "Warm metallic accents over dark umber", "Warm"),
     ThemeChoice("MINT", "Mint", "Fresh mint surfaces with blue accents", "Nature"),
-    ThemeChoice("PAPERWHITE", "Paperwhite", "Bright paper surfaces with ink-like text", "Minimal"),
+    ThemeChoice("PAPERWHITE", "Paperwhite", "Bright paper surfaces with ink-like text", "Minimal", lightOnly = true),
     ThemeChoice("AMBER_GLOW", "Amber Glow", "Golden amber with olive-green details", "Warm"),
     ThemeChoice("SLATE", "Slate", "Professional slate blue and cool grey", "Cool"),
     ThemeChoice("MOSS", "Moss", "Soft moss greens and natural neutrals", "Nature"),
@@ -121,9 +132,9 @@ private val ThemeChoices = listOf(
     ThemeChoice("MOONSTONE", "Moonstone", "Soft mineral grey with blue-violet accents", "Minimal"),
     ThemeChoice("GRAPHITE", "Graphite", "Clean graphite surfaces and crisp blue", "Minimal"),
     ThemeChoice("CARBON_FIBER", "Carbon Fiber", "Near-black surfaces with vivid lime details", "Minimal"),
-    ThemeChoice("CHALKBOARD", "Chalkboard", "Classic slate with chalky mint and coral", "Minimal"),
-    ThemeChoice("PARCHMENT", "Parchment", "Warm archival paper and ink colours", "Minimal"),
-    ThemeChoice("VANILLA_SKY", "Vanilla Sky", "Creamy ivory with airy blue accents", "Warm"),
+    ThemeChoice("CHALKBOARD", "Chalkboard", "Classic slate with chalky mint and coral", "Minimal", lightOnly = true),
+    ThemeChoice("PARCHMENT", "Parchment", "Warm archival paper and ink colours", "Minimal", lightOnly = true),
+    ThemeChoice("VANILLA_SKY", "Vanilla Sky", "Creamy ivory with airy blue accents", "Warm", lightOnly = true),
     ThemeChoice("CITRUS", "Citrus", "Lemon yellow, lime and fresh orange", "Vibrant"),
     ThemeChoice("TANGERINE", "Tangerine", "Bright orange with leafy green contrast", "Warm"),
     ThemeChoice("WATERMELON", "Watermelon", "Juicy pink and refreshing green", "Warm"),
@@ -176,11 +187,11 @@ private val ThemeChoices = listOf(
     ThemeChoice("FIESTA", "Fiesta", "Festive red, turquoise and gold", "Vibrant"),
     ThemeChoice("ONYX", "Onyx", "Neutral black with soft white", "Minimal"),
     ThemeChoice("PEWTER", "Pewter", "Brushed metal greys", "Minimal"),
-    ThemeChoice("LINEN", "Linen", "Undyed fabric and soft ink", "Minimal"),
+    ThemeChoice("LINEN", "Linen", "Undyed fabric and soft ink", "Minimal", lightOnly = true),
     ThemeChoice("INK", "Ink", "Writing ink on cool paper", "Minimal"),
     ThemeChoice("FOG", "Fog", "Low-contrast mist tones", "Minimal"),
     ThemeChoice("MONOCHROME", "Monochrome", "Pure greys, no colour", "Minimal"),
-    ThemeChoice("TYPEWRITER", "Typewriter", "Ribbon black and red on cream", "Classic"),
+    ThemeChoice("TYPEWRITER", "Typewriter", "Ribbon black and red on cream", "Classic", lightOnly = true),
 )
 
 private val ThemeCategories = listOf("All", "Essentials", "Cool", "Warm", "Nature", "Vibrant", "Minimal", "Classic")
@@ -197,21 +208,38 @@ fun SharedThemePicker(
 ) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
-    val filtered = remember(query, selectedCategory) {
+    val darkMode = isSystemInDarkTheme()
+    val filtered = remember(query, selectedCategory, darkMode) {
         ThemeChoices.filter { choice ->
-            (selectedCategory == "All" || choice.category == selectedCategory) &&
+            val modeOk = when {
+                darkMode -> !choice.lightOnly && choice.id !in LightOnlyIds
+                else -> !choice.darkOnly && choice.id !in DarkOnlyIds
+            }
+            modeOk &&
+                (selectedCategory == "All" || choice.category == selectedCategory) &&
                 (query.isBlank() || choice.name.contains(query, ignoreCase = true) ||
                     choice.id.contains(query, ignoreCase = true) ||
                     choice.description.contains(query, ignoreCase = true))
+        }
+    }
+    val modeCount = remember(darkMode) {
+        ThemeChoices.count { choice ->
+            if (darkMode) !choice.lightOnly && choice.id !in LightOnlyIds
+            else !choice.darkOnly && choice.id !in DarkOnlyIds
         }
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Choose your theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${ThemeChoices.firstOrNull { it.id.equals(selectedTheme, ignoreCase = true) }?.name ?: selectedTheme} selected · ${ThemeChoices.size} themes available",
+                    if (darkMode) "Choose a dark theme" else "Choose a light theme",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "${ThemeChoices.firstOrNull { it.id.equals(selectedTheme, ignoreCase = true) }?.name ?: selectedTheme} selected · " +
+                        "$modeCount ${if (darkMode) "dark" else "light"} themes",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -221,7 +249,7 @@ fun SharedThemePicker(
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    "${ThemeChoices.size}",
+                    "$modeCount",
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
